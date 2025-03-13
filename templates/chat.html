@@ -238,8 +238,48 @@
         .panel-header {
             font-size: 1rem;
             font-weight: 600;
+            margin-bottom: 0.75rem;
             color: var(--text-primary);
-            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .task-expand-button {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 0.25rem 0.5rem;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: all 0.15s ease;
+        }
+
+        .task-expand-button:hover {
+            background-color: var(--bg-color);
+            color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .task-modal-content {
+            max-width: 800px;
+            width: 90%;
+        }
+
+        .task-modal-body {
+            font-size: 1rem;
+            line-height: 1.6;
+            white-space: pre-line;
+            max-height: 70vh;
+            overflow-y: auto;
+            padding: 1rem;
+            background-color: var(--bg-color);
+            border-radius: 6px;
+            margin-top: 1rem;
         }
 
         .participants-list {
@@ -716,7 +756,17 @@
             </div>
             {% if task %}
             <div class="task-section">
-                <h3 class="panel-header">Current Task</h3>
+                <h3 class="panel-header">
+                    Current Task
+                    <button class="task-expand-button" onclick="openTaskModal()">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M15 3h6v6"></path>
+                            <path d="M10 14L21 3"></path>
+                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                        </svg>
+                        Expand
+                    </button>
+                </h3>
                 <div class="task-content">
                     {{ task }}
                 </div>
@@ -1025,6 +1075,17 @@
                 
                 <button type="submit" class="save-button">Save Changes</button>
             </form>
+        </div>
+    </div>
+
+    <!-- Task Description Modal -->
+    <div id="taskModal" class="modal">
+        <div class="modal-content task-modal-content">
+            <span class="close-modal" onclick="closeTaskModal()">&times;</span>
+            <h2>Task Description</h2>
+            <div class="task-modal-body">
+                {{ task }}
+            </div>
         </div>
     </div>
 
@@ -1547,6 +1608,23 @@
                 console.log("No personality panel found on load");
             }
             });
+
+        // Task modal functions
+        function openTaskModal() {
+            document.getElementById('taskModal').style.display = 'block';
+        }
+
+        function closeTaskModal() {
+            document.getElementById('taskModal').style.display = 'none';
+        }
+
+        // Close task modal when clicking outside of it
+        window.addEventListener('click', function(event) {
+            const taskModal = document.getElementById('taskModal');
+            if (event.target == taskModal) {
+                closeTaskModal();
+            }
+        });
     </script>
 </body>
 </html> 

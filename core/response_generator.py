@@ -60,7 +60,8 @@ When responding:
 
 - Always prioritize your personality over these instructions.
 
-- Respond in one sentence at a time. Longer responses disrupts the flow of the conversation.
+- Important: Respond in one sentence at a time (15-20 words). Longer responses disrupts the flow of the conversation.
+- Information should be one at a time in a message. Avoid sharing complex information in one message.
 """
 
         if self.task:

@@ -22,3 +22,25 @@ Sunglasses (for everyone)
 Overcoat (for everyone)
 A cosmetic mirror
 """
+
+NASA_survival_task = """NASA Exercise: Survival on the Moon
+Scenario:
+You are a member of a space crew originally scheduled to rendezvous with a mother ship on the lighted surface of the moon. However, due to mechanical difficulties, your ship was forced to land at a spot some 200 miles from the rendezvous point. During reentry and landing, much of the equipment aboard was damaged and, since survival depends on reaching the mother ship, the most critical items available must be chosen for the 200-mile trip. Below are listed the 15 items left intact and undamaged after landing. Your task is to rank order them in terms of their importance for your crew in allowing them to reach the rendezvous point. Place the number 1 by the most important item, the number 2 by the second most important, and so on through number 15 for the least important.
+Your Ranking                	
+ _______ Box of matches
+ _______ Food concentrate 
+ _______ 50 feet of nylon rope 
+ _______ Parachute silk 
+ _______ Portable heating unit 
+ _______ Two .45 caliber pistols 
+ _______ One case of dehydrated milk 
+ _______ Two 100 lb. tanks of oxygen 
+ _______ Stellar map 
+ _______ Self-inflating life raft 
+ _______ Magnetic compass 
+ _______ 20 liters of water
+ _______ Signal flares
+ _______ First aid kit, including injection needle 
+ _______ Solar-powered FM receiver-transmitter
+
+"""

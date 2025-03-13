@@ -9,7 +9,7 @@ from core.personality import Personality, default_personality, generate_random_p
 from core.response_generator import ResponseGenerator
 from core.database_manager import DatabaseManager
 from core.memory_manager import MemoryManager
-from sample_info.tasks import desert_survival_task
+from sample_info.tasks import desert_survival_task, NASA_survival_task
 import socket  # Add this import at the top
 
 logger = logging.getLogger(__name__)
@@ -21,7 +21,7 @@ class WebPipeline(BasePipeline):
         Args:
             config (WebBotConfig): Configuration for the web bot
             room_name (str, optional): Name of the chat room. Defaults to None.
-            task (str, optional): Task description for the team. Defaults to desert_survival_task.
+            task (str, optional): Task description for the team. Defaults to NASA_survival_task.
         """
         self.config = config
         self.room_name = room_name
@@ -32,12 +32,12 @@ class WebPipeline(BasePipeline):
         # Try to load saved task for this room, or use provided/default task
         if room_name:
             saved_task = self.db_manager.load_task(room_name)
-            self.task = task if task is not None else (saved_task if saved_task else desert_survival_task)
+            self.task = task if task is not None else (saved_task if saved_task else NASA_survival_task)
             # Save task if it's new or different
             if task and task != saved_task:
                 self.db_manager.save_task(room_name, task)
         else:
-            self.task = task if task is not None else desert_survival_task
+            self.task = task if task is not None else NASA_survival_task
         
         # Try to load saved personality for this room
         if room_name:
