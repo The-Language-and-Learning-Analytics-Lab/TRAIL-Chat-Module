@@ -1,0 +1,181 @@
+<!-- Collaborative Document Editor Component -->
+<div class="collaborative-doc-container">
+    <div class="doc-header">
+        <h3>Team Solution Document</h3>
+        <div class="doc-status">
+            <span id="connection-status">Connected</span>
+            <span id="users-count">1 user</span>
+        </div>
+    </div>
+    <div id="editor-container" class="editor" contenteditable="true">
+        <p>Start typing your team's solution here...</p>
+    </div>
+</div>
+
+<style>
+    .collaborative-doc-container {
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        overflow: hidden;
+        margin-bottom: 20px;
+        background-color: white;
+    }
+
+    .doc-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 15px;
+        background-color: var(--primary-color);
+        color: white;
+    }
+
+    .doc-header h3 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    .doc-status {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.8rem;
+    }
+
+    #connection-status {
+        display: inline-flex;
+        align-items: center;
+    }
+
+    #connection-status::before {
+        content: "";
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #10b981;
+        margin-right: 5px;
+    }
+
+    #editor-container {
+        padding: 15px;
+        min-height: 300px;
+        max-height: 500px;
+        overflow-y: auto;
+        outline: none;
+        line-height: 1.5;
+    }
+
+    #editor-container p {
+        margin: 0.5em 0;
+    }
+
+    #editor-container h1, #editor-container h2, #editor-container h3 {
+        margin: 1em 0 0.5em;
+    }
+
+    #editor-container ul, #editor-container ol {
+        padding-left: 1.5em;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const socket = io();
+        const editor = document.getElementById('editor-container');
+        const roomId = '{{ room_id }}';
+        const username = '{{ username }}';
+        const usersCount = document.getElementById('users-count');
+        
+        let isTyping = false;
+        let typingTimeout;
+        let activeUsers = new Set([username]);
+        
+        // Update the users count display
+        function updateUsersCount() {
+            usersCount.textContent = `${activeUsers.size} user${activeUsers.size !== 1 ? 's' : ''}`;
+        }
+        
+        // Join the document collaboration
+        socket.emit('join_collaboration', { room_id: roomId });
+        
+        // Listen for document content from the server
+        socket.on('collaboration_document', (data) => {
+            if (data && data.content) {
+                editor.innerHTML = data.content;
+            }
+        });
+        
+        // Listen for user joined events
+        socket.on('collaboration_user_joined', (data) => {
+            if (data && data.name) {
+                activeUsers.add(data.name);
+                updateUsersCount();
+            }
+        });
+        
+        // Listen for user left events
+        socket.on('collaboration_user_left', (data) => {
+            if (data && data.name) {
+                activeUsers.delete(data.name);
+                updateUsersCount();
+            }
+        });
+        
+        // Handle input events
+        editor.addEventListener('input', () => {
+            // Debounce the typing event
+            clearTimeout(typingTimeout);
+            
+            if (!isTyping) {
+                isTyping = true;
+                socket.emit('collaboration', {
+                    room_id: roomId,
+                    update: {
+                        type: 'typing_started',
+                        user: username
+                    }
+                });
+            }
+            
+            // Send the content update
+            socket.emit('collaboration', {
+                room_id: roomId,
+                update: {
+                    type: 'content',
+                    content: editor.innerHTML
+                }
+            });
+            
+            // Set a timeout to indicate when typing stops
+            typingTimeout = setTimeout(() => {
+                isTyping = false;
+                socket.emit('collaboration', {
+                    room_id: roomId,
+                    update: {
+                        type: 'typing_stopped',
+                        user: username
+                    }
+                });
+            }, 1000);
+        });
+        
+        // Listen for content updates from other users
+        socket.on('collaboration', (data) => {
+            if (data && data.update) {
+                if (data.update.type === 'content') {
+                    // Update the editor content
+                    editor.innerHTML = data.update.content;
+                }
+            }
+        });
+        
+        // Clean up on page unload
+        window.addEventListener('beforeunload', () => {
+            socket.emit('leave_collaboration', { room_id: roomId });
+        });
+    });
+</script> 

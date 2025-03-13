@@ -19,6 +19,7 @@ import json
 import time
 import uuid
 import socket
+from html.parser import HTMLParser
 
 # Set up logging
 logging.basicConfig(level=logging.INFO)
@@ -44,6 +45,9 @@ def after_request(response):
 active_rooms = {}  # {room_id: {'name': str, 'pipeline': WebPipeline, 'participants': set(), 'messages': list}}
 active_users = {}  # {user_id: {'name': str, 'room_id': str}}
 
+# Store collaborative documents
+collaborative_docs = {}  # {room_id: {'content': str, 'last_updated': timestamp}}
+
 # Ensure required directories exist
 current_dir = Path(__file__).parent
 config_dir = current_dir / 'config'
@@ -58,19 +62,46 @@ env_path = current_dir / '.env'
 load_dotenv(dotenv_path=env_path)
 logger.info(f"Loading .env from: {env_path}")
 
+# HTML tag stripping utility
+class MLStripper(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.reset()
+        self.strict = False
+        self.convert_charrefs = True
+        self.text = []
+    
+    def handle_data(self, d):
+        self.text.append(d)
+    
+    def get_data(self):
+        return ''.join(self.text)
+
+def strip_tags(html):
+    s = MLStripper()
+    s.feed(html)
+    return s.get_data()
+
 def create_pipeline():
     """Create a new pipeline instance"""
     try:
         config = WebBotConfig.from_env(os.environ)
         if not config.openai_api_key:
-            raise ValueError("OpenAI API key is not set")
+            logger.error("OpenAI API key is not set in environment variables")
+            return None
+        
+        logger.info(f"Creating pipeline with OpenAI model: {config.openai_model}")
         
         # Create pipeline without room name initially
-        pipeline = WebPipeline(config)
-        logger.info("Successfully initialized pipeline")
-        return pipeline
+        try:
+            pipeline = WebPipeline(config)
+            logger.info("Successfully initialized pipeline")
+            return pipeline
+        except Exception as e:
+            logger.error(f"Error creating WebPipeline instance: {str(e)}", exc_info=True)
+            return None
     except Exception as e:
-        logger.error(f"Error initializing pipeline: {str(e)}")
+        logger.error(f"Error initializing pipeline configuration: {str(e)}", exc_info=True)
         return None
 
 def create_room_dict(room_name, pipeline):
@@ -99,6 +130,12 @@ def create_room():
     user_name = request.form.get('name')
     
     if not room_name or not user_name:
+        flash('Please enter both your name and a room name')
+        return redirect(url_for('index'))
+    
+    # Check if OpenAI API key is set
+    if not os.environ.get('OPENAI_API_KEY'):
+        flash('OpenAI API key is not set. Please set the OPENAI_API_KEY environment variable.')
         return redirect(url_for('index'))
     
     # Create new room
@@ -106,7 +143,9 @@ def create_room():
     pipeline = create_pipeline()
     
     if not pipeline:
-        return "Failed to create room: AI assistant not properly configured", 500
+        logger.error("Failed to create pipeline for room creation")
+        flash('Failed to create room: AI assistant not properly configured. Check server logs for details.')
+        return redirect(url_for('index'))
     
     active_rooms[room_id] = create_room_dict(room_name, pipeline)
     room = active_rooms[room_id]
@@ -133,6 +172,7 @@ def create_room():
         'text': f"Room '{room_name}' created"
     })
     
+    logger.info(f"Room '{room_name}' (ID: {room_id}) created successfully by user '{user_name}' (ID: {user_id})")
     return redirect(url_for('chat'))
 
 @app.route('/join', methods=['POST'])
@@ -387,16 +427,36 @@ def handle_message(data):
             'room_id': room_id
         }
         
+        # Get the document content if available
+        document_content = None
+        if room_id in collaborative_docs and collaborative_docs[room_id].get('content'):
+            # Strip HTML tags to get plain text
+            document_content = strip_tags(collaborative_docs[room_id]['content'])
+            logger.info(f"Retrieved document content for analysis: {len(document_content)} characters")
+        
         # Check if we should generate a response
-        # Use the pipeline to process the message with the user profile
+        # Use the pipeline to process the message with the user profile and document content
         if room['pipeline']:
-            response = room['pipeline'].process_message(message, user_profile_dict)
+            # Pass the document content to the pipeline for intelligent analysis
+            response = room['pipeline'].process_message(
+                message, 
+                user_profile_dict,
+                document_content=document_content
+            )
             
             # If there's a response, broadcast it to the room
             if response:
+                # Check if the response contains the document reference marker
+                document_referenced = False
+                if response.startswith('[DOCUMENT_REFERENCED]'):
+                    document_referenced = True
+                    # Remove the marker from the response
+                    response = response.replace('[DOCUMENT_REFERENCED]\n', '', 1)
+                
                 bot_msg = {
                     'user': 'AI',
-                    'text': response
+                    'text': response,
+                    'document_referenced': document_referenced
                 }
                 emit('message', bot_msg, room=room_id)
                 room['messages'].append(bot_msg)
@@ -648,6 +708,175 @@ def get_all_local_ips():
     except Exception as e:
         logger.error(f"Error obtaining local IPs: {str(e)}", exc_info=True)
         return ["127.0.0.1"]  # Fallback to localhost
+
+@socketio.on('collaboration')
+def handle_collaboration(data):
+    """Handle collaborative document updates"""
+    if 'room_id' not in data or 'update' not in data:
+        return
+    
+    room_id = data['room_id']
+    update = data['update']
+    user_id = session.get('user_id')
+    
+    if not user_id or room_id not in active_rooms:
+        return
+    
+    # Store the update in memory if it's a content update
+    if update.get('type') == 'content':
+        if room_id not in collaborative_docs:
+            collaborative_docs[room_id] = {
+                'content': '',
+                'last_updated': time.time()
+            }
+        
+        collaborative_docs[room_id]['content'] = update.get('content', '')
+        collaborative_docs[room_id]['last_updated'] = time.time()
+    
+    # Get the user's name
+    user_name = active_users[user_id]['name'] if user_id in active_users else 'Unknown User'
+    
+    # Broadcast the update to all clients in the collaboration room except the sender
+    emit('collaboration', {
+        'update': update,
+        'user_id': user_id,
+        'username': user_name
+    }, room=f"collab_{room_id}", skip_sid=request.sid)
+    
+    # Log the update
+    logger.info(f"Collaboration update in room {room_id} by user {user_id}")
+
+@app.route('/api/rooms/<room_id>/document', methods=['GET'])
+def get_room_document(room_id):
+    """Get the current state of the collaborative document for a room"""
+    if room_id not in active_rooms:
+        return jsonify({'error': 'Room not found'}), 404
+    
+    if room_id not in collaborative_docs:
+        collaborative_docs[room_id] = {
+            'content': '',
+            'last_updated': time.time()
+        }
+    
+    # Check if plain text is requested
+    plain_text = request.args.get('plain_text', 'false').lower() == 'true'
+    
+    if plain_text:
+        # Strip HTML tags to get plain text
+        content = strip_tags(collaborative_docs[room_id]['content'])
+        return jsonify({
+            'content': content,
+            'last_updated': collaborative_docs[room_id]['last_updated'],
+            'format': 'plain_text'
+        })
+    else:
+        return jsonify({
+            'content': collaborative_docs[room_id]['content'],
+            'last_updated': collaborative_docs[room_id]['last_updated'],
+            'format': 'html'
+        })
+
+@app.route('/api/rooms/<room_id>/document', methods=['POST'])
+def update_room_document(room_id):
+    """Update the content of the collaborative document for a room"""
+    if room_id not in active_rooms:
+        return jsonify({'error': 'Room not found'}), 404
+    
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Not authenticated'}), 401
+    
+    data = request.json
+    if not data or 'content' not in data:
+        return jsonify({'error': 'Invalid request'}), 400
+    
+    if room_id not in collaborative_docs:
+        collaborative_docs[room_id] = {
+            'content': '',
+            'last_updated': time.time()
+        }
+    
+    collaborative_docs[room_id]['content'] = data['content']
+    collaborative_docs[room_id]['last_updated'] = time.time()
+    
+    # Notify all clients in the room about the update
+    socketio.emit('document_updated', {
+        'user_id': user_id,
+        'timestamp': collaborative_docs[room_id]['last_updated']
+    }, room=room_id)
+    
+    return jsonify({'success': True})
+
+@socketio.on('join_collaboration')
+def join_collaboration(data):
+    """Handle a client joining the collaboration for a specific room"""
+    if 'room_id' not in data:
+        return
+    
+    room_id = data['room_id']
+    user_id = session.get('user_id')
+    
+    if not user_id or room_id not in active_rooms:
+        emit('collaboration_error', {'message': 'Not authorized or room not found'})
+        return
+    
+    # Join the collaboration room
+    join_room(f"collab_{room_id}")
+    
+    # Log the join
+    logger.info(f"User {user_id} joined collaboration for room {room_id}")
+    
+    # Get the user's name
+    user_name = active_users[user_id]['name'] if user_id in active_users else 'Unknown User'
+    
+    # Notify others that a new user has joined the collaboration
+    emit('collaboration_user_joined', {
+        'user_id': user_id,
+        'name': user_name
+    }, room=f"collab_{room_id}", include_self=False)
+    
+    # Send the current document state to the user
+    if room_id in collaborative_docs:
+        emit('collaboration_document', {
+            'content': collaborative_docs[room_id]['content'],
+            'last_updated': collaborative_docs[room_id]['last_updated']
+        })
+    else:
+        collaborative_docs[room_id] = {
+            'content': '<p>Start typing your team\'s solution here...</p>',
+            'last_updated': time.time()
+        }
+        emit('collaboration_document', {
+            'content': collaborative_docs[room_id]['content'],
+            'last_updated': collaborative_docs[room_id]['last_updated']
+        })
+
+@socketio.on('leave_collaboration')
+def leave_collaboration(data):
+    """Handle a client leaving the collaboration for a specific room"""
+    if 'room_id' not in data:
+        return
+    
+    room_id = data['room_id']
+    user_id = session.get('user_id')
+    
+    if not user_id:
+        return
+    
+    # Get the user's name
+    user_name = active_users[user_id]['name'] if user_id in active_users else 'Unknown User'
+    
+    # Leave the collaboration room
+    leave_room(f"collab_{room_id}")
+    
+    # Log the leave
+    logger.info(f"User {user_id} left collaboration for room {room_id}")
+    
+    # Notify others that a user has left the collaboration
+    emit('collaboration_user_left', {
+        'user_id': user_id,
+        'name': user_name
+    }, room=f"collab_{room_id}")
 
 if __name__ == '__main__':
     port = 3000  # Use port 3000 which is less likely to be in use

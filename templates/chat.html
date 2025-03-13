@@ -1,11 +1,29 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Chat Room</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRAIL Chat</title>
+    <!-- Add Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Add Marked.js for Markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Add highlight.js for code syntax highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+    <!-- Socket.IO -->
+    <script src="https://cdn.socket.io/4.6.0/socket.io.min.js"></script>
+    <!-- Yjs and related libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/yjs@13.5.52/dist/y.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/y-websocket@1.5.0/dist/y-websocket.min.js"></script>
+    <!-- TipTap editor -->
+    <script src="https://cdn.jsdelivr.net/npm/@tiptap/core@2.0.3/dist/tiptap-core.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tiptap/starter-kit@2.0.3/dist/tiptap-starter-kit.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tiptap/extension-collaboration@2.0.3/dist/tiptap-extension-collaboration.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tiptap/extension-collaboration-cursor@2.0.3/dist/tiptap-extension-collaboration-cursor.umd.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <script src="https://cdn.socket.io/4.0.1/socket.io.min.js"></script>
     <style>
         :root {
             --primary-color: #2563eb;
@@ -54,11 +72,46 @@
             border-right: 1px solid var(--border-color);
         }
 
+        /* Tab navigation styles */
+        .chat-tabs {
+            display: flex;
+            background-color: var(--primary-color);
+            border-radius: 12px 0 0 0;
+        }
+
+        .chat-tab {
+            padding: 0.75rem 1.5rem;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 500;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .chat-tab.active {
+            color: white;
+            border-bottom-color: white;
+        }
+
+        .chat-tab:hover:not(.active) {
+            color: white;
+            border-bottom-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .tab-content {
+            display: none;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .tab-content.active {
+            display: flex;
+        }
+
         .chat-header {
             padding: 1rem 1.5rem;
             background-color: var(--primary-color);
             color: white;
-            border-radius: 12px 0 0 0;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -671,6 +724,54 @@
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
+
+        .document-reference {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            padding: 4px 8px;
+            background-color: #f0f7ff;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #0066cc;
+        }
+        
+        .document-reference i {
+            margin-right: 6px;
+        }
+        
+        .message-container {
+            margin-bottom: 12px;
+        }
+        
+        .message {
+            padding: 10px;
+            border-radius: 8px;
+            max-width: 80%;
+        }
+        
+        .user-message {
+            background-color: #e6f7ff;
+            margin-left: auto;
+        }
+        
+        .ai-message {
+            background-color: #f5f5f5;
+            margin-right: auto;
+        }
+        
+        .user-label {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .message-content {
+            word-wrap: break-word;
+        }
+        
+        .message-text {
+            line-height: 1.4;
+        }
     </style>
 </head>
 <body>
@@ -727,21 +828,32 @@
         </div>
         
         <div class="chat-main">
-            <div class="chat-header">
-                <div class="header-info">
-                    <h2>{{ room_name }}</h2>
-                    <span class="username">Joined as {{ username }}</span>
-                    <div class="share-link">
-                        <input type="text" id="shareLink" value="{{ share_url }}" readonly>
-                        <button onclick="copyShareLink()" class="copy-button">Copy Link</button>
-                    </div>
-                </div>
-                <a href="/" class="leave-room">Leave Room</a>
+            <div class="chat-tabs">
+                <div class="chat-tab active" data-tab="chat">Chat</div>
+                <div class="chat-tab" data-tab="document">Team Solution</div>
             </div>
-            <div class="messages" id="messages"></div>
-            <div class="input-area">
-                <input type="text" id="messageInput" placeholder="Type your message...">
-                <button id="sendButton">Send</button>
+            
+            <div class="tab-content active" id="chat-tab-content">
+                <div class="chat-header">
+                    <div class="header-info">
+                        <h2>{{ room_name }}</h2>
+                        <span class="username">Joined as {{ username }}</span>
+                        <div class="share-link">
+                            <input type="text" id="shareLink" value="{{ share_url }}" readonly>
+                            <button onclick="copyShareLink()" class="copy-button">Copy Link</button>
+                        </div>
+                    </div>
+                    <a href="/" class="leave-room">Leave Room</a>
+                </div>
+                <div class="messages" id="messages"></div>
+                <div class="input-area">
+                    <input type="text" id="messageInput" placeholder="Type your message...">
+                    <button id="sendButton">Send</button>
+                </div>
+            </div>
+            
+            <div class="tab-content" id="document-tab-content">
+                {% include 'collaborative_doc.html' %}
             </div>
         </div>
         
@@ -1141,28 +1253,71 @@
         const roomId = "{{ room_id }}";
 
         function addMessage(data) {
-            // Skip messages with undefined user or text
-            if (!data.user || !data.text) {
-                console.log("Skipping message with undefined data:", data);
+            if (!data || !data.user || !data.text) {
+                console.error("Invalid message data:", data);
                 return;
             }
+
+            const messageContainer = document.createElement('div');
+            messageContainer.className = 'message-container';
             
             const messageDiv = document.createElement('div');
-            messageDiv.className = `message ${data.user === username ? 'user' : data.user === 'System' ? 'system' : 'assistant'}`;
+            messageDiv.className = 'message';
             
-            const senderDiv = document.createElement('div');
-            senderDiv.className = 'sender';
-            senderDiv.textContent = data.user;
+            // Add user class if it's a user message
+            if (data.user !== 'AI') {
+                messageDiv.classList.add('user-message');
+            } else {
+                messageDiv.classList.add('ai-message');
+            }
             
-            const textDiv = document.createElement('div');
-            textDiv.textContent = data.text;
+            // Create user label
+            const userLabel = document.createElement('div');
+            userLabel.className = 'user-label';
+            userLabel.textContent = data.user;
+            messageDiv.appendChild(userLabel);
             
-            messageDiv.appendChild(senderDiv);
-            messageDiv.appendChild(textDiv);
-            messages.appendChild(messageDiv);
+            // Create message content
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
             
-            // Scroll to bottom
-            messages.scrollTop = messages.scrollHeight;
+            // Check if this is an AI message referencing the document
+            if (data.user === 'AI' && data.document_referenced) {
+                // Add document reference indicator
+                const docRefIndicator = document.createElement('div');
+                docRefIndicator.className = 'document-reference';
+                docRefIndicator.innerHTML = '<i class="fas fa-file-alt"></i> Referencing team solution document';
+                messageContent.appendChild(docRefIndicator);
+            }
+            
+            // Add the message text
+            const messageText = document.createElement('div');
+            messageText.className = 'message-text';
+            
+            // Clean the message text if needed
+            let cleanedText = data.text;
+            if (data.user === 'AI') {
+                // Remove any remaining document reference markers
+                cleanedText = cleanedText.replace(/\[DOCUMENT_REFERENCED\]\n/g, '');
+            }
+            
+            // Set the message text with markdown rendering
+            messageText.innerHTML = marked.parse(cleanedText);
+            
+            // Add syntax highlighting to code blocks
+            messageText.querySelectorAll('pre code').forEach((block) => {
+                hljs.highlightElement(block);
+            });
+            
+            messageContent.appendChild(messageText);
+            messageDiv.appendChild(messageContent);
+            messageContainer.appendChild(messageDiv);
+            
+            // Add the message to the chat
+            document.getElementById('messages').appendChild(messageContainer);
+            
+            // Scroll to the bottom
+            document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
         }
 
         function updateParticipants(data) {
@@ -1433,7 +1588,7 @@
                             
                             const nameSpan = document.createElement('span');
                             nameSpan.className = 'subcomponent-name';
-                            nameSpan.textContent = subcomponent.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()) + ':';
+                            nameSpan.textContent = subcomponent.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
                             
                             const levelSpan = document.createElement('span');
                             levelSpan.className = `trait-level-category level-${level}`;
@@ -1624,6 +1779,32 @@
             if (event.target == taskModal) {
                 closeTaskModal();
             }
+        });
+
+        // Tab switching functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const tabs = document.querySelectorAll('.chat-tab');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabId = tab.getAttribute('data-tab');
+                    
+                    // Remove active class from all tabs and contents
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tabContents.forEach(c => c.classList.remove('active'));
+                    
+                    // Add active class to clicked tab and corresponding content
+                    tab.classList.add('active');
+                    document.getElementById(`${tabId}-tab-content`).classList.add('active');
+                    
+                    // If switching to document tab, make sure the editor is properly initialized
+                    if (tabId === 'document') {
+                        // Dispatch a resize event to ensure the editor layout is correct
+                        window.dispatchEvent(new Event('resize'));
+                    }
+                });
+            });
         });
     </script>
 </body>

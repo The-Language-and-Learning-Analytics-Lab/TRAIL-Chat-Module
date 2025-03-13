@@ -2,6 +2,7 @@ from typing import Dict, List, Optional
 import logging
 from models import Message, BotConfig, Personality
 from utils.llm_cache import LLMCache
+from core.personality import get_personality_prompt
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +20,7 @@ class ActionManager:
             # Add personality-specific prompt modifiers
             personality_prompt = ""
             if self.personality:
-                personality_prompt = self.personality.get_prompt_modifiers() + "\n\n"
+                personality_prompt = get_personality_prompt(self.personality) + "\n\n"
             
             messages = [
                 {"role": "system", "content": personality_prompt + self.ACTION_PROMPT},
