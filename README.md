@@ -1,22 +1,27 @@
 # TRAIL: Team Research and AI Integration Lab
 
-## Python VENV
-1. python version 3.11
-2. Steps:   
-    following tutorials in https://gist.github.com/ryumada/c22133988fd1c22a66e4ed1b23eca233   
-    pip install -r requirement_venv.txt
-
-
-## Tool information
-Tool : Visual Studio Code
-Extension: Remote Development
-
-## Commit Conventions
-### run pre-commit before commit files
-pre-commit run --all-files
-
 ## Overview
 This project aims to build an AI chatbot that can interact effectively in a collaborative environment, contributing to research on human-like AI behavior. It provides both a Slack integration and a web interface for team collaboration with AI.
+
+## Python Environment Setup
+1. Python version 3.11 is required
+2. Setup steps:   
+   - Follow tutorials in https://gist.github.com/ryumada/c22133988fd1c22a66e4ed1b23eca233   
+   - Create a virtual environment: `python -m venv .venv`
+   - Activate the virtual environment:
+     - Windows: `.venv\Scripts\activate`
+     - macOS/Linux: `source .venv/bin/activate`
+   - Install dependencies: `pip install -r requirements.txt`
+
+## Tool Information
+- Recommended IDE: Visual Studio Code
+- Recommended Extension: Remote Development
+
+## Commit Conventions
+Run pre-commit checks before committing files:
+```
+pre-commit run --all-files
+```
 
 ## Features
 - Multi-room chat support with persistent history
@@ -24,52 +29,71 @@ This project aims to build an AI chatbot that can interact effectively in a coll
 - Long-term memory and context awareness
 - Real-time collaboration with multiple users
 - Shareable room links
+- Collaborative document editing
+- Document analysis capabilities
+- Web-based interface with modern UI
 
 ## How to Run
 
 ### Environment Setup
 1. Git clone this repo
-2. Create a `.env` file in the `Bolt` directory with the following variables:
+2. Create a `.env` file in the root directory with the following variables:
    ```
-   # Required for Slack integration
+   # Required for OpenAI integration
+   OPENAI_API_KEY=<your-openai-api-key>
+   OPENAI_EMBEDDING_MODEL=text-embedding-ada-002
+   
+   # Required for Slack integration (if using Slack)
    SLACK_APP_TOKEN=<your-slack-app-token>
    SLACK_BOT_TOKEN=<your-slack-bot-token>
    
-   # Required for both Slack and Web interface
-   OPENAI_API_KEY=<your-openai-api-key>
+   # Database configuration
+   DATABASE_PATH=./data
+   sqDB_NAME=chat_history.db
+   chDB_Name=vector_store
+   table_persona=personas
+   table_user=users
+   table_metadata_file=metadata.json
    
-   # Optional configurations
+   # Model configuration
    OPEN_AI_MODEL=gpt-4
-   SQLITE_DB_NAME=chat_history.db
+   
+   # Server Configuration
+   PORT=5000
+   HOST=0.0.0.0
    ```
-
-### Run Slack ChatBot
-1. Follow the instructions to generate Slack API keys and add corresponding Scopes:
-   https://www.youtube.com/watch?v=oDoFvpDftBA&ab_channel=PyBites
-2. Add the Slack tokens to your `.env` file
-3. Run `python3 app.py` to start the Slack bot
 
 ### Run Web Interface
 1. Ensure you have the OpenAI API key in your `.env` file
-2. Navigate to the `Bolt` directory
-3. Run `python3 web_app.py`
-4. Access the web interface at `http://localhost:5000`
+2. Run `python web_app.py` from the root directory
+3. Access the web interface at `http://localhost:5000` (or the configured PORT)
 
-#### Web Interface Features
+### Run Slack ChatBot (Optional)
+1. Follow the instructions to generate Slack API keys and add corresponding Scopes:
+   https://www.youtube.com/watch?v=oDoFvpDftBA&ab_channel=PyBites
+2. Add the Slack tokens to your `.env` file
+3. Run `python app.py` to start the Slack bot
+
+### Run API Server (Optional)
+1. Run `python run.py` to start the API server
+2. Access the API at `http://localhost:8000`
+
+## Web Interface Features
 - Create and join chat rooms
 - Real-time chat with AI teammate
 - Customize AI personality traits and communication style
 - Share room links with other users
 - Persistent chat history
 - Multiple active rooms support
+- Collaborative document editing
+- Document analysis and insights
 
 ## How It Works
 
 ### Database Structure
-The application uses SQLite3 for data persistence with the following tables:
+The application uses SQLite3 for relational data and ChromaDB for vector storage:
 - `users`: Stores user information and session data
 - `personas`: Stores AI personality configurations per room
-- `new_msg_queue`: Manages message queue for processing
 - `history`: Stores chat history
 - `context_history`: Maintains context for AI responses
 - `long_term_memories`: Stores summarized conversation insights
@@ -79,15 +103,29 @@ The application uses SQLite3 for data persistence with the following tables:
 - Maintains conversation context and long-term memory
 - Adapts responses based on configured personality traits
 - Supports real-time updates to AI behavior through personality adjustments
+- Provides document analysis capabilities
 
 ## Possible Setup Issues and Solutions
 All package versions are listed in requirements.txt
-current chromadb version: 0.4.15
+Current chromadb version: 0.5.0
 
-1. When you create a new github Codespaces, you should install the packages manually.
-run <code> "pip install --no-cache-dir -r .devcontainer/requirements.txt"</code>
+1. When you create a new GitHub Codespaces, you should install the packages manually:
+   ```
+   pip install --no-cache-dir -r requirements.txt
+   ```
 
-NOTE: It is not recommended to upload your API token to the codebase because the GIT and Slack will lock the privilege.
+2. If you encounter issues with eventlet or Flask-SocketIO, ensure you have the latest versions:
+   ```
+   pip install eventlet>=0.33.3 Flask-SocketIO>=5.3.0
+   ```
+
+NOTE: It is not recommended to upload your API token to the codebase because GitHub and Slack will lock the privilege.
+
+## Clearing Cache
+If you encounter issues with the application, you can clear the cache:
+```
+python clear_cache.py
+```
 
 ## Preprint paper:
 
@@ -95,11 +133,13 @@ The AI Collaborator: Bridging Human-AI Interaction in Educational and Profession
 Mohammad Amin Samadi, Spencer JaQuay, Jing Gu, Nia Nixon, [link](https://arxiv.org/abs/2405.10460)
 
 ### citation:
+```
 @article{samadi2024ai,
   title={The AI Collaborator: Bridging Human-AI Interaction in Educational and Professional Settings},
   author={Samadi, Mohammad Amin and JaQuay, Spencer and Gu, Jing and Nixon, Nia},
   journal={arXiv preprint arXiv:2405.10460},
   year={2024}
 }
+```
 
 
