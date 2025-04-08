@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Room</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/chat.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+</head>
+<body>
+    <div id="username" style="display: none;">{{ username }}</div>
+    <div id="roomId" style="display: none;">{{ room_id }}</div>
+    <div id="behaviorMap" style="display: none;">{{ behavior_map | tojson }}</div>
+    
+    <div class="chat-container">
+        <div class="personality-panel">
+            <div class="personality-header">
+                <h2>AI Personality</h2>
+                <button class="edit-button">Edit</button>
+            </div>
+            <div class="personality-content">
+                <div class="personality-name"></div>
+                <div class="personality-description"></div>
+                <div class="personality-traits"></div>
+            </div>
+        </div>
+        
+        <div class="chat-main">
+            <div class="chat-header">
+                <h1>Chat Room</h1>
+                <button class="copy-button">Copy Share Link</button>
+            </div>
+            <div class="messages"></div>
+            <div class="input-area">
+                <input type="text" id="messageInput" placeholder="Type your message...">
+                <button id="sendButton">Send</button>
+            </div>
+        </div>
+        
+        <div class="participants-panel">
+            <div class="participants-header">
+                <h2>Participants</h2>
+            </div>
+            <div class="participants-list"></div>
+        </div>
+    </div>
+    
+    <div class="modal" id="personalityModal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h2>Edit AI Personality</h2>
+            <form id="personalityForm">
+                <div class="form-group">
+                    <label for="name">Name:</label>
+                    <input type="text" id="name" name="name" required>
+                        </div>
+                <div class="form-group">
+                    <label for="description">Description:</label>
+                    <textarea id="description" name="description" required></textarea>
+                    </div>
+                <div class="form-group">
+                    <label for="response_length">Response Length:</label>
+                    <select id="response_length" name="response_length">
+                        <option value="short">Short</option>
+                        <option value="medium">Medium</option>
+                        <option value="long">Long</option>
+                                </select>
+                </div>
+                <div class="form-group">
+                    <label for="communication_style">Communication Style:</label>
+                    <select id="communication_style" name="communication_style">
+                        <option value="standard">Standard</option>
+                        <option value="formal">Formal</option>
+                        <option value="casual">Casual</option>
+                            </select>
+                </div>
+                <div id="traitsContainer"></div>
+                <button type="submit">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="loading-overlay">
+        <div class="loading-spinner"></div>
+    </div>
+    
+    <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html> 
