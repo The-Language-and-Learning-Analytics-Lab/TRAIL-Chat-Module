@@ -150,6 +150,22 @@ class WebPipeline(BasePipeline):
                     role='user'
                 )
             
+            # Check for \save command
+            if message.content.strip().startswith("\\save"):
+                # Save the message to the database first
+                if self.db_manager:
+                    self.db_manager.save_message(message)
+                
+                # Export chat to CSV
+                if self.db_manager:
+                    csv_path = self.db_manager.export_chat_to_csv(message.channel_name)
+                    if csv_path:
+                        return f"Chat history has been exported to CSV file: {csv_path}"
+                    else:
+                        return "Failed to export chat history. Please try again later."
+                else:
+                    return "Database manager is not available. Cannot export chat history."
+            
             # Save the message to the database
             if self.db_manager:
                 self.db_manager.save_message(message)

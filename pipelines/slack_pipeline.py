@@ -38,6 +38,19 @@ class SlackPipeline(BasePipeline):
             if not message:
                 return None
 
+            # Check for \save command
+            if message.content.strip().startswith("\\save"):
+                # Save the message to the database first
+                logger.info("Detected \\save command, exporting chat history")
+                self.db_manager.save_message(message)
+                
+                # Export chat to CSV
+                csv_path = self.db_manager.export_chat_to_csv(message.channel_name)
+                if csv_path:
+                    return f"Chat history has been exported to CSV file: {csv_path}"
+                else:
+                    return "Failed to export chat history. Please try again later."
+
             # Step 3: Save message to database
             logger.info("Step 3: Saving message to database")
             self.db_manager.save_message(message)

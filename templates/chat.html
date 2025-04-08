@@ -207,6 +207,11 @@
             text-align: center;
             font-style: italic;
             font-size: 0.875rem;
+            max-width: 90%;
+            width: 90%;
+            padding: 8px 12px;
+            border-radius: 6px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
         }
 
         .message .sender {
@@ -222,6 +227,7 @@
             display: flex;
             gap: 0.75rem;
             background-color: white;
+            position: relative;
         }
 
         #messageInput {
@@ -254,6 +260,53 @@
 
         #sendButton:hover {
             background-color: var(--primary-hover);
+        }
+
+        .help-text {
+            position: absolute;
+            right: 1.25rem;
+            top: 0.5rem;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            cursor: help;
+        }
+        
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .tooltip .tooltip-text {
+            visibility: hidden;
+            width: 160px;
+            background-color: #555;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 5px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -80px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .tooltip .tooltip-text::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: #555 transparent transparent transparent;
+        }
+        
+        .tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
         }
 
         .side-panel {
@@ -760,6 +813,18 @@
             margin-right: auto;
         }
         
+        .system-message {
+            text-align: center;
+            background-color: rgba(0, 0, 0, 0.05);
+            color: #666;
+            padding: 5px 10px;
+            margin: 5px auto;
+            border-radius: 10px;
+            max-width: 80%;
+            font-style: italic;
+            font-size: 0.85rem;
+        }
+        
         .user-label {
             font-weight: bold;
             margin-bottom: 5px;
@@ -847,7 +912,7 @@
                 </div>
                 <div class="messages" id="messages"></div>
                 <div class="input-area">
-                    <input type="text" id="messageInput" placeholder="Type your message...">
+                    <input type="text" id="messageInput" placeholder="Type your message... (Type \save to export chat)">
                     <button id="sendButton">Send</button>
                 </div>
             </div>
@@ -1236,13 +1301,13 @@
             };
         })(document.querySelectorAll);
         
-        // Initialize socket with reconnection options
+        // Initialize Socket.IO connection
         const socket = io({
             reconnection: true,
-            reconnectionAttempts: 5,
+            reconnectionAttempts: 10,
             reconnectionDelay: 1000,
             reconnectionDelayMax: 5000,
-            timeout: 20000,
+            timeout: 20000
         });
 
         const messages = document.getElementById('messages');
@@ -1264,25 +1329,32 @@
             const messageDiv = document.createElement('div');
             messageDiv.className = 'message';
             
-            // Add user class if it's a user message
-            if (data.user !== 'AI') {
+            // Determine message type and apply appropriate class
+            if (data.user === 'System') {
+                // System message
+                messageDiv.classList.add('system-message');
+            } else if (data.user === username) {
+                // Current user's message
                 messageDiv.classList.add('user-message');
             } else {
+                // AI or other user's message
                 messageDiv.classList.add('ai-message');
             }
             
-            // Create user label
-            const userLabel = document.createElement('div');
-            userLabel.className = 'user-label';
-            userLabel.textContent = data.user;
-            messageDiv.appendChild(userLabel);
+            // Only add user label for non-system messages
+            if (data.user !== 'System') {
+                const userLabel = document.createElement('div');
+                userLabel.className = 'user-label';
+                userLabel.textContent = data.user;
+                messageDiv.appendChild(userLabel);
+            }
             
             // Create message content
             const messageContent = document.createElement('div');
             messageContent.className = 'message-content';
             
             // Check if this is an AI message referencing the document
-            if (data.user === 'AI' && data.document_referenced) {
+            if ((data.user === 'AI' || data.user === 'AI Teammate') && data.document_referenced) {
                 // Add document reference indicator
                 const docRefIndicator = document.createElement('div');
                 docRefIndicator.className = 'document-reference';
@@ -1296,10 +1368,9 @@
             
             // Clean the message text if needed
             let cleanedText = data.text;
-            if (data.user === 'AI') {
-                // Remove any remaining document reference markers
-                cleanedText = cleanedText.replace(/\[DOCUMENT_REFERENCED\]\n/g, '');
-            }
+            
+            // Remove document reference markers from any message
+            cleanedText = cleanedText.replace(/\[DOCUMENT_REFERENCED\]/g, '');
             
             // Set the message text with markdown rendering
             messageText.innerHTML = marked.parse(cleanedText);
@@ -1368,38 +1439,54 @@
             }
         });
 
-        socket.on('connect', () => {
+        socket.on('connect', function() {
             console.log('Connected to server');
-            socket.emit('join', roomId);
-            addMessage({
-                user: 'System',
-                text: 'Connected to server'
+            addSystemMessage('Connected to server');
+            
+            // Join the room
+            socket.emit('join', {
+                room_id: roomId,
+                username: username
             });
+            
+            // If reconnecting, notify the server
+            if (socket.recovered) {
+                socket.emit('reconnect');
+            }
         });
 
-        socket.on('connect_error', (error) => {
-            console.log('Connection error:', error);
-            addMessage({
-                user: 'System',
-                text: 'Connection error. Attempting to reconnect...'
-            });
+        socket.on('disconnect', function() {
+            console.log('Disconnected from server');
+            addSystemMessage('Disconnected from server. Attempting to reconnect...');
         });
 
-        socket.on('reconnect', (attemptNumber) => {
-            console.log('Reconnected after', attemptNumber, 'attempts');
-            socket.emit('join', roomId);  // Rejoin room after reconnection
-            addMessage({
-                user: 'System',
-                text: 'Reconnected to server'
-            });
+        socket.on('reconnect', function() {
+            console.log('Reconnected to server');
+            addSystemMessage('Reconnected to server');
+            socket.emit('reconnect');
         });
 
-        socket.on('disconnect', (reason) => {
-            console.log('Disconnected:', reason);
-            addMessage({
-                user: 'System',
-                text: 'Disconnected from server. Attempting to reconnect...'
-            });
+        socket.on('reconnect_attempt', function(attemptNumber) {
+            console.log('Reconnection attempt: ' + attemptNumber);
+            addSystemMessage('Reconnection attempt: ' + attemptNumber);
+        });
+
+        socket.on('reconnect_error', function(error) {
+            console.log('Reconnection error: ' + error);
+            addSystemMessage('Reconnection error. Please refresh the page if this persists.');
+        });
+
+        socket.on('reconnect_failed', function() {
+            console.log('Failed to reconnect');
+            addSystemMessage('Failed to reconnect. Please refresh the page.');
+        });
+
+        socket.on('system_message', function(data) {
+            addSystemMessage(data.message);
+        });
+
+        socket.on('update_participants', (data) => {
+            updateParticipants(data);
         });
 
         socket.on('message', (data) => {
@@ -1408,16 +1495,17 @@
             // Ensure data has user and text properties
             if (data && data.user && (data.text || data.text === '')) {
                 // Don't add duplicate messages (since we already add user messages when sent)
-                if (data.user !== username || data.user === 'AI' || data.user === 'System') {
+                if (data.user !== username || data.user === 'AI Teammate' || data.user === 'System') {
+                    // Clean up document reference in the text if present
+                    if (data.text && data.text.includes('[DOCUMENT_REFERENCED]')) {
+                        data.document_referenced = true;
+                        data.text = data.text.replace(/\[DOCUMENT_REFERENCED\]\n?/g, '');
+                    }
                     addMessage(data);
                 }
             } else {
                 console.log("Received invalid message data:", data);
             }
-        });
-
-        socket.on('update_participants', (data) => {
-            updateParticipants(data);
         });
 
         // Personality modal functions
@@ -1762,7 +1850,7 @@
             } else {
                 console.log("No personality panel found on load");
             }
-            });
+        });
 
         // Task modal functions
         function openTaskModal() {
@@ -1806,6 +1894,17 @@
                 });
             });
         });
+
+        // Function to add a system message
+        function addSystemMessage(text) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'system-message';
+            messageDiv.textContent = text;
+            
+            const messagesContainer = document.getElementById('messages');
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
     </script>
 </body>
 </html> 

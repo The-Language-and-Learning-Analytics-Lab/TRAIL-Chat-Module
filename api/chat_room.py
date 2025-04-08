@@ -103,6 +103,24 @@ class ChatRoomManager:
             if room_id not in self.pipelines:
                 raise PipelineError(f"No pipeline found for room {room_id}")
 
+            # Check for \save command
+            if message.content.strip().startswith("\\save"):
+                # Export chat to CSV
+                csv_path = self.db.export_chat_to_csv(room_id)
+                if csv_path:
+                    response_text = f"Chat history has been exported to CSV file: {csv_path}"
+                else:
+                    response_text = "Failed to export chat history. Please try again later."
+                
+                return Message(
+                    user_id="system",
+                    channel_name=room_id,
+                    content=response_text,
+                    ts=datetime.utcnow().timestamp(),
+                    role="system",
+                    type="message"
+                )
+
             pipeline = self.pipelines[room_id]
             response = await pipeline.process_message(message)
             

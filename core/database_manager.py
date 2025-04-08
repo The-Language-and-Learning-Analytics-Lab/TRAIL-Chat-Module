@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import time
 import uuid
+import csv
 
 logger = logging.getLogger(__name__)
 
@@ -625,3 +626,55 @@ class DatabaseManager:
         finally:
             cursor.close()
             conn.close()
+
+    def export_chat_to_csv(self, room_id: str) -> Optional[str]:
+        """
+        Export all messages from a specific room/channel to a CSV file.
+        
+        Args:
+            room_id (str): The room ID or channel name to export messages from
+            
+        Returns:
+            Optional[str]: Path to the saved CSV file or None if export failed
+        """
+        try:
+            # Get messages for the room
+            messages = self.get_history({
+                'room_id': room_id,
+                'limit': 1000  # Limit to latest 1000 messages, adjust as needed
+            })
+            
+            if not messages:
+                logger.warning(f"No messages found for room {room_id}")
+                return None
+            
+            # Create conversations directory if it doesn't exist
+            conversations_dir = Path("conversations")
+            conversations_dir.mkdir(exist_ok=True)
+            
+            # Create filename with timestamp
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            filename = conversations_dir / f"chat_export_{room_id}_{timestamp}.csv"
+            
+            # Write messages to CSV
+            with open(filename, 'w', newline='', encoding='utf-8') as f:
+                writer = csv.DictWriter(f, fieldnames=["timestamp", "user_id", "role", "content"])
+                writer.writeheader()
+                
+                for msg in messages:
+                    # Convert timestamp to readable format
+                    readable_time = datetime.fromtimestamp(float(msg['ts'])).isoformat()
+                    
+                    writer.writerow({
+                        "timestamp": readable_time,
+                        "user_id": msg['user_id'],
+                        "role": msg.get('role', 'user'),
+                        "content": msg['content']
+                    })
+            
+            logger.info(f"Exported {len(messages)} messages to {filename}")
+            return str(filename)
+            
+        except Exception as e:
+            logger.error(f"Error exporting chat to CSV: {str(e)}")
+            return None

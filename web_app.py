@@ -20,6 +20,7 @@ import time
 import uuid
 import socket
 from html.parser import HTMLParser
+import threading
 
 # Set up logging
 logging.basicConfig(level=logging.INFO)
@@ -30,8 +31,18 @@ app = Flask(__name__)
 app.secret_key = os.urandom(24)
 app.config['SESSION_COOKIE_SECURE'] = False
 app.config['SESSION_COOKIE_HTTPONLY'] = False
-app.config['PERMANENT_SESSION_LIFETIME'] = 3600
-socketio = SocketIO(app, cors_allowed_origins="*", always_connect=True)
+app.config['PERMANENT_SESSION_LIFETIME'] = 3600 * 24  # Increase session lifetime to 24 hours
+socketio = SocketIO(
+    app, 
+    cors_allowed_origins="*", 
+    always_connect=True,
+    ping_timeout=60,  # Increase ping timeout
+    ping_interval=25,  # Decrease ping interval for more frequent checks
+    reconnection=True,
+    reconnection_attempts=10,
+    reconnection_delay=1,
+    reconnection_delay_max=5
+)
 
 # Add these headers to all responses
 @app.after_request
@@ -175,133 +186,75 @@ def create_room():
     logger.info(f"Room '{room_name}' (ID: {room_id}) created successfully by user '{user_name}' (ID: {user_id})")
     return redirect(url_for('chat'))
 
-@app.route('/join', methods=['POST'])
-def join():
-    if request.method == 'POST':
-        user_name = request.form.get('name')
-        room_id = request.form.get('room_id')
-        
-        if not user_name or not room_id:
-            flash('Please enter your name and room ID')
-            return redirect(url_for('index'))
-        
-        if room_id not in active_rooms:
-            flash('Room not found')
-            return redirect(url_for('index'))
-        
-        user_id = f"web_user_{int(time.time())}"
+@socketio.on('join')
+def handle_join(data):
+    """Handle user joining a chat room"""
+    # Add debug logging
+    app.logger.info(f"Join event received with data type: {type(data)}")
+    
+    user_id = session.get('user_id')
+    if not user_id:
+        user_id = str(uuid.uuid4())
         session['user_id'] = user_id
-        session['name'] = user_name
-        session['room_id'] = room_id
-        
-        # Save user to database
-        room = active_rooms[room_id]
-        if room['pipeline'] and room['pipeline'].db_manager:
-            room['pipeline'].db_manager.save_user(user_id, user_name, time.time(), room_id)
-        
-        active_users[user_id] = {
-            'name': user_name,
-            'room_id': room_id
-        }
-        room['participants'].add(user_id)
-        
-        # Broadcast participant update to all users in the room
-        participant_names = []
-        for uid in room['participants']:
-            if uid in active_users:
-                participant_names.append(active_users[uid]['name'])
-            else:
-                # Handle missing users by removing them from participants
-                room['participants'].remove(uid)
-        
-        socketio.emit('update_participants', {
-            'participants': participant_names
-        }, room=room_id)
-        
-        return redirect(url_for('chat'))
-
-@app.route('/chat')
-def chat():
-    if 'user_id' not in session or 'room_id' not in session:
-        return redirect(url_for('index'))
     
-    room_id = session['room_id']
-    if room_id not in active_rooms:
-        return redirect(url_for('index'))
+    # Extract room_id and username based on data type
+    room_id = None
+    username = None
     
-    room = active_rooms[room_id]
-    personality = room['pipeline'].personality
-    task = room['pipeline'].task
-    
-    # Get behavior map for the personality using personality_to_behavior
-    behavior_map = personality_to_behavior(personality.traits)
-    
-    # Ensure user is in the room's participants
-    user_id = session['user_id']
-    if user_id not in room['participants']:
-        room['participants'].add(user_id)
-    
-    # Get current participants' names
-    participant_names = []
-    for uid in room['participants']:
-        if uid in active_users:
-            participant_names.append(active_users[uid]['name'])
+    try:
+        # Handle string case (just room_id)
+        if isinstance(data, str):
+            room_id = data
+            username = session.get('name')
+        
+        # Handle dictionary case
+        elif isinstance(data, dict) and 'room_id' in data:
+            room_id = data['room_id']
+            username = data.get('username') or session.get('name')
+        
+        # Handle tuple or list case (from Socket.IO)
+        elif isinstance(data, (tuple, list)) and len(data) > 0:
+            # First element might be room_id
+            room_id = data[0]
+            username = session.get('name')
+        
+        # Handle any other case
         else:
-            # Handle missing users by removing them from participants
-            room['participants'].remove(uid)
+            # Try to get room_id from session
+            room_id = session.get('room_id')
+            username = session.get('name')
     
-    # Clean up any disconnected participants
-    connected_participants = set()
-    for uid in room['participants']:
-        if uid in active_users and active_users[uid]['room_id'] == room_id:
-            connected_participants.add(uid)
-    room['participants'] = connected_participants
-    
-    # Generate share URL
-    share_url = request.url_root + 'join/' + room_id
-    
-    return render_template('chat.html', 
-                         username=session['name'],
-                         room_name=room['name'],
-                         room_id=room_id,
-                         personality=personality,
-                         task=task,
-                         participants=participant_names,
-                         share_url=share_url,
-                         behavior_map=behavior_map)
-
-@socketio.on('connect')
-def handle_connect():
-    logger.info('Client connected')
-    if 'user_id' not in session or 'room_id' not in session:
-        emit('message', {
-            'user': 'System',
-            'text': 'Please join a chat room first.'
-        })
+    except Exception as e:
+        app.logger.error(f"Error parsing join data: {str(e)}")
+        emit('system_message', {'message': 'Error processing join request'})
         return
     
-    user_id = session['user_id']
-    user_info = active_users.get(user_id)
-    
-    if not user_info:
-        logger.warning(f"User {user_id} not found in active_users during connect")
-        emit('message', {
-            'user': 'System',
-            'text': 'Your session has expired. Please rejoin the chat room.'
-        })
+    # Validate required data
+    if not room_id or not username:
+        emit('system_message', {'message': 'Invalid room ID or username'})
         return
     
-    room_id = user_info['room_id']
+    # Check if room exists
     room = active_rooms.get(room_id)
-    
     if not room:
-        logger.warning(f"Room {room_id} not found in active_rooms during connect")
-        emit('message', {
-            'user': 'System',
-            'text': 'The chat room no longer exists. Please create or join another room.'
-        })
+        emit('system_message', {'message': 'Room does not exist'})
         return
     
+    # Update user info
+    active_users[user_id] = {
+        'name': username,
+        'room_id': room_id,
+        'sid': request.sid
+    }
+    
+    # Clear any pending removal flag if user is reconnecting
+    active_users[user_id].pop('pending_removal', None)
+    active_users[user_id].pop('disconnect_time', None)
+    
+    # Add user to room participants
+    room['participants'].add(user_id)
+    
+    # Join the Socket.IO room
     join_room(room_id)
     
     # Send chat history to the new user
@@ -309,70 +262,79 @@ def handle_connect():
         # Only send valid messages
         if 'user' in message and message['user'] and 'text' in message and message['text']:
             emit('message', message)
-            
+    
     # Notify others that user has joined
     join_message = {
         'user': 'System',
-        'text': f"{user_info['name']} has joined the chat."
+        'text': f"{username} has joined the chat."
     }
     emit('message', join_message, room=room_id, include_self=False)
     room['messages'].append(join_message)
     
     # Send current participants list
     participant_names = []
-    for uid in room['participants']:
+    # Create a copy of the participants set to avoid modifying during iteration
+    participants_to_check = list(room['participants'])
+    for uid in participants_to_check:
         if uid in active_users:
             participant_names.append(active_users[uid]['name'])
     
     emit('update_participants', {
         'participants': participant_names
     }, room=room_id)
+    
+    app.logger.info(f"User {username} (ID: {user_id}) joined room {room_id}")
+    
+    # Store room_id in session
+    session['room_id'] = room_id
+
+@socketio.on('reconnect')
+def handle_reconnect():
+    """Handle client reconnection"""
+    user_id = session.get('user_id')
+    if user_id:
+        # Update the socket ID for the reconnected user
+        if user_id in active_users:
+            active_users[user_id]['sid'] = request.sid
+            app.logger.info(f"Client reconnected: {user_id} (SID: {request.sid})")
+            
+            # Rejoin rooms if the user was in any
+            for room_id, room in active_rooms.items():
+                if user_id in room['participants']:
+                    join_room(room_id)
+                    emit('system_message', {'message': f"Reconnected to room: {room['name']}"})
+        else:
+            # If user was removed from active_users, add them back
+            active_users[user_id] = {'sid': request.sid}
+            app.logger.info(f"Client reconnected and readded: {user_id} (SID: {request.sid})")
+    
+    emit('system_message', {'message': 'Reconnected to server'})
 
 @socketio.on('disconnect')
 def handle_disconnect():
-    if 'user_id' in session:
-        user_id = session['user_id']
-        user_info = active_users.get(user_id)
-        
-        if user_info:
-            room_id = user_info['room_id']
-            room = active_rooms.get(room_id)
-            
-            if room:
-                room['participants'].discard(user_id)
-                
-                # Remove room if empty
-                if not room['participants']:
-                    active_rooms.pop(room_id, None)
-                else:
-                    # Notify others that user has left
-                    leave_message = {
-                        'user': 'System',
-                        'text': f"{user_info['name']} has left the chat."
-                    }
-                    emit('message', leave_message, room=room_id)
-                    room['messages'].append(leave_message)
-                    
-                    # Update participants list for remaining users
-                    participant_names = []
-                    for uid in room['participants']:
-                        if uid in active_users:
-                            participant_names.append(active_users[uid]['name'])
-                    
-                    emit('update_participants', {
-                        'participants': participant_names
-                    }, room=room_id)
-                
-                leave_room(room_id)
-            
-            active_users.pop(user_id, None)
+    """Handle client disconnection with a grace period for reconnection"""
+    user_id = session.get('user_id')
+    if not user_id or user_id not in active_users:
+        app.logger.info(f"Disconnect: Unknown user or user not in active_users")
+        return
     
-    logger.info('Client disconnected')
+    app.logger.info(f"Client disconnected: {user_id} (SID: {request.sid})")
+    
+    # Store disconnect time to allow for reconnection grace period
+    active_users[user_id]['disconnect_time'] = time.time()
+    
+    # Don't immediately remove from rooms - set a flag for pending removal
+    active_users[user_id]['pending_removal'] = True
+    
+    # Schedule a delayed cleanup task to check if user reconnects
+    # This will be handled by a background task
 
 @socketio.on('message')
 def handle_message(data):
     """Process incoming chat messages"""
     try:
+        app.logger.info(f"Message event received with data type: {type(data)}")
+        
         # Extract user ID and room ID from session
         user_id = session.get('user_id')
         room_id = session.get('room_id')
@@ -390,9 +352,25 @@ def handle_message(data):
         # Get the user name
         user_name = active_users[user_id]['name'] if user_id in active_users else 'Unknown User'
         
-        # Extract message content directly from data 
-        # The client sends text directly in the data object, not nested in content
-        message_content = data.get('text', '')
+        # Extract message content based on data type
+        message_content = ""
+        
+        # Handle string case (just message content)
+        if isinstance(data, str):
+            message_content = data
+        
+        # Handle dictionary case
+        elif isinstance(data, dict):
+            message_content = data.get('text', '')
+        
+        # Handle tuple or list case (from Socket.IO)
+        elif isinstance(data, (tuple, list)) and len(data) > 0:
+            # First element might be message content
+            message_content = data[0] if isinstance(data[0], str) else ""
+        
+        if not message_content:
+            app.logger.warning(f"Empty message content from user {user_name}")
+            return
         
         logger.info(f"Received message from {user_name}: {message_content}")
         
@@ -427,45 +405,55 @@ def handle_message(data):
             'room_id': room_id
         }
         
-        # Get the document content if available
-        document_content = None
-        if room_id in collaborative_docs and collaborative_docs[room_id].get('content'):
-            # Strip HTML tags to get plain text
-            document_content = strip_tags(collaborative_docs[room_id]['content'])
-            logger.info(f"Retrieved document content for analysis: {len(document_content)} characters")
-        
-        # Check if we should generate a response
-        # Use the pipeline to process the message with the user profile and document content
+        # Process message through pipeline if available
         if room['pipeline']:
-            # Pass the document content to the pipeline for intelligent analysis
-            response = room['pipeline'].process_message(
-                message, 
-                user_profile_dict,
-                document_content=document_content
-            )
-            
-            # If there's a response, broadcast it to the room
-            if response:
-                # Check if the response contains the document reference marker
-                document_referenced = False
-                if response.startswith('[DOCUMENT_REFERENCED]'):
-                    document_referenced = True
-                    # Remove the marker from the response
-                    response = response.replace('[DOCUMENT_REFERENCED]\n', '', 1)
+            # Get the document content if available
+            document_content = None
+            if room_id in collaborative_docs:
+                document_content = collaborative_docs[room_id].get('content', '')
                 
-                bot_msg = {
-                    'user': 'AI',
+            # Process the message and get a response
+            response = room['pipeline'].process_message(message, user_profile_dict, document_content)
+            
+            # If we got a response, broadcast it to the room
+            if response:
+                # Check if the response contains a document reference marker
+                document_referenced = False
+                if '[DOCUMENT_REFERENCED]' in response:
+                    document_referenced = True
+                    # We'll keep the marker in the text and let the client handle it
+                
+                ai_msg = {
+                    'user': 'AI Teammate',
                     'text': response,
                     'document_referenced': document_referenced
                 }
-                emit('message', bot_msg, room=room_id)
-                room['messages'].append(bot_msg)
-            
+                emit('message', ai_msg, room=room_id)
+                
+                # Store AI message in room history
+                room['messages'].append(ai_msg)
+                
+                # Check if the response contains a document reference marker
+                if '[DOCUMENT_REFERENCED]' in response:
+                    # Remove the marker from the displayed message
+                    clean_response = response.replace('[DOCUMENT_REFERENCED]\n', '')
+                    
+                    # Notify clients that the document was referenced
+                    emit('document_referenced', {
+                        'referenced': True,
+                        'message': clean_response
+                    }, room=room_id)
+        
     except Exception as e:
-        logger.exception(f"Error handling message: {e}")
+        logger.error(f"Error processing message: {str(e)}", exc_info=True)
+        emit('error', {'message': 'Error processing message'})
 
 @socketio.on('update_personality')
 def handle_personality_update(data):
+    # Ensure data is a dictionary
+    if not isinstance(data, dict):
+        return
+        
     if 'user_id' not in session or 'room_id' not in session:
         return
     
@@ -712,6 +700,10 @@ def get_all_local_ips():
 @socketio.on('collaboration')
 def handle_collaboration(data):
     """Handle collaborative document updates"""
+    # Ensure data is a dictionary
+    if not isinstance(data, dict):
+        return
+        
     if 'room_id' not in data or 'update' not in data:
         return
     
@@ -810,10 +802,39 @@ def update_room_document(room_id):
 @socketio.on('join_collaboration')
 def join_collaboration(data):
     """Handle a client joining the collaboration for a specific room"""
-    if 'room_id' not in data:
+    app.logger.info(f"Join collaboration event received with data type: {type(data)}")
+    
+    # Extract room_id based on data type
+    room_id = None
+    
+    try:
+        # Handle string case (just room_id)
+        if isinstance(data, str):
+            room_id = data
+        
+        # Handle dictionary case
+        elif isinstance(data, dict) and 'room_id' in data:
+            room_id = data['room_id']
+        
+        # Handle tuple or list case (from Socket.IO)
+        elif isinstance(data, (tuple, list)) and len(data) > 0:
+            # First element might be room_id
+            room_id = data[0]
+        
+        # Handle any other case
+        else:
+            # Try to get room_id from session
+            room_id = session.get('room_id')
+    
+    except Exception as e:
+        app.logger.error(f"Error parsing join_collaboration data: {str(e)}")
+        emit('collaboration_error', {'message': 'Error processing join request'})
         return
     
-    room_id = data['room_id']
+    if not room_id:
+        emit('collaboration_error', {'message': 'Room ID not provided'})
+        return
+    
     user_id = session.get('user_id')
     
     if not user_id or room_id not in active_rooms:
@@ -854,10 +875,37 @@ def join_collaboration(data):
 @socketio.on('leave_collaboration')
 def leave_collaboration(data):
     """Handle a client leaving the collaboration for a specific room"""
-    if 'room_id' not in data:
+    app.logger.info(f"Leave collaboration event received with data type: {type(data)}")
+    
+    # Extract room_id based on data type
+    room_id = None
+    
+    try:
+        # Handle string case (just room_id)
+        if isinstance(data, str):
+            room_id = data
+        
+        # Handle dictionary case
+        elif isinstance(data, dict) and 'room_id' in data:
+            room_id = data['room_id']
+        
+        # Handle tuple or list case (from Socket.IO)
+        elif isinstance(data, (tuple, list)) and len(data) > 0:
+            # First element might be room_id
+            room_id = data[0]
+        
+        # Handle any other case
+        else:
+            # Try to get room_id from session
+            room_id = session.get('room_id')
+    
+    except Exception as e:
+        app.logger.error(f"Error parsing leave_collaboration data: {str(e)}")
         return
     
-    room_id = data['room_id']
+    if not room_id:
+        return
+    
     user_id = session.get('user_id')
     
     if not user_id:
@@ -877,6 +925,165 @@ def leave_collaboration(data):
         'user_id': user_id,
         'name': user_name
     }, room=f"collab_{room_id}")
+
+# Add a background task to clean up disconnected users
+def cleanup_disconnected_users():
+    """Background task to clean up users who haven't reconnected within the grace period"""
+    while True:
+        current_time = time.time()
+        users_to_remove = []
+        
+        # Check for users who have been disconnected longer than the grace period
+        for user_id, user_info in active_users.items():
+            if user_info.get('pending_removal') and 'disconnect_time' in user_info:
+                # Grace period of 30 seconds for reconnection
+                if current_time - user_info['disconnect_time'] > 30:
+                    users_to_remove.append(user_id)
+        
+        # Process removals
+        for user_id in users_to_remove:
+            user_info = active_users.get(user_id)
+            if not user_info:
+                continue
+                
+            # Check if user was in any rooms
+            for room_id, room in active_rooms.items():
+                if user_id in room['participants']:
+                    # Create a copy of the set to avoid modification during iteration
+                    participants_copy = list(room['participants'])
+                    
+                    # Remove user from room participants
+                    if user_id in room['participants']:
+                        room['participants'].remove(user_id)
+                        
+                    # Notify others in the room
+                    if user_info.get('name'):
+                        leave_message = {
+                            'user': 'System',
+                            'text': f"{user_info['name']} has left the chat."
+                        }
+                        socketio.emit('message', leave_message, room=room_id)
+                        room['messages'].append(leave_message)
+                    
+                    # Update participants list for everyone in the room
+                    participant_names = []
+                    for uid in participants_copy:
+                        if uid != user_id and uid in active_users:
+                            participant_names.append(active_users[uid]['name'])
+                    
+                    socketio.emit('update_participants', {
+                        'participants': participant_names
+                    }, room=room_id)
+            
+            # Finally remove user from active_users
+            del active_users[user_id]
+            app.logger.info(f"Removed disconnected user after grace period: {user_id}")
+        
+        # Sleep for a short time before checking again
+        time.sleep(5)
+
+# Start the background cleanup task when the app starts
+cleanup_thread = threading.Thread(target=cleanup_disconnected_users, daemon=True)
+cleanup_thread.start()
+
+@app.route('/join', methods=['POST'])
+def join():
+    if request.method == 'POST':
+        user_name = request.form.get('name')
+        room_id = request.form.get('room_id')
+        
+        if not user_name or not room_id:
+            flash('Please enter your name and room ID')
+            return redirect(url_for('index'))
+        
+        if room_id not in active_rooms:
+            flash('Room not found')
+            return redirect(url_for('index'))
+        
+        user_id = f"web_user_{int(time.time())}"
+        session['user_id'] = user_id
+        session['name'] = user_name
+        session['room_id'] = room_id
+        
+        # Save user to database
+        room = active_rooms[room_id]
+        if room['pipeline'] and room['pipeline'].db_manager:
+            room['pipeline'].db_manager.save_user(user_id, user_name, time.time(), room_id)
+        
+        active_users[user_id] = {
+            'name': user_name,
+            'room_id': room_id
+        }
+        room['participants'].add(user_id)
+        
+        # Broadcast participant update to all users in the room
+        participant_names = []
+        # Create a copy of the participants set to avoid modifying during iteration
+        participants_to_check = list(room['participants'])
+        for uid in participants_to_check:
+            if uid in active_users:
+                participant_names.append(active_users[uid]['name'])
+            else:
+                # Handle missing users by removing them from participants
+                room['participants'].remove(uid)
+        
+        socketio.emit('update_participants', {
+            'participants': participant_names
+        }, room=room_id)
+        
+        return redirect(url_for('chat'))
+
+@app.route('/chat')
+def chat():
+    if 'user_id' not in session or 'room_id' not in session:
+        return redirect(url_for('index'))
+    
+    room_id = session['room_id']
+    if room_id not in active_rooms:
+        return redirect(url_for('index'))
+    
+    room = active_rooms[room_id]
+    personality = room['pipeline'].personality
+    task = room['pipeline'].task
+    
+    # Get behavior map for the personality using personality_to_behavior
+    behavior_map = personality_to_behavior(personality.traits)
+    
+    # Ensure user is in the room's participants
+    user_id = session['user_id']
+    if user_id not in room['participants']:
+        room['participants'].add(user_id)
+    
+    # Get current participants' names
+    participant_names = []
+    # Create a copy of the participants set to avoid modifying during iteration
+    participants_to_check = list(room['participants'])
+    for uid in participants_to_check:
+        if uid in active_users:
+            participant_names.append(active_users[uid]['name'])
+        else:
+            # Handle missing users by removing them from participants
+            room['participants'].remove(uid)
+    
+    # Clean up any disconnected participants
+    connected_participants = set()
+    for uid in list(room['participants']):
+        if uid in active_users and active_users[uid]['room_id'] == room_id:
+            connected_participants.add(uid)
+    room['participants'] = connected_participants
+    
+    # Generate share URL
+    share_url = request.url_root + 'join/' + room_id
+    
+    return render_template('chat.html', 
+                         username=session['name'],
+                         room_name=room['name'],
+                         room_id=room_id,
+                         personality=personality,
+                         task=task,
+                         participants=participant_names,
+                         share_url=share_url,
+                         behavior_map=behavior_map)
 
 if __name__ == '__main__':
     port = 3000  # Use port 3000 which is less likely to be in use

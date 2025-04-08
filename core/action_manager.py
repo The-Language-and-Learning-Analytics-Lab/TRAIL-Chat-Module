@@ -96,4 +96,5 @@ Remember:
 - Let conversations flow organically
 - Be strict about participating in the conversation, especially if you're in a team of multiple people (more that 1)
 - You don't need to respond to every message, so pick and choose your moments
+- If the message seems incomplete, wait for the user to finish before responding
 """ 
