@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, redirect, url_for, session, flash,
 from ..state import active_rooms, active_users
 from ..utils import create_pipeline, create_room_dict
 from ..services.personality import personality_to_behavior
+from typing import Dict, Any, List, Optional
 import logging
 import time
 import uuid
@@ -14,10 +15,49 @@ main_bp = Blueprint('main', __name__)
 
 @main_bp.route('/')
 def index():
+    """
+    Render the main landing page
+    ---
+    tags:
+      - pages
+    responses:
+      200:
+        description: The main landing page with list of active rooms
+        schema:
+          type: object
+          properties:
+            rooms:
+              type: object
+              description: Dictionary of active chat rooms
+    """
     return render_template('index.html', rooms=active_rooms)
 
 @main_bp.route('/create_room', methods=['POST'])
 def create_room():
+    """
+    Create a new chat room
+    ---
+    tags:
+      - rooms
+    parameters:
+      - name: room_name
+        in: formData
+        type: string
+        required: true
+        description: The name of the chat room to create
+      - name: name
+        in: formData
+        type: string
+        required: true
+        description: The username of the room creator
+    responses:
+      302:
+        description: Redirect to chat page on success
+      500:
+        description: Failed to create room
+        schema:
+          type: string
+    """
     room_name = request.form.get('room_name')
     user_name = request.form.get('name')
     
@@ -58,9 +98,48 @@ def create_room():
     
     return redirect(url_for('main.chat'))
 
-
 @main_bp.route('/chat')
 def chat():
+    """
+    Render the chat interface for a room
+    ---
+    tags:
+      - pages
+    responses:
+      200:
+        description: The chat interface page
+        schema:
+          type: object
+          properties:
+            username:
+              type: string
+              description: Current user's name
+            room_name:
+              type: string
+              description: Name of the chat room
+            room_id:
+              type: string
+              description: Unique identifier of the room
+            personality:
+              type: object
+              description: Room's AI personality settings
+            task:
+              type: object
+              description: Room's task information
+            participants:
+              type: array
+              items:
+                type: string
+              description: List of participant names
+            share_url:
+              type: string
+              description: Shareable URL for the room
+            behavior_map:
+              type: object
+              description: AI behavior mapping
+      302:
+        description: Redirect to index if not in a room
+    """
     if 'user_id' not in session or 'room_id' not in session:
         return redirect(url_for('main.index'))
     
@@ -109,10 +188,34 @@ def chat():
                          share_url=share_url,
                          behavior_map=behavior_map)
 
-
 @main_bp.route('/join/<room_id>')
-def join_room_link(room_id):
-    """Handle joining a room via shareable link"""
+def join_room_link(room_id: str):
+    """
+    Handle joining a room via shareable link
+    ---
+    tags:
+      - rooms
+    parameters:
+      - name: room_id
+        in: path
+        type: string
+        required: true
+        description: The unique identifier of the room to join
+    responses:
+      200:
+        description: The join room page
+        schema:
+          type: object
+          properties:
+            room_name:
+              type: string
+              description: Name of the room
+            room_id:
+              type: string
+              description: Unique identifier of the room
+      302:
+        description: Redirect to index if room not found
+    """
     # Log the room_id and active rooms for debugging
     logger.info(f"Attempting to join room: {room_id}")
     logger.info(f"Active rooms: {list(active_rooms.keys())}")
@@ -131,6 +234,26 @@ def join_room_link(room_id):
 
 @main_bp.route('/join', methods=['POST'])
 def join():
+    """
+    Join an existing chat room
+    ---
+    tags:
+      - rooms
+    parameters:
+      - name: name
+        in: formData
+        type: string
+        required: true
+        description: The username of the joining user
+      - name: room_id
+        in: formData
+        type: string
+        required: true
+        description: The ID of the room to join
+    responses:
+      302:
+        description: Redirect to chat page on success
+    """
     if request.method == 'POST':
         user_name = request.form.get('name')
         room_id = request.form.get('room_id')
@@ -176,7 +299,26 @@ def join():
 
 @main_bp.route('/join_room', methods=['POST'])
 def join_room_post():
-    """Handle the form submission for joining a room"""
+    """
+    Handle the form submission for joining a room
+    ---
+    tags:
+      - rooms
+    parameters:
+      - name: username
+        in: formData
+        type: string
+        required: true
+        description: The username of the joining user
+      - name: room_id
+        in: formData
+        type: string
+        required: true
+        description: The ID of the room to join
+    responses:
+      302:
+        description: Redirect to chat page on success
+    """
     username = request.form.get('username')
     room_id = request.form.get('room_id')
     

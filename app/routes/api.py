@@ -1,11 +1,54 @@
 from flask import Blueprint, jsonify
 from app.state import active_rooms, active_users
+from typing import List, Dict, Any, Optional
 
 api_bp = Blueprint('api', __name__)
 
 @api_bp.route('/rooms/<room_id>/messages')
-def get_room_messages(room_id):
-    """API endpoint to get messages for a room"""
+def get_room_messages(room_id: str) -> List[Dict[str, Any]]:
+    """
+    Get messages for a specific chat room
+    ---
+    tags:
+      - messages
+    parameters:
+      - name: room_id
+        in: path
+        type: string
+        required: true
+        description: The unique identifier of the chat room
+    responses:
+      200:
+        description: List of messages in the room
+        schema:
+          type: array
+          items:
+            type: object
+            properties:
+              user_id:
+                type: string
+                description: The name of the message sender
+              content:
+                type: string
+                description: The message content
+              role:
+                type: string
+                description: The role of the sender ('user', 'assistant', or 'system')
+                enum: [user, assistant, system]
+        examples:
+          application/json:
+            - user_id: "John"
+              content: "Hello everyone!"
+              role: "user"
+            - user_id: "AI Teammate"
+              content: "Hi John! How can I help you today?"
+              role: "assistant"
+      404:
+        description: Room not found
+        schema:
+          type: array
+          items: {}
+    """
     if room_id not in active_rooms:
         return jsonify([])
     
