@@ -3,6 +3,7 @@ import logging
 import json
 import time
 from ..models.models import Message, BotConfig
+from ..models.memory_models import LongTermMemory, ConversationMemory
 from ..utils.llm_cache import LLMCache
 from ..services.database_manager import DatabaseManager
 import sqlite3
@@ -46,7 +47,7 @@ class MemoryManager:
         
         # Generate long-term memory if threshold reached and we have messages
         if len(conv_memory["messages"]) >= self.memory_threshold:
-            if self._generate_long_term_memory(conv_memory):
+            if self._generate_long_term_memory(conv_memory, channel):
                 conv_memory["messages"] = []  # Only clear if memory was generated successfully
     
     def _load_conversation(self, channel_name: str) -> Dict:
@@ -193,24 +194,62 @@ class MemoryManager:
         
         return context
     
-    def _generate_long_term_memory(self, conv_memory: Dict) -> Optional[int]:
+    def _generate_long_term_memory(self, conv_memory: List[Dict], channel_name: str) -> Optional[int]:
         """Generate a long-term memory from the conversation memory"""
         if not conv_memory["messages"]:
             logger.warning("No messages to generate memory from")
             return None
         
         try:
-            # TODO: Implement long-term memory generation logic
-            # This would involve summarizing the messages, extracting key points, etc.
-            return None  # For now, just return None
+            # Get timestamps from first and last messages
+            first_msg = conv_memory["messages"][0]
+            last_msg = conv_memory["messages"][-1]
+            
+            # Generate memory text
+            memory_text = self._generate_memory_text(conv_memory["messages"])
+            if not memory_text:
+                logger.error("Failed to generate memory text")
+                return None
+            
+            # Create and return the memory
+            memory = LongTermMemory(
+                timestamp=last_msg['ts'],
+                summary=memory_text.get('summary', ''),
+                insights=memory_text.get('insights', []),
+                key_points=memory_text.get('key_points', []),
+                participants=list(set(msg['user_id'] for msg in conv_memory["messages"]))
+            )
+            
+            # Save to database
+            memory_id = self.db_manager.save_long_term_memory(
+                memory, 
+                channel_name,
+                first_msg['ts'],
+                last_msg['ts']
+            )
+            
+            if memory_id:
+                conv_memory["long_term_memories"].append(memory)
+                logger.info(f"Generated and saved long-term memory for channel {channel_name}")
+            
+            return memory_id
+            
         except Exception as e:
-            logger.error(f"Error generating long-term memory: {str(e)}")
+            logger.error(f"Error generating long-term memory: {str(e)}", exc_info=True)
             return None
     
-    def _format_long_term_memory(self, memory: Dict) -> str:
-        """Format a long-term memory for inclusion in context"""
-        # This is a placeholder - actual implementation would format the memory nicely
-        return f"Previous conversation summary: {memory.get('summary', 'No summary available')}"
+    def _format_long_term_memory(self, memory: LongTermMemory) -> str:
+        """Format long-term memory for context"""
+        return f"""Previous conversation summary:
+{memory.summary}
+
+Key insights:
+{chr(10).join(f'- {insight}' for insight in memory.insights)}
+
+Key points:
+{chr(10).join(f'- {point}' for point in memory.key_points)}
+
+Participants: {', '.join(memory.participants)}"""
 
     def _generate_memory_text(self, messages: List[Dict]) -> Optional[Dict]:
         """Generate structured memory text from messages"""

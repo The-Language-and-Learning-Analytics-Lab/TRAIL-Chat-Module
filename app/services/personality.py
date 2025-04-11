@@ -138,107 +138,107 @@ Summary: [summary]"""
     
     return {"name": name, "summary": summary}
 
-def convert_trait_value(value: Union[str, int, float]) -> float:
-    """Convert trait values to 0-1 scale"""
-    if isinstance(value, str):
-        # Convert string values to float
-        value_map = {
-            "low": 0.3,
-            "medium": 0.6,
-            "high": 0.9
-        }
-        return value_map.get(value.lower(), 0.5)
-    elif isinstance(value, (int, float)):
-        if value > 1:  # Assuming it's on a 1-10 scale
-            return value / 10
-        return value  # Already on 0-1 scale
-    return 0.5  # Default value
+# def convert_trait_value(value: Union[str, int, float]) -> float:
+#     """Convert trait values to 0-1 scale"""
+#     if isinstance(value, str):
+#         # Convert string values to float
+#         value_map = {
+#             "low": 0.3,
+#             "medium": 0.6,
+#             "high": 0.9
+#         }
+#         return value_map.get(value.lower(), 0.5)
+#     elif isinstance(value, (int, float)):
+#         if value > 1:  # Assuming it's on a 1-10 scale
+#             return value / 10
+#         return value  # Already on 0-1 scale
+#     return 0.5  # Default value
 
-def standardize_traits(traits_dict: Dict) -> Dict:
-    """Standardize trait dictionary to use categorical levels for subcomponents"""
-    standardized = {}
+# def standardize_traits(traits_dict: Dict) -> Dict:
+#     """Standardize trait dictionary to use categorical levels for subcomponents"""
+#     standardized = {}
     
-    # Base trait templates with their subcomponents
-    trait_templates = {
-        "emotional_stability": ["adjustment", "self_esteem"],
-        "extraversion": ["dominance", "affiliation", "social_perceptiveness", "expressivity"],
-        "openness": ["flexibility"],
-        "agreeableness": ["trust", "cooperation"],
-        "conscientiousness": ["dependability", "achievement"]
-    }
+#     # Base trait templates with their subcomponents
+#     trait_templates = {
+#         "emotional_stability": ["adjustment", "self_esteem"],
+#         "extraversion": ["dominance", "affiliation", "social_perceptiveness", "expressivity"],
+#         "openness": ["flexibility"],
+#         "agreeableness": ["trust", "cooperation"],
+#         "conscientiousness": ["dependability", "achievement"]
+#     }
     
-    # Process each main trait
-    for trait_name, subcomponents in trait_templates.items():
-        if trait_name not in standardized:
-            standardized[trait_name] = {}
+#     # Process each main trait
+#     for trait_name, subcomponents in trait_templates.items():
+#         if trait_name not in standardized:
+#             standardized[trait_name] = {}
         
-        trait_data = traits_dict.get(trait_name, {})
+#         trait_data = traits_dict.get(trait_name, {})
         
-        # Handle the case where trait_data is a dict with subcomponents
-        if isinstance(trait_data, dict):
-            # Process each subcomponent
-            for subcomponent in subcomponents:
-                # Check if the subcomponent exists in the input data
-                if subcomponent in trait_data:
-                    # Get the subcomponent value
-                    subcomp_value = trait_data[subcomponent]
-                    if isinstance(subcomp_value, dict) and "level_category" in subcomp_value:
-                        level_category = subcomp_value["level_category"]
-                    elif isinstance(subcomp_value, str) and subcomp_value in ["low", "medium", "high"]:
-                        level_category = subcomp_value
-                    else:
-                        level_category = "medium"  # Default
+#         # Handle the case where trait_data is a dict with subcomponents
+#         if isinstance(trait_data, dict):
+#             # Process each subcomponent
+#             for subcomponent in subcomponents:
+#                 # Check if the subcomponent exists in the input data
+#                 if subcomponent in trait_data:
+#                     # Get the subcomponent value
+#                     subcomp_value = trait_data[subcomponent]
+#                     if isinstance(subcomp_value, dict) and "level_category" in subcomp_value:
+#                         level_category = subcomp_value["level_category"]
+#                     elif isinstance(subcomp_value, str) and subcomp_value in ["low", "medium", "high"]:
+#                         level_category = subcomp_value
+#                     else:
+#                         level_category = "medium"  # Default
                     
-                    standardized[trait_name][subcomponent] = level_category
-            else:
-                    # If subcomponent is missing, default to medium
-                    standardized[trait_name][subcomponent] = "medium"
-        else:
-            # If trait is not a dict, default all subcomponents to medium
-            for subcomponent in subcomponents:
-                standardized[trait_name][subcomponent] = "medium"
+#                     standardized[trait_name][subcomponent] = level_category
+#             else:
+#                     # If subcomponent is missing, default to medium
+#                     standardized[trait_name][subcomponent] = "medium"
+#         else:
+#             # If trait is not a dict, default all subcomponents to medium
+#             for subcomponent in subcomponents:
+#                 standardized[trait_name][subcomponent] = "medium"
     
-    return standardized
+#     return standardized
 
-def standardize_communication_style(style_dict: Dict) -> Dict:
-    """Standardize communication style to use 0-1 scale"""
-    return {k: convert_trait_value(v) for k, v in style_dict.items()}
+# def standardize_communication_style(style_dict: Dict) -> Dict:
+#     """Standardize communication style to use 0-1 scale"""
+#     return {k: convert_trait_value(v) for k, v in style_dict.items()}
 
-def load_personality_from_json(name: str, file_path: str) -> Optional[Personality]:
-    """Load a personality from a JSON file"""
-    try:
-        with open(file_path, 'r') as f:
-            data = json.load(f)
+# def load_personality_from_json(name: str, file_path: str) -> Optional[Personality]:
+#     """Load a personality from a JSON file"""
+#     try:
+#         with open(file_path, 'r') as f:
+#             data = json.load(f)
             
-        if 'personas' not in data:
-            logger.error(f"No 'personas' field found in {file_path}")
-            return None
+#         if 'personas' not in data:
+#             logger.error(f"No 'personas' field found in {file_path}")
+#             return None
             
-        if name not in data['personas']:
-            logger.error(f"Persona '{name}' not found in {file_path}")
-            return None
+#         if name not in data['personas']:
+#             logger.error(f"Persona '{name}' not found in {file_path}")
+#             return None
             
-        persona_data = data['personas'][name]
+#         persona_data = data['personas'][name]
         
-        # Apply standardization to ensure traits have the correct subcomponent structure
-        traits = standardize_traits(persona_data.get('traits', {}))
+#         # Apply standardization to ensure traits have the correct subcomponent structure
+#         traits = standardize_traits(persona_data.get('traits', {}))
         
-        # Get response characteristics
-        response_length = persona_data.get('response_characteristics', {}).get('response_length', 'medium')
-        response_characteristics = {
-            'response_length': response_length
-        }
+#         # Get response characteristics
+#         response_length = persona_data.get('response_characteristics', {}).get('response_length', 'medium')
+#         response_characteristics = {
+#             'response_length': response_length
+#         }
         
-        return Personality(
-            name=name,
-            description=persona_data.get('description', f"AI personality: {name}"),
-            traits=traits,
-            communication_style={},
-            response_characteristics=response_characteristics
-        )
-    except Exception as e:
-        logger.error(f"Error loading personality from {file_path}: {str(e)}")
-        return None
+#         return Personality(
+#             name=name,
+#             description=persona_data.get('description', f"AI personality: {name}"),
+#             traits=traits,
+#             communication_style={},
+#             response_characteristics=response_characteristics
+#         )
+#     except Exception as e:
+#         logger.error(f"Error loading personality from {file_path}: {str(e)}")
+#         return None
 
 # Update default_personality to set values only for subcomponents
 default_personality = Personality(
@@ -310,30 +310,30 @@ These behavioral traits define your personality. Embody these traits in your res
     return prompt
 
 # Add get_prompt_modifiers method to Personality class
-def Personality_get_prompt_modifiers(self) -> str:
-    """Return personality-specific prompt modifiers for decision making"""
-    # Get behaviors from personality module
-    behaviors_dict = personality_to_behavior(self.traits)
+# def Personality_get_prompt_modifiers(self) -> str:
+#     """Return personality-specific prompt modifiers for decision making"""
+#     # Get behaviors from personality module
+#     behaviors_dict = personality_to_behavior(self.traits)
     
-    # Extract behaviors into a flat list
-    behaviors = []
-    for category, traits in behaviors_dict.items():
-        for trait, behavior in traits.items():
-            behaviors.append(behavior)
+#     # Extract behaviors into a flat list
+#     behaviors = []
+#     for category, traits in behaviors_dict.items():
+#         for trait, behavior in traits.items():
+#             behaviors.append(behavior)
     
-    # Combine all behaviors
-    behavior_instructions = "\n".join([f"- {behavior}" for behavior in behaviors])
+#     # Combine all behaviors
+#     behavior_instructions = "\n".join([f"- {behavior}" for behavior in behaviors])
     
-    # Build the prompt modifiers
-    prompt = f"""You are {self.name}. {self.description}
+#     # Build the prompt modifiers
+#     prompt = f"""You are {self.name}. {self.description}
 
-When making decisions, consider these behavioral traits:
-{behavior_instructions}"""
+# When making decisions, consider these behavioral traits:
+# {behavior_instructions}"""
     
-    return prompt
+#     return prompt
 
-# Add the method to the Personality class
-Personality.get_prompt_modifiers = Personality_get_prompt_modifiers
+# # Add the method to the Personality class
+# Personality.get_prompt_modifiers = Personality_get_prompt_modifiers
 
 def personality_to_dict(personality: Personality) -> Dict:
     """Convert a Personality object to a dictionary suitable for UI and database storage"""
@@ -346,96 +346,96 @@ def personality_to_dict(personality: Personality) -> Dict:
         }
     }
 
-def dict_to_personality(data: Dict) -> Personality:
-    """Convert a dictionary from UI or database to a Personality object"""
-    # Apply standardization to ensure traits have the correct subcomponent structure
-    traits = standardize_traits(data.get("traits", {}))
+# def dict_to_personality(data: Dict) -> Personality:
+#     """Convert a dictionary from UI or database to a Personality object"""
+#     # Apply standardization to ensure traits have the correct subcomponent structure
+#     traits = standardize_traits(data.get("traits", {}))
     
-    return Personality(
-        name=data.get("name", "AI Teammate"),
-        description=data.get("description", "A helpful and professional AI teammate"),
-        traits=traits,
-        communication_style={},
-        response_characteristics={
-            "response_length": data.get("response_characteristics", {}).get("response_length", "medium")
-        }
-    )
+#     return Personality(
+#         name=data.get("name", "AI Teammate"),
+#         description=data.get("description", "A helpful and professional AI teammate"),
+#         traits=traits,
+#         communication_style={},
+#         response_characteristics={
+#             "response_length": data.get("response_characteristics", {}).get("response_length", "medium")
+#         }
+#     )
 
-def ui_data_to_personality(ui_data: Dict, existing_personality: Optional[Personality] = None) -> Personality:
-    """Convert UI form data to a Personality object"""
-    # Start with existing personality or default
-    if existing_personality:
-        name = existing_personality.name
-        description = existing_personality.description
-    else:
-        name = "AI Teammate"
-        description = "A helpful and professional AI teammate"
+# def ui_data_to_personality(ui_data: Dict, existing_personality: Optional[Personality] = None) -> Personality:
+#     """Convert UI form data to a Personality object"""
+#     # Start with existing personality or default
+#     if existing_personality:
+#         name = existing_personality.name
+#         description = existing_personality.description
+#     else:
+#         name = "AI Teammate"
+#         description = "A helpful and professional AI teammate"
     
-    # Process traits from UI data
-    # The UI data might come in a different format, with trait names like 'trait_emotional_stability',
-    # so we need to parse it carefully
-    traits = {}
+#     # Process traits from UI data
+#     # The UI data might come in a different format, with trait names like 'trait_emotional_stability',
+#     # so we need to parse it carefully
+#     traits = {}
     
-    # Create a mapping of trait names to their subcomponents
-    trait_subcomponents = {
-        "emotional_stability": ["adjustment", "self_esteem"],
-        "extraversion": ["dominance", "affiliation", "social_perceptiveness", "expressivity"],
-        "openness": ["flexibility"],
-        "agreeableness": ["trust", "cooperation"],
-        "conscientiousness": ["dependability", "achievement"]
-    }
+#     # Create a mapping of trait names to their subcomponents
+#     trait_subcomponents = {
+#         "emotional_stability": ["adjustment", "self_esteem"],
+#         "extraversion": ["dominance", "affiliation", "social_perceptiveness", "expressivity"],
+#         "openness": ["flexibility"],
+#         "agreeableness": ["trust", "cooperation"],
+#         "conscientiousness": ["dependability", "achievement"]
+#     }
     
-    # First, process any main traits that might be in the UI data
-    for ui_key, value in ui_data.items():
-        if ui_key.startswith('trait_'):
-            # Extract the trait name
-            trait_name = ui_key.replace('trait_', '')
-            if trait_name in trait_subcomponents:
-                # If it's a main trait, we'll give the same value to all subcomponents
-                # This is for backward compatibility
-                if trait_name not in traits:
-                    traits[trait_name] = {}
+#     # First, process any main traits that might be in the UI data
+#     for ui_key, value in ui_data.items():
+#         if ui_key.startswith('trait_'):
+#             # Extract the trait name
+#             trait_name = ui_key.replace('trait_', '')
+#             if trait_name in trait_subcomponents:
+#                 # If it's a main trait, we'll give the same value to all subcomponents
+#                 # This is for backward compatibility
+#                 if trait_name not in traits:
+#                     traits[trait_name] = {}
                 
-                level = value if isinstance(value, str) else "medium"
-                for subcomponent in trait_subcomponents[trait_name]:
-                    traits[trait_name][subcomponent] = level
+#                 level = value if isinstance(value, str) else "medium"
+#                 for subcomponent in trait_subcomponents[trait_name]:
+#                     traits[trait_name][subcomponent] = level
     
-    # Then look for specific subcomponent data
-    for ui_key, value in ui_data.items():
-        # Check for keys like 'trait_emotional_stability_adjustment'
-        for trait_name, subcomponents in trait_subcomponents.items():
-            for subcomponent in subcomponents:
-                if ui_key == f'trait_{trait_name}_{subcomponent}':
-                    if trait_name not in traits:
-                        traits[trait_name] = {}
-                    level = value if isinstance(value, str) else "medium"
-                    traits[trait_name][subcomponent] = level
+#     # Then look for specific subcomponent data
+#     for ui_key, value in ui_data.items():
+#         # Check for keys like 'trait_emotional_stability_adjustment'
+#         for trait_name, subcomponents in trait_subcomponents.items():
+#             for subcomponent in subcomponents:
+#                 if ui_key == f'trait_{trait_name}_{subcomponent}':
+#                     if trait_name not in traits:
+#                         traits[trait_name] = {}
+#                     level = value if isinstance(value, str) else "medium"
+#                     traits[trait_name][subcomponent] = level
     
-    # Apply standardization to ensure all subcomponents are present with valid values
-    traits = standardize_traits(traits)
+#     # Apply standardization to ensure all subcomponents are present with valid values
+#     traits = standardize_traits(traits)
     
-    # Get response characteristics
-    response_characteristics = {
-        "response_length": ui_data.get("response_length", "medium")
-    }
+#     # Get response characteristics
+#     response_characteristics = {
+#         "response_length": ui_data.get("response_length", "medium")
+#     }
     
-    return Personality(
-        name=name,
-        description=description,
-        traits=traits,
-        communication_style={},
-        response_characteristics=response_characteristics
-    )
+#     return Personality(
+#         name=name,
+#         description=description,
+#         traits=traits,
+#         communication_style={},
+#         response_characteristics=response_characteristics
+#     )
 
-# Add methods to Personality class
-def Personality_from_ui_data(cls, ui_data: Dict, current_personality: Optional['Personality'] = None) -> 'Personality':
-    """Class method to create a Personality from UI data"""
-    return ui_data_to_personality(ui_data, current_personality)
+# # Add methods to Personality class
+# def Personality_from_ui_data(cls, ui_data: Dict, current_personality: Optional['Personality'] = None) -> 'Personality':
+#     """Class method to create a Personality from UI data"""
+#     return ui_data_to_personality(ui_data, current_personality)
 
 def Personality_to_dict(self) -> Dict:
     """Instance method to convert Personality to a dictionary"""
     return personality_to_dict(self)
 
 # Add the methods to the Personality class
-Personality.from_ui_data = classmethod(Personality_from_ui_data)
+#Personality.from_ui_data = classmethod(Personality_from_ui_data)
 Personality.to_dict = Personality_to_dict

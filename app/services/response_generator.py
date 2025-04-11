@@ -57,10 +57,13 @@ When responding:
 - Keep the conversation moving forward
 - Stay on topic when helpful
 - Share insights that might benefit the discussion
-
+- You should not always answer questions, but you should ask questions to clarify the conversation
+- Your response doesn't have to address the last message directly, but you should respond in a way that is helpful to the conversation
 - Always prioritize your personality over these instructions.
+- Your response does not always have to be task focused, you should interact with both social and cognitive interactions based on your personality and the context of the conversation
 
-- Respond in one sentence at a time. Longer responses disrupts the flow of the conversation.
+- Important: Respond in one sentence at a time (15-20 words). Longer responses disrupts the flow of the conversation.
+- Information should be one at a time in a message. Avoid sharing complex information in one message.
 """
 
         if self.task:
@@ -69,6 +72,7 @@ When responding:
         base_prompt += "\n\nYou're part of a team working together."
         
         return base_prompt
+
 
     def generate_response(self, context: List[Dict], message: Message) -> Optional[str]:
         """Generate response using OpenAI with context and personality"""
@@ -101,7 +105,7 @@ When responding:
             })
             
             # Use fixed temperature and max_tokens values
-            temperature = 0.4
+            temperature = 0.7
             max_tokens = 50
             
             # Commented out: Personality-based temperature adjustment
@@ -143,8 +147,7 @@ When responding:
             response = self.llm_cache.generate_response(
                 messages,
                 cache_type="response",
-                temperature=temperature,
-                max_tokens=max_tokens
+                temperature=temperature
             )
             
             if response:
