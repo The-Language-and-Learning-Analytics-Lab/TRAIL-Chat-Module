@@ -175,3 +175,5 @@ notebooks/
 data/
 cache/
 sample_info/
+google-auth
+
