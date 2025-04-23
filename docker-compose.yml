@@ -1,0 +1,11 @@
+services:
+  backend:
+    build: .
+    container_name: flask-socket-backend
+    ports:
+      - "5000:5000"
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    command: python web_app.py

@@ -11,6 +11,7 @@ def configure_app(app):
     app.config['SESSION_COOKIE_SECURE'] = False
     app.config['SESSION_COOKIE_HTTPONLY'] = False
     app.config['PERMANENT_SESSION_LIFETIME'] = 3600
+    app.config['SQLALCHEMY_DATABASE_URI'] = f'postgresql://{os.getenv("DB_USER")}:{os.getenv("DB_PASSWORD")}@{os.getenv("DB_HOST")}:{os.getenv("DB_PORT")}/{os.getenv("DB_NAME")}'
     
     # Ensure required directories
     current_dir = Path(__file__).parent
