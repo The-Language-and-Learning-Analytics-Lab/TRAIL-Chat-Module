@@ -13,35 +13,38 @@ class ActionManager:
         self.personality = personality
         
     def should_respond(self, context: List[Dict], message: Message) -> bool:
+        
         """Use LLM to decide whether to respond based on context and personality"""
         try:
             conversation = self._format_conversation(context)
-            
+
             # Add personality-specific prompt modifiers
             personality_prompt = ""
             if self.personality:
                 personality_prompt = self.personality.get_prompt_modifiers() + "\n\n"
-            
+
             messages = [
                 {"role": "system", "content": personality_prompt + self.ACTION_PROMPT},
                 {"role": "user", "content": f"Current conversation:\n{conversation}\n\nLatest message: {message.content}"}
             ]
-            
+
             decision = self.llm_cache.generate_response(messages).strip().lower()
             should_respond = decision.startswith('respond:')
-            
+
             if should_respond:
                 reason = decision[8:].strip()  # Extract reason after "respond:"
                 logger.info(f"Decided to respond because: {reason}")
             else:
                 reason = decision[12:].strip()  # Extract reason after "don't respond:"
                 logger.info(f"Decided not to respond because: {reason}")
-            
+
             return should_respond
-            
+
         except Exception as e:
             logger.error(f"Error in should_respond: {str(e)}", exc_info=True)
             return True  # Default to responding if there's an error
+
+
     
     def _format_conversation(self, context: List[Dict]) -> str:
         """Format conversation context for the prompt"""

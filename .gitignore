@@ -174,4 +174,4 @@ notebooks/
 *.json
 data/
 cache/
-sample_info/
+#sample_info/

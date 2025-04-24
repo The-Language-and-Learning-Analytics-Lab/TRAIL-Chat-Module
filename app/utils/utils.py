@@ -6,7 +6,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-def create_pipeline():
+def create_pipeline(room_name=None, task=None):
     """Create a new pipeline instance"""
     try:
         config = WebBotConfig.from_env(os.environ)
@@ -14,7 +14,7 @@ def create_pipeline():
             raise ValueError("OpenAI API key is not set")
         
         # Create pipeline without room name initially
-        pipeline = WebPipeline(config)
+        pipeline = WebPipeline(config=config, room_name=room_name, task=task)
         logger.info("Successfully initialized pipeline")
         return pipeline
     except Exception as e:

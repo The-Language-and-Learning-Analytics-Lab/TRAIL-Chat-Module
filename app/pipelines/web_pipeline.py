@@ -9,7 +9,7 @@ from ..services.personality import Personality, default_personality, generate_ra
 from ..services.response_generator import ResponseGenerator
 from ..services.database_manager import DatabaseManager
 from ..services.memory_manager import MemoryManager
-from ..sample_info.tasks import desert_survival_task
+from sample_info.tasks import desert_survival_task
 import socket  # Add this import at the top
 
 logger = logging.getLogger(__name__)
@@ -118,18 +118,41 @@ class WebPipeline(BasePipeline):
                 logger.info(f"Context message {i}: role={ctx_msg.get('role')}, content={ctx_msg.get('content')[:30]}...")
             
             # Step 5: Decide whether to respond
-            logger.info("Step 5: Deciding whether to respond")
-            should_respond = self.action_manager.should_respond(context, message)
             
-            response = None
-            if should_respond:
-                # Step 6: Generate response
-                logger.info("Step 6: Generating response")
-                response = self.response_generator.generate_response(context, message)
-                if response:
-                    # Step 7: Saving response
-                    logger.info("Step 7: Saving response")
-                    self._save_response(response, message, user_profile_dict)
+            # logger.info("Step 5: Deciding whether to respond")
+            # should_respond = self.action_manager.should_respond(context, message)
+
+            # response = None
+            # if should_respond:
+            #     # Step 6: Generate response
+            #     logger.info("Step 6: Generating response")
+            #     response = self.response_generator.generate_response(context, message)
+            #     if response:
+            #         # Step 7: Saving response
+            #         logger.info("Step 7: Saving response")
+            #         self._save_response(response, message, user_profile_dict)
+
+            # === Step 5-7: Temporarily bypass should_respond to always generate RAG response ===
+            logger.info("Step 5: [Override] Skipping should_respond — Injecting RAG manually")
+
+            from ..utils.rag_utils import retrieve_chunks
+            rag_chunks = retrieve_chunks(message.content)
+            logger.info(f"[RAG] Retrieved simulated chunks: {rag_chunks}")
+
+            # Add RAG chunks into context
+            for chunk in rag_chunks:
+                context.insert(0, {"role": "system", "content": f"[Context]: {chunk}"})
+
+            # Step 6: Generate response
+            logger.info("Step 6: Generating response")
+            response = self.response_generator.generate_response(context, message)
+
+            if response:
+                # Step 7: Saving response
+                logger.info("Step 7: Saving response")
+                self._save_response(response, message, user_profile_dict)
+
+
             
             # Save context history
             logger.info(f"Saving context history with {len(context)} messages")

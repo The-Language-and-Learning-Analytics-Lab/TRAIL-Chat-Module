@@ -4,6 +4,7 @@ from openai import OpenAI
 from ..models.base import Message, BotConfig
 from ..services.database_manager import DatabaseManager
 from ..services.memory_manager import MemoryManager
+from ..utils.rag_utils import retrieve_chunks
 from ..utils.llm_cache import LLMCache
 from abc import ABC, abstractmethod
 
@@ -29,6 +30,8 @@ class BasePipeline(ABC):
         """Process a message and return a response"""
         pass
     
+    print("[DEBUG] _generate_response() was called")
+
     def _generate_response(self, context: List[Dict], message: Message) -> Optional[str]:
         """Generate response using OpenAI with context"""
         try:
@@ -43,13 +46,22 @@ class BasePipeline(ABC):
                     "role": ctx["role"],
                     "content": ctx["content"]
                 })
+
+            logger.info("[DEBUG] Calling retrieve_chunks()")
+            # Retrieve context chunks using simulated RAG
+            rag_chunks = retrieve_chunks(message.content)
+
+            #  Step 4: Add RAG chunks as context
+            for chunk in rag_chunks:
+                messages.insert(1, {"role": "system", "content": f"[Context]: {chunk}"})
+            logger.info("[RAG] Context injected into prompt: %s", rag_chunks)
             
             # Add current message
             messages.append({
                 "role": "user",
-                "content": message.content
+                "content": message.content    
             })
-            
+
             # Generate response using OpenAI
             response = self.client.chat.completions.create(
                 model=self.config.chatgpt_model,
@@ -58,8 +70,9 @@ class BasePipeline(ABC):
                 max_tokens=1000
             )
             
-            return response.choices[0].message.content
-            
+            #return response.choices[0].message.content
+            return f"(RAG USED) {response.choices[0].message.content}"
+        
         except Exception as e:
             logger.error(f"Error generating response: {str(e)}", exc_info=True)
             return None

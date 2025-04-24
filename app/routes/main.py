@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, session, flash, request, current_app
 from ..state import active_rooms, active_users
 from ..utils import create_pipeline, create_room_dict
+from ..services.personality import Personality
 from ..services.personality import personality_to_behavior
 from typing import Dict, Any, List, Optional
 import logging
@@ -58,6 +59,7 @@ def create_room():
         schema:
           type: string
     """
+    config = current_app.config.get('web_config')  # ⬅️ now defined
     room_name = request.form.get('room_name')
     user_name = request.form.get('name')
     
@@ -66,7 +68,8 @@ def create_room():
     
     # Create new room
     room_id = str(uuid.uuid4())
-    pipeline = create_pipeline()
+    pipeline = create_pipeline(room_name=room_name)
+    
     
     if not pipeline:
         return "Failed to create room: AI assistant not properly configured", 500
@@ -96,6 +99,7 @@ def create_room():
         'text': f"Room '{room_name}' created"
     })
     
+
     return redirect(url_for('main.chat'))
 
 @main_bp.route('/chat')

@@ -6,6 +6,9 @@ from openai import OpenAI
 from ..models.base import Message, BotConfig
 from .personality import Personality, get_personality_prompt
 from ..utils.llm_cache import LLMCache
+from app.utils.rag_utils import retrieve_chunks
+
+
 
 logger = logging.getLogger(__name__)
 

@@ -53,15 +53,10 @@ class SlackPipeline(BasePipeline):
 
             response = None
             if should_respond:
-                # Step 6: Generate response
+            # Step 6: Generate response
                 logger.info("Step 6: Generating response")
                 response = self._generate_response(context, message)
-                if response:
-                    # Step 7: Save response
-                    logger.info("Step 7: Saving response")
-                    self._save_response(response, message, user_profile_dict)
-
-            return response
+                return response
 
         except Exception as e:
             logger.error(f"Error in message pipeline: {str(e)}", exc_info=True)
