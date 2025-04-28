@@ -177,3 +177,6 @@ cache/
 sample_info/
 google-auth
 
+credentials.json
+token.pickle
+

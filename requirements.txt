@@ -131,7 +131,7 @@ sympy==1.13.1
 tenacity==8.5.0
 threadpoolctl==3.5.0
 tokenizers==0.20.3
-torch==2.5.1
+torch
 tqdm==4.67.0
 transformers==4.46.3
 typer==0.13.1
@@ -149,3 +149,6 @@ wsproto==1.2.0
 yarl==1.18.0
 zipp==3.21.0
 zstandard==0.23.0
+google-api-python-client>=2.0.0
+google-auth-httplib2>=0.1.0
+google-auth-oauthlib>=0.4.6
