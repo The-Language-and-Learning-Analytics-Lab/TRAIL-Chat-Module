@@ -40,54 +40,29 @@ def test_new_form():
 
 def test_existing_form(form_id):
     """Test accessing an existing form"""
-    print("\n=== Testing with existing form ===")
     forms_api = GoogleFormsAPI()
     
-    # Try to get the form details
-    print("\nGetting form details...")
     try:
+        # Get form details
         form_details = forms_api.get_form(form_id)
-        print(f"Form title: {form_details.get('info', {}).get('title')}")
         
-        # Try to get responses
-        print("\nGetting form responses...")
+        # Get responses
         responses = forms_api.get_form_responses(form_id)
-        print(f"Number of responses: {len(responses)}")
         
-        # Print each response
-        for i, response in enumerate(responses, 1):
-            print(f"\nResponse #{i}:")
-            respondent_email = response.get('respondentEmail', 'Anonymous')
-            print(f"From: {respondent_email}")
-            print(f"Submitted at: {response.get('createTime', 'Unknown')}")
-            
-            for answer in response.get('answers', {}).values():
-                question_id = answer.get('questionId')
-                question_text = next(
-                    (item.get('title') for item in form_details.get('items', [])
-                     if item.get('questionItem', {}).get('question', {}).get('questionId') == question_id),
-                    f"Question {question_id}"
-                )
-                
-                if 'textAnswers' in answer:
-                    value = answer['textAnswers']['answers'][0]['value']
-                elif 'choiceAnswers' in answer:
-                    value = answer['choiceAnswers']['answers'][0]['value']
-                else:
-                    value = "No answer"
-                    
-                print(f"Q: {question_text}")
-                print(f"A: {value}")
+        return {
+            'form_details': form_details,
+            'responses': responses
+        }
                 
     except Exception as e:
-        print(f"Error: {str(e)}")
+        return {'error': str(e)}
 
 if __name__ == "__main__":
     # First test with a new form
-    new_form_id = test_new_form()
+    #new_form_id = test_new_form()
     
     # Example Google Forms URL
-    form_url = "https://docs.google.com/forms/d/1LwM8lBvatlVZWQiiG0qQEulGvhTyrF6X8wwIFlsWBxc/edit#responses"
+    form_url = "https://docs.google.com/forms/d/1x3J3QdS5r2BnDu1hYuy1fg0wZC83KPRmuFQkz5JtESc/edit#responses"
     
     # Extract form ID from URL
     forms_api = GoogleFormsAPI()
@@ -95,8 +70,13 @@ if __name__ == "__main__":
     print(f"\nExtracted form ID from URL: {existing_form_id}")
     
     # Test with the existing form
-    test_existing_form(existing_form_id)
+    #print(test_existing_form(existing_form_id)['responses'])
     
-    print("\n=== Form ID Comparison ===")
-    print(f"New form ID format: {new_form_id}")
-    print(f"Existing form ID format: {existing_form_id}")
+    #print("\n=== Form ID Comparison ===")
+    #print(f"New form ID format: {new_form_id}")
+    #print(f"Existing form ID format: {existing_form_id}")
+
+    # Example usage of responses_to_dataframe
+    responses = forms_api.get_form_responses(existing_form_id)
+    df = forms_api.responses_to_dataframe(responses)
+    print(df)

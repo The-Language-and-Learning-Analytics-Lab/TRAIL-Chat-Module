@@ -6,6 +6,7 @@ import os
 import pickle
 import json
 from typing import Dict, List, Optional, Union
+import pandas as pd
 
 class GoogleFormsAPI:
     """A wrapper class for interacting with Google Forms API."""
@@ -159,6 +160,43 @@ class GoogleFormsAPI:
         ).execute()
         
         return responses.get('responses', [])
+    
+    def responses_to_dataframe(self, responses: List[Dict]) -> pd.DataFrame:
+        """
+        Convert form responses to a pandas DataFrame.
+        
+        Args:
+            responses (List[Dict]): List of form responses from get_form_responses()
+            
+        Returns:
+            pd.DataFrame: DataFrame containing the form responses
+        """
+        if not responses:
+            return pd.DataFrame()
+            
+        # Extract data for each response
+        data = []
+        for response in responses:
+            row = {
+                'response_id': response.get('responseId'),
+                'create_time': response.get('createTime'),
+                'last_submitted_time': response.get('lastSubmittedTime'),
+                'respondent_email': response.get('respondentEmail')
+            }
+            
+            # Add answers to the row
+            answers = response.get('answers', {})
+            for question_id, answer in answers.items():
+                # Handle different answer types
+                if 'textAnswers' in answer:
+                    row[f'q_{question_id}'] = answer['textAnswers']['answers'][0]['value']
+                elif 'choiceAnswers' in answer:
+                    row[f'q_{question_id}'] = answer['choiceAnswers']['answers'][0]['value']
+                # Add more answer type handling as needed
+            
+            data.append(row)
+            
+        return pd.DataFrame(data)
     
     def delete_form(self, form_id: str) -> None:
         """
