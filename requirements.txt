@@ -28,6 +28,7 @@ distlib
 distro
 duckdb
 durationpy
+eventlet
 fastapi
 filelock
 Flask
@@ -76,7 +77,7 @@ nodeenv
 numpy
 oauthlib
 onnxruntime
-openai
+openai[voice_helpers]
 opentelemetry-api
 opentelemetry-exporter-otlp-proto-common
 opentelemetry-exporter-otlp-proto-grpc
@@ -90,6 +91,7 @@ opentelemetry-util-http
 orjson
 overrides
 packaging
+pandas
 pillow
 platformdirs
 posthog

@@ -8,7 +8,7 @@ from flasgger import Swagger
 import logging
 
 logger = logging.getLogger(__name__)
-socketio = SocketIO()
+socketio = SocketIO(cors_allowed_origins="*", async_mode="eventlet")
 
 def create_app():
     """Application factory function"""

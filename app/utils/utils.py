@@ -45,23 +45,11 @@ def get_local_ip():
 def get_all_local_ips():
     """Get all possible local network IPs of the machine."""
     try:
-        # Get the preferred outbound IP
-        preferred_ip = get_local_ip()
-        
-        # Also get all available IPs
-        import socket
-        hostname = socket.gethostname()
-        all_ips = socket.gethostbyname_ex(hostname)[2]
-        
-        # Add loopback address for local testing
-        all_ips.append('127.0.0.1')
-        
-        # Ensure preferred IP is included and at the front
-        if preferred_ip in all_ips:
-            all_ips.remove(preferred_ip)
-        all_ips.insert(0, preferred_ip)
-        
-        return all_ips
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        local_ip = s.getsockname()[0]
+        s.close()
+        return [local_ip]   
     except Exception as e:
-        logger.error(f"Error obtaining local IPs: {str(e)}", exc_info=True)
-        return ["127.0.0.1"]  # Fallback to localhost
+        print(f"Error obtaining local IPs: {e}")
+        return []

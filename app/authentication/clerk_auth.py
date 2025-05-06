@@ -1,76 +1,46 @@
-from flask import request, g
-from clerk_backend_api import Clerk
-from clerk_backend_api.jwks_helpers import AuthenticateRequestOptions
 from functools import wraps
-from app.models.user import User
-from app.extensions import db
-from flask import jsonify
+from flask import Flask, request, g, abort
+from flask_socketio import SocketIO, disconnect
 import os
+from clerk_backend_api import Clerk
+from app.models.user import User
+import logging
 
-clerk_sdk = Clerk(os.getenv('CLERK_SECRET_KEY'))
-
-def authenticate_request():
-    auth_header = request.headers.get("Authorization", "")
-    if not auth_header.startswith("Bearer "):
-        return None
-
-    class ClerkRequest:
-        def __init__(self, headers, cookies):
-            self.headers = headers
-            self.cookies = cookies
-
-    headers = {
-        "Authorization": auth_header,
-        "Host": request.host,
-        "User-Agent": request.user_agent.string,
-    }
-
-    clerk_request = ClerkRequest(headers=headers, cookies=request.cookies)
-
-    request_state = clerk_sdk.authenticate_request(
-        clerk_request,
-        AuthenticateRequestOptions(
-            authorized_parties=[
-                "http://localhost:3000",
-                "http://192.168.1.52:3000",
-            ]
-        )
-    )
-
-    if not request_state.is_signed_in:
-        return None
-
-    g.clerk_user = clerk_sdk.users.get(request_state.payload['sub'])
-    g.clerk_token = request_state.token
-    g.clerk_payload = request_state.payload
-    return g.clerk_user
-
-def clerk_required(f):
-    @wraps(f)
-    def decorated_function(*args, **kwargs):
-        user = authenticate_request()
-        if not user:
-            return jsonify({"message": "Unauthorized"}), 401
-        return f(*args, **kwargs)
-    return decorated_function
+logger = logging.getLogger(__name__)
+clerk = Clerk(os.environ["CLERK_SECRET_KEY"])
 
 def get_current_user():
-    if not hasattr(g, 'clerk_user'):
-        return None
+    # identical helper for HTTP + WS, but here we assume g.clerk_user or g.auth_state exist
+    if hasattr(g, "current_user"):
+        return g.current_user
+    
 
-    clerk_id = g.clerk_user.id
+    user_id = getattr(g, "user_id", None)
+    if not user_id and hasattr(g, "auth_state"):
+        state = g.auth_state
+        user_id = state.payload.get("sub")
+        if not user_id:
+            raise ConnectionRefusedError("Invalid Clerk token")
+        
+    if not user_id:
+        raise ConnectionRefusedError("Not authenticated")
 
-    user = User.query.filter_by(clerk_id=clerk_id).first()
+    local = User.query.filter_by(clerk_id=user_id).first()
+    logger.info(f"get_current_user: {user_id} -> {local}")
+    if not local:
+        raise ConnectionRefusedError("No local user record")
 
-    if not user:
-        user = User(
-            clerk_id=clerk_id,
-            username=g.clerk_user.username or g.clerk_user.email.split("@")[0],
-            email=g.clerk_user.email,
-            image=g.clerk_user.image_url,
-            user_type='participant',
-        )
-        db.session.add(user)
-        db.session.commit()
+    g.current_user = local
+    return local
 
-    return user
+def clerk_required(f):
+    """Decorator to protect individual events once the socket is connected."""
+    from functools import wraps
+    @wraps(f)
+    def wrapped(*args, **kwargs):
+        if not hasattr(g, "current_user"):
+            # no user on the connection → drop it
+            disconnect()
+            return
+        return f(*args, **kwargs)
+    return wrapped

@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify
 from app.state import active_rooms, active_users
 from typing import List, Dict, Any, Optional
+from app.models.user import User
 
 api_bp = Blueprint('api', __name__)
 
