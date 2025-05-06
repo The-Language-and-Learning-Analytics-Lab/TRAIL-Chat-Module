@@ -19,6 +19,7 @@ def get_current_user():
     if not user_id and hasattr(g, "auth_state"):
         state = g.auth_state
         user_id = state.payload.get("sub")
+        g.user_id = user_id
         if not user_id:
             raise ConnectionRefusedError("Invalid Clerk token")
         

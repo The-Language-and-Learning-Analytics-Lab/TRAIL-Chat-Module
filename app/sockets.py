@@ -1,6 +1,6 @@
 import time
 import logging
-from flask import request, Flask, g
+from flask import Flask, g, request
 from flask_socketio import join_room, leave_room, emit, disconnect
 import os
 from app.authentication.clerk_auth import get_current_user, clerk_required, clerk
@@ -13,8 +13,7 @@ from app.pipelines.socket_pipeline import SocketPipeline
 
 logger = logging.getLogger(__name__)
 
-# Map socket sid -> user_id
-active_sessions = {}    # { sid: user_id }
+active_sessions = {}    
 
 def register_socket_handlers(socketio: Flask):
     @socketio.on('connect')
@@ -25,10 +24,8 @@ def register_socket_handlers(socketio: Flask):
         token = auth.get("token") if isinstance(auth, dict) else None
         if not token:
             logger.warning("WS connect no token")
-            # returning False or raising ConnectionRefusedError both work
             raise ConnectionRefusedError("Missing token")
 
-        # Inject the token into a fake cookie header so authenticate_request still works
         request.cookies = request.cookies.copy()
         request.cookies["__session"] = token
         
@@ -38,17 +35,15 @@ def register_socket_handlers(socketio: Flask):
                 AuthenticateRequestOptions(authorized_parties=["http://localhost:3000"])
             )
         except Exception:
-            return False  # reject the handshake
+            return False 
 
-        # 2) stash it on `g` for later
         g.auth_state = state
 
-        # 3) call our helper once to load & cache the User
         try:
             get_current_user()
         except Exception as e:
             logger.info(f"WS connect no user: {e}")
-            return False  # reject if 401/404
+            return False
 
         db_user = get_current_user()
         sid = request.sid
@@ -59,7 +54,6 @@ def register_socket_handlers(socketio: Flask):
             emit('error', {'message': 'No room specified.'})
             return False
 
-        # Track user → room
         active_users[db_user.id] = {'name': db_user.username, 'room_id': room_code}
         room = active_rooms.setdefault(room_code, {
             'participants': set(),
@@ -68,7 +62,6 @@ def register_socket_handlers(socketio: Flask):
         })
         room['participants'].add(db_user.id)
 
-        # Create pipeline on first join
         if room['pipeline'] is None:
             try:
                 room['pipeline'] = SocketPipeline(room_code)
@@ -80,12 +73,10 @@ def register_socket_handlers(socketio: Flask):
 
         join_room(room_code)
 
-        # Broadcast system join message
         sys_msg = {'user': 'System', 'text': f"{db_user.username} joined."}
         emit('message', sys_msg, room=room_code, include_self=False)
         room['messages'].append(sys_msg)
 
-        # Update participants list
         emit('update_participants', {
             'participants': [active_users[uid]['name'] for uid in room['participants']]
         }, room=room_code)
@@ -122,15 +113,20 @@ def register_socket_handlers(socketio: Flask):
         logger.info(f"{info['name']} disconnected from {room_code}")
 
     @socketio.on('message')
-    @clerk_required
     def on_message(data):
         """
         Handle incoming chat messages from authenticated users.
         """
-        db_user = get_current_user()
+        logger.info(f"Received message: {data}")
         sid = request.sid
-        # Ensure mapping
         if sid not in active_sessions:
+            logger.warning("Message from unauthenticated user")
+            return disconnect()
+        
+        db_user = User.query.filter_by(id=active_sessions[sid]).first()
+
+        if not db_user:
+            logger.warning("Message from unauthenticated user")
             return disconnect()
 
         room_code = active_users.get(db_user.id, {}).get('room_id')
@@ -141,11 +137,9 @@ def register_socket_handlers(socketio: Flask):
         if not text:
             return
 
-        # Broadcast the user's message
         emit('message', {'user': db_user.username, 'text': text}, room=room_code)
         active_rooms[room_code]['messages'].append({'user': db_user.username, 'text': text})
 
-        # Optionally persist
         msg = Message(
             content=text,
             user_id=db_user.id,
@@ -154,9 +148,7 @@ def register_socket_handlers(socketio: Flask):
             role='user',
             type='chat'
         )
-        # db.session.add(msg); db.session.commit()
 
-        # Run pipeline & broadcast AI reply
         try:
             pipeline: SocketPipeline = active_rooms[room_code]['pipeline']
             reply = pipeline.process_message(msg, {

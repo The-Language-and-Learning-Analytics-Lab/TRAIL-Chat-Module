@@ -1,6 +1,7 @@
 from sqlalchemy import CheckConstraint
 from sqlalchemy.orm import backref
 from app.extensions import db
+from app.models.personality_models import Personality, EmotionalStability, Extraversion, Openness, Agreeableness, Conscientiousness
 
 class CustomAI(db.Model):
     __tablename__ = "AI_Manage_customai"
@@ -59,6 +60,55 @@ class CustomAI(db.Model):
         "User",
         backref=backref("custom_ais", lazy="dynamic")
     )
+
+    def to_personality(self) -> Personality:
+        """
+        Convert this CustomAI instance into a Personality dataclass,
+        mapping 0/1/2 → low/medium/high.
+        """
+        def map_level(n: int) -> str:
+            return {0: "low", 1: "medium", 2: "high"}.get(n, "medium")
+
+        es = EmotionalStability(
+            adjustment  = map_level(self.adjustment),
+            self_esteem = map_level(self.self_esteem),
+        )
+        ex = Extraversion(
+            dominance             = map_level(self.dominance),
+            affiliation           = map_level(self.affiliation),
+            social_perceptiveness = map_level(self.social_perceptiveness),
+            expressivity          = map_level(self.expressivity),
+        )
+        op = Openness(
+            flexibility = map_level(self.flexibility),
+        )
+        ag = Agreeableness(
+            trust       = map_level(self.trust),
+            cooperation = map_level(self.cooperation),
+        )
+        co = Conscientiousness(
+            dependability = map_level(self.dependability),
+            achievement    = map_level(self.achievement),
+        )
+
+        traits = {
+            "emotional_stability": es.__dict__,
+            "extraversion":        ex.__dict__,
+            "openness":            op.__dict__,
+            "agreeableness":       ag.__dict__,
+            "conscientiousness":   co.__dict__,
+        }
+
+        communication_style    = "standard"
+        response_characteristics = {}
+
+        return Personality(
+            name                    = self.name,
+            description             = self.description or "",
+            traits                  = traits,
+            communication_style     = communication_style,
+            response_characteristics = response_characteristics
+        )
 
     def __repr__(self):
         return f"<CustomAI(id={self.id}, name={self.name!r})>"
