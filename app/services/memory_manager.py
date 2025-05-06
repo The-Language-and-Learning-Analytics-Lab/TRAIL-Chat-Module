@@ -217,7 +217,7 @@ class MemoryManager:
                 summary=memory_text.get('summary', ''),
                 insights=memory_text.get('insights', []),
                 key_points=memory_text.get('key_points', []),
-                participants=list(set(msg['user_id'] for msg in conv_memory["messages"]))
+                participants=[str(uid) for uid in set(msg['user_id'] for msg in conv_memory["messages"])]
             )
             
             # Save to database

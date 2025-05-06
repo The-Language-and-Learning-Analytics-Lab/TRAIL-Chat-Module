@@ -1,5 +1,7 @@
 import time
 import logging
+import re
+from app.extensions import db
 from flask import Flask, g, request
 from flask_socketio import join_room, leave_room, emit, disconnect
 import os
@@ -7,6 +9,8 @@ from app.authentication.clerk_auth import get_current_user, clerk_required, cler
 from clerk_backend_api import Clerk
 from clerk_backend_api.jwks_helpers import authenticate_request, AuthenticateRequestOptions
 from app.models.user import User
+from app.models.task import Task
+from app.models.team_assignment import TeamAssignment
 from .state import active_rooms, active_users
 from .models.models import Message
 from app.pipelines.socket_pipeline import SocketPipeline
@@ -53,6 +57,33 @@ def register_socket_handlers(socketio: Flask):
         if not room_code:
             emit('error', {'message': 'No room specified.'})
             return False
+        
+        m = re.match(r"^task(?P<tid>\d+)_team(?P<tno>\d+)$", room_code or "")
+        if not m:
+            emit('task_information', {'error': 'Invalid room code.'}, room=request.sid)
+            return False
+
+        task_id    = int(m.group('tid'))
+        team_number= int(m.group('tno'))
+
+        # load your Task
+        task = Task.query.get(task_id)
+        if not task:
+            emit('task_information', {'error': 'Task not found.'}, room=request.sid)
+            return False
+        
+        assign = TeamAssignment.get_team_for_participant(db.session, db_user, task)
+        if not assign:
+            emit('task_information', {'error': 'You have no team assignment for this task.'}, room=request.sid)
+            return False
+        
+        members = (
+        db.session.query(TeamAssignment)
+            .filter_by(task_id=task_id, team_number=team_number)
+            .join(TeamAssignment.participant)
+            .all()
+        )
+        member_usernames = [a.participant.username for a in members]
 
         active_users[db_user.id] = {'name': db_user.username, 'room_id': room_code}
         room = active_rooms.setdefault(room_code, {
@@ -80,6 +111,26 @@ def register_socket_handlers(socketio: Flask):
         emit('update_participants', {
             'participants': [active_users[uid]['name'] for uid in room['participants']]
         }, room=room_code)
+
+        payload = {
+        'task': {
+            'id':                task.id,
+            'task_name':         task.task_name,
+            'task_description':  task.task_description,
+            'time_limit':        task.time_limit,
+            'status':            task.status,
+            'start_time':        task.start_time.isoformat() if task.start_time else None,
+            'end_time':          task.end_time.isoformat()   if task.end_time   else None,
+        },
+        'team': {
+            'team_number':     assign['team_number'],
+            'team_start_time': assign['team_start_time'].isoformat() if assign['team_start_time'] else None,
+            'team_end_time':   assign['team_end_time'].isoformat()   if assign['team_end_time']   else None,
+            'members':         member_usernames
+        }
+        }
+
+        emit('task_information', payload, room=request.sid)
 
         return True
 
