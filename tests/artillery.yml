@@ -1,0 +1,51 @@
+config:
+  target: "http://localhost:3000"
+  http:
+    cookieReuse: true
+    extendedMetrics: true
+    verbose: true
+    timeout: 30
+  socketio:
+    debug: true
+  phases:
+    - name: "SocketIO Simulation"
+      duration: 120      # test duration in seconds
+      # arrivalRate: 1    # new virtual users per second
+      arrivalCount: 5
+  processor: "./functions.js"
+  debug: true
+
+scenarios:
+
+  - name: Http Simulation
+    engine: http
+    flow:
+      - get:
+          url: "/"
+      - think: 1
+      - function: "generateUserAndRoom"
+      - post:
+          url: "/create_room"
+          headers:
+            Content-Type: "application/json"
+          followRedirect: false
+          json:
+            room_name: "{{ roomName }}"
+            name: "{{ username }}"
+          capture:
+            - header: "location"
+              as: "redirectUrl"
+            - header: "set-cookie"
+              as: "session"
+              regex: "session=([^;]+)"
+      - get:
+          url: "{{ redirectUrl }}"
+      - function: "connectSocket"
+      - loop:
+          - count: 5
+            flow:
+              - log: "In loop"
+              - function: "emitMessage"
+              - think: 1
+      - function: "disconnectSocket"
+ 

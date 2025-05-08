@@ -1,5 +1,5 @@
 from flask_socketio import join_room, leave_room, emit
-from flask import session
+from flask import session, request, current_app
 from .state import active_rooms, active_users
 from .models.models import Message
 from .services.personality import personality_to_behavior, generate_name_and_summary
@@ -12,7 +12,9 @@ def register_socket_handlers(socketio):
     @socketio.on('connect')
     def handle_connect():
         logger.info('Client connected')
+
         if 'user_id' not in session or 'room_id' not in session:
+            logger.warning('FROM on(connect) -> user_id or room_id not in session')
             emit('message', {
                 'user': 'System',
                 'text': 'Please join a chat room first.'
@@ -56,7 +58,6 @@ def register_socket_handlers(socketio):
         }
         emit('message', join_message, room=room_id, include_self=False)
         room['messages'].append(join_message)
-        
         # Send current participants list
         participant_names = []
         for uid in room['participants']:
@@ -119,10 +120,12 @@ def register_socket_handlers(socketio):
             
             if not user_id or not room_id:
                 emit('error', {'message': 'User not authenticated or room not joined'})
+                logger.info('User not authenticated or room not joined')
                 return
             
             if room_id not in active_rooms:
                 emit('error', {'message': 'Room not found'})
+                logger.info('Room not found')
                 return
                 
             room = active_rooms[room_id]

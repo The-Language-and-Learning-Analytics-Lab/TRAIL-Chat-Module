@@ -11,7 +11,7 @@ def configure_app(app):
     app.config['SESSION_COOKIE_SECURE'] = False
     app.config['SESSION_COOKIE_HTTPONLY'] = False
     app.config['PERMANENT_SESSION_LIFETIME'] = 3600
-    
+    app.config['SESSION_COOKIE_SAMESITE']="Lax"
     # Ensure required directories
     current_dir = Path(__file__).parent
     config_dir = current_dir / 'config'

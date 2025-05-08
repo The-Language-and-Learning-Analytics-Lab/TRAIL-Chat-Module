@@ -58,10 +58,19 @@ def create_room():
         schema:
           type: string
     """
-    room_name = request.form.get('room_name')
-    user_name = request.form.get('name')
+    room_name = None
+    user_name = None
+
+    if request.is_json:
+        data = request.get_json()
+        room_name = data.get('room_name')
+        user_name = data.get('name')
+    else:
+        room_name = request.form.get('room_name')
+        user_name = request.form.get('name')
     
     if not room_name or not user_name:
+        logger.info("room_name or user_name is None")
         return redirect(url_for('main.index'))
     
     # Create new room
@@ -141,10 +150,12 @@ def chat():
         description: Redirect to index if not in a room
     """
     if 'user_id' not in session or 'room_id' not in session:
+        logger.warning("From GET /chat -> user_id or room_id not in session")
         return redirect(url_for('main.index'))
     
     room_id = session['room_id']
     if room_id not in active_rooms:
+        logger.warning("FROM GET /chat -> user_id not in active rooms")
         return redirect(url_for('main.index'))
     
     room = active_rooms[room_id]
@@ -177,7 +188,7 @@ def chat():
     
     # Generate share URL
     share_url = request.url_root + 'join/' + room_id
-    
+
     return render_template('chat.html', 
                          username=session['name'],
                          room_name=room['name'],
