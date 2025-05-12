@@ -6,7 +6,6 @@
     following tutorials in https://gist.github.com/ryumada/c22133988fd1c22a66e4ed1b23eca233   
     pip install -r requirement_venv.txt
 
-
 ## Tool information
 Tool : Visual Studio Code
 Extension: Remote Development
@@ -79,6 +78,116 @@ The application uses SQLite3 for data persistence with the following tables:
 - Maintains conversation context and long-term memory
 - Adapts responses based on configured personality traits
 - Supports real-time updates to AI behavior through personality adjustments
+
+## Deployment Instructions
+
+### Prerequisites
+- Python 3.11
+- AWS CLI configured with appropriate credentials
+- Docker
+- Node.js and npm (for AWS CDK)
+
+### Local Development Setup
+1. Create and activate a virtual environment:
+```bash
+python -m venv venv
+source venv/bin/activate  # On Windows: .\venv\Scripts\activate
+```
+
+2. Install dependencies:
+```bash
+pip install -r requirements.txt
+```
+
+### Environment Variables Management
+The application uses AWS Systems Manager Parameter Store for environment variables. So, Run the upload command when there are changes in the .env file Make sure to run ```bash
+aws configure``` before executing below. To manage them:
+
+1. Upload environment variables to Parameter Store:
+```bash
+python infrastructure/manage_env.py upload .env
+```
+
+2. Download environment variables from Parameter Store:
+```bash
+python infrastructure/manage_env.py download .env
+```
+
+### Docker Deployment
+1. Build the Docker image:
+```bash
+docker build -t trail-chat .
+```
+
+2. Run locally:
+```bash
+docker run -p 3000:3000 trail-chat
+```
+
+### AWS ECR Deployment
+1. Create an ECR repository (if not exists):
+```bash
+aws ecr create-repository --repository-name trail-chat-repository
+```
+
+2. Login to ECR:
+```bash
+aws ecr get-login-password --region us-west-2 | docker login --username AWS --password-stdin {account_id}.dkr.ecr.us-west-2.amazonaws.com
+```
+
+3. Tag and push the image:
+```bash
+docker tag trail-chat-app:latest {account_id}.dkr.ecr.us-west-2.amazonaws.com/trail-chat-repository:latest
+docker push {account_id}.dkr.ecr.us-west-2.amazonaws.com/trail-chat-repository:latest
+```
+
+
+### AWS Infrastructure Setup
+1. Install AWS CDK:
+```bash
+npm install -g aws-cdk
+```
+
+2. Install CDK dependencies:
+```bash
+cd infrastructure
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .\.venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+3. Bootstrap CDK (first time only):
+```bash
+cdk bootstrap
+```
+
+4. Deploy the infrastructure:
+```bash
+cdk deploy --app "python app.py"
+```
+
+
+### Infrastructure Components
+The CDK stack creates:
+- VPC with public and private subnets
+- EC2 instance with appropriate security groups
+- IAM roles with necessary permissions
+- SSM Parameter Store parameters
+- ECR repository access
+
+### Security
+- Environment variables are stored in AWS Parameter Store
+- EC2 instance uses IAM roles for AWS service access
+- Security groups restrict access to necessary ports
+- All sensitive data is encrypted at rest
+
+### Cleanup
+To destroy the infrastructure:
+```bash
+cd infrastructure
+cdk destroy --app "python app.py"
+```
+
 
 ## Possible Setup Issues and Solutions
 All package versions are listed in requirements.txt
