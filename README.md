@@ -100,7 +100,7 @@ pip install -r requirements.txt
 ```
 
 ### Environment Variables Management
-The application uses AWS Systems Manager Parameter Store for environment variables. So, Run the upload command when there are changes in the .env file Make sure to run ```bash
+The application uses AWS Systems Manager Parameter Store for environment variables. So, Run the upload command when there are changes in the .env file Make sure to run ```
 aws configure``` before executing below. To manage them:
 
 1. Upload environment variables to Parameter Store:
@@ -137,7 +137,7 @@ aws ecr get-login-password --region us-west-2 | docker login --username AWS --pa
 
 3. Tag and push the image:
 ```bash
-docker tag trail-chat-app:latest {account_id}.dkr.ecr.us-west-2.amazonaws.com/trail-chat-repository:latest
+docker tag trail-chat:latest {account_id}.dkr.ecr.us-west-2.amazonaws.com/trail-chat-repository:latest
 docker push {account_id}.dkr.ecr.us-west-2.amazonaws.com/trail-chat-repository:latest
 ```
 
