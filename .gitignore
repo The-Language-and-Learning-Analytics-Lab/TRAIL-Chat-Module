@@ -136,16 +136,6 @@ ENV/
 env.bak/
 venv.bak/
 
-# Spyder project settings
-.spyderproject
-.spyproject
-
-# Rope project settings
-.ropeproject
-
-# mkdocs documentation
-/site
-
 # mypy
 .mypy_cache/
 .dmypy.json
@@ -175,3 +165,5 @@ notebooks/
 data/
 cache/
 sample_info/
+infrastructure/cdk.out/
+node_modules/

@@ -2,15 +2,18 @@ import os
 from pathlib import Path
 import shutil
 import json
-from dotenv import load_dotenv
+from .utils.ssm_config import load_ssm_parameters
 
 def configure_app(app):
     """Configure application settings"""
+    # Load environment variables from SSM
+    load_ssm_parameters()
+    
     # Basic Flask config
-    app.secret_key = os.urandom(24)
-    app.config['SESSION_COOKIE_SECURE'] = False
-    app.config['SESSION_COOKIE_HTTPONLY'] = False
-    app.config['PERMANENT_SESSION_LIFETIME'] = 3600
+    app.secret_key = os.environ.get('SECRET_KEY', os.urandom(24))
+    app.config['SESSION_COOKIE_SECURE'] = os.environ.get('SESSION_COOKIE_SECURE', 'False').lower() == 'true'
+    app.config['SESSION_COOKIE_HTTPONLY'] = os.environ.get('SESSION_COOKIE_HTTPONLY', 'False').lower() == 'true'
+    app.config['PERMANENT_SESSION_LIFETIME'] = int(os.environ.get('PERMANENT_SESSION_LIFETIME', 3600))
     
     # Ensure required directories
     current_dir = Path(__file__).parent
@@ -21,7 +24,3 @@ def configure_app(app):
     config_dir.mkdir(exist_ok=True)
     data_dir.mkdir(exist_ok=True)
     cache_dir.mkdir(exist_ok=True)
-    
-    # Load environment variables
-    env_path = current_dir / '.env'
-    load_dotenv(dotenv_path=env_path)
