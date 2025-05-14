@@ -87,9 +87,108 @@ The application uses SQLite3 for data persistence with the following tables:
 - Docker
 - Node.js and npm (for AWS CDK)
 
-### Local Development Setup
-1. Create and activate a virtual environment:
+
+# AWS CLI and AWS CDK Setup
+
+## 1. Install AWS CLI
+
+The AWS Command Line Interface (CLI) allows you to interact with AWS services using commands in your terminal.
+
+### On macOS/Linux:
+
+- **Install via `pip`**:
+  
+  ```bash
+  pip install awscli
+  ```
+
+  Alternatively, install the latest version of AWS CLI v2 by following instructions from the official [AWS CLI installation guide](https://docs.aws.amazon.com/cli/latest/userguide/install-cliv2.html).
+
+- **Verify the installation**:
+
+  ```bash
+  aws --version
+  ```
+
+  This should display the AWS CLI version.
+
+### On Windows:
+
+1. **Download the AWS CLI installer for Windows**:  
+   [AWS CLI Version 2 for Windows](https://docs.aws.amazon.com/cli/latest/userguide/install-cliv2-windows.html)
+
+2. **Run the installer** by following on-screen instructions.
+
+3. **Verify the installation**:
+
+   Open CMD or PowerShell and run:
+
+   ```bash
+   aws --version
+   ```
+
+## 2. Install AWS CDK (Cloud Development Kit)
+
+AWS CDK allows you to define AWS infrastructure using code. You can install it globally with npm.
+
+### Install Node.js (if not installed):
+
+Visit [Node.js website](https://nodejs.org) and install the LTS version for your OS. Verify installation:
+
 ```bash
+node -v
+npm -v
+```
+
+### Install AWS CDK:
+
+Run the following command to install AWS CDK globally:
+
+```bash
+npm install -g aws-cdk
+```
+
+### Verify the installation:
+
+After installing AWS CDK, verify by running:
+
+```bash
+cdk --version
+```
+
+This should output the installed AWS CDK version.
+
+Bootstrap CDK (first time only):
+```bash
+cdk bootstrap
+```
+
+## 3. Configure AWS CLI
+
+Before using AWS CLI or AWS CDK, configure your AWS credentials.
+
+1. **Run the configuration command**:
+
+   ```bash
+   aws configure
+   ```
+
+2. **Enter your credentials**:
+
+   You'll be prompted to enter your AWS Access Key, Secret Access Key, default region, and output format.
+
+   Example:
+
+   ```bash
+   AWS Access Key ID [None]: 
+   AWS Secret Access Key [None]:
+   Default region name [None]: us-west-2
+   Default output format [None]: json
+   
+### Local Development Setup
+1. Create and activate a virtual environment within infrastructure folder:
+```bash
+cd infrastructure
 python -m venv venv
 source venv/bin/activate  # On Windows: .\venv\Scripts\activate
 ```
@@ -100,8 +199,7 @@ pip install -r requirements.txt
 ```
 
 ### Environment Variables Management
-The application uses AWS Systems Manager Parameter Store for environment variables. So, Run the upload command when there are changes in the .env file Make sure to run ```
-aws configure``` before executing below. To manage them:
+Run these command in the project root folder. The application uses AWS Systems Manager Parameter Store for environment variables. To manage them:
 
 1. Upload environment variables to Parameter Store:
 ```bash
@@ -143,25 +241,7 @@ docker push {account_id}.dkr.ecr.us-west-2.amazonaws.com/trail-chat-repository:l
 
 
 ### AWS Infrastructure Setup
-1. Install AWS CDK:
-```bash
-npm install -g aws-cdk
-```
-
-2. Install CDK dependencies:
-```bash
-cd infrastructure
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .\.venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-3. Bootstrap CDK (first time only):
-```bash
-cdk bootstrap
-```
-
-4. Deploy the infrastructure:
+Deploy the infrastructure:
 ```bash
 cdk deploy --app "python app.py"
 ```

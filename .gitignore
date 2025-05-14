@@ -167,3 +167,4 @@ cache/
 sample_info/
 infrastructure/cdk.out/
 node_modules/
+infrastructure/deploy-venv/
