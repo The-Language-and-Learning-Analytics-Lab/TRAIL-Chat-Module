@@ -5,6 +5,8 @@ from .routes import main_bp, api_bp
 from .sockets import register_socket_handlers
 from flasgger import Swagger
 import logging
+from .routes.experiment import experiment_bp
+from .routes.chat import chat_bp
 
 logger = logging.getLogger(__name__)
 socketio = SocketIO()
@@ -17,6 +19,8 @@ def create_app():
     # Register Blueprints with URL prefixes
     app.register_blueprint(main_bp, url_prefix='/')  # Main routes at root
     app.register_blueprint(api_bp, url_prefix='/api')  # API routes under /api
+    app.register_blueprint(experiment_bp, url_prefix='/experiment')
+    app.register_blueprint(chat_bp, url_prefix='/chat')
     
     Swagger(app)
 

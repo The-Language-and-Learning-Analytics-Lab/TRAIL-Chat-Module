@@ -179,4 +179,11 @@ google-auth
 
 credentials.json
 token.pickle
-
+*.pkg
+cdk.out/
+node_modules/
+.venv
+infrastructure/cdk.out/
+infrastructure/deploy-venv/
+backup/
+cdk.json

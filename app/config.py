@@ -5,12 +5,23 @@ import json
 from dotenv import load_dotenv
 
 def configure_app(app):
-    """Configure application settings"""
-    # Basic Flask config
-    app.secret_key = os.urandom(24)
-    app.config['SESSION_COOKIE_SECURE'] = False
-    app.config['SESSION_COOKIE_HTTPONLY'] = False
-    app.config['PERMANENT_SESSION_LIFETIME'] = 3600
+    """Configure the Flask application"""
+    # Load environment variables from .env file
+    load_dotenv()
+    
+    # Basic Flask configuration
+    app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'dev-secret-key')
+    
+    # OpenAI configuration
+    app.config['OPENAI_API_KEY'] = os.getenv('OPENAI_API_KEY')
+    if not app.config['OPENAI_API_KEY']:
+        raise ValueError("OPENAI_API_KEY environment variable is not set")
+    
+    app.config['CHATGPT_MODEL'] = os.getenv('CHATGPT_MODEL', 'gpt-3.5-turbo')
+    
+    # Database configuration
+    app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL', 'sqlite:///app.db')
+    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
     
     # Ensure required directories
     current_dir = Path(__file__).parent
@@ -21,7 +32,3 @@ def configure_app(app):
     config_dir.mkdir(exist_ok=True)
     data_dir.mkdir(exist_ok=True)
     cache_dir.mkdir(exist_ok=True)
-    
-    # Load environment variables
-    env_path = current_dir / '.env'
-    load_dotenv(dotenv_path=env_path)

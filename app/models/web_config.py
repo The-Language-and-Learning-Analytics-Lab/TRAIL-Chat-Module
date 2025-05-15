@@ -6,7 +6,7 @@ from pathlib import Path
 @dataclass
 class WebBotConfig:
     openai_api_key: str
-    openai_model: str = "gpt-4"
+    chatgpt_model: str = "gpt-4"
     sqlite_db_name: str = "chat_history.db"
     
     @classmethod
@@ -14,7 +14,7 @@ class WebBotConfig:
         """Create config from environment variables"""
         return cls(
             openai_api_key=env_dict.get('OPENAI_API_KEY', ''),
-            openai_model=env_dict.get('OPEN_AI_MODEL', 'gpt-4'),
+            chatgpt_model=env_dict.get('OPEN_AI_MODEL', 'gpt-4'),
             sqlite_db_name=env_dict.get('SQLITE_DB_NAME', 'chat_history.db')
         )
 

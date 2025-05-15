@@ -45,7 +45,11 @@ class DatabaseManager:
             # Ensure data directory exists
             data_dir.mkdir(parents=True, exist_ok=True)
             
-            # Initialize tables using the _initialize_tables method
+            # Initialize database connection
+            self.db = sqlite3.connect(str(db_path))
+            self.db.row_factory = sqlite3.Row
+            
+            # Initialize tables
             self._initialize_tables()
             
             logger.info(f"Successfully initialized SQLite database at {db_path}")
@@ -126,40 +130,25 @@ class DatabaseManager:
                 # Extract channel_name from message
                 channel_name = message.channel_name
                 
-                # Insert into messages table with room_id
-                cursor.execute(
-                    "INSERT INTO messages (id, content, user_id, room_id, timestamp, type) "
-                    "VALUES (?, ?, ?, ?, ?, ?)",
-                    (
-                        message_id,
-                        message.content,
-                        message.user_id,
-                        channel_name,  # Use channel_name as room_id
-                        message.ts,  # Use ts as timestamp
-                        message.type
-                    )
-                )
+                # Save only to history table with all necessary fields
+                cursor.execute('''
+                    INSERT INTO history (
+                        id, user_id, channel_name, content, ts, type, role
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                ''', (
+                    message_id,
+                    message.user_id,
+                    channel_name,
+                    message.content,
+                    message.ts,
+                    message.type,
+                    getattr(message, 'role', 'user')
+                ))
                 
                 # Commit the transaction
                 cursor.execute('COMMIT')
                 
-                logger.info(f"Saved message {message_id} to database for room {channel_name}")
-                
-                # Also save to history table with field names matching what save_to_history expects
-                # This is done in a separate transaction to avoid holding locks too long
-                history_data = {
-                    'id': message_id,
-                    'content': message.content,
-                    'user_id': message.user_id,
-                    'room_id': channel_name,
-                    'channel_name': channel_name,  # Required by save_to_history
-                    'ts': message.ts,  # Required by save_to_history (not 'timestamp')
-                    'type': message.type,
-                    'role': getattr(message, 'role', 'user')  # Required by save_to_history
-                }
-                
-                # Save to history in a separate try block to avoid dependency
-                self.save_to_history(history_data)
+                logger.info(f"Saved message {message_id} to history for room {channel_name}")
                 
             except Exception as e:
                 # Rollback if there's an error
@@ -527,6 +516,7 @@ class DatabaseManager:
                 channel_name TEXT,
                 content TEXT,
                 ts REAL,
+                type TEXT DEFAULT 'chat',
                 role TEXT DEFAULT 'user'
             )
             ''')

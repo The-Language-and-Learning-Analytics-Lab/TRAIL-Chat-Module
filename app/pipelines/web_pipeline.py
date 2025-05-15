@@ -15,13 +15,14 @@ import socket  # Add this import at the top
 logger = logging.getLogger(__name__)
 
 class WebPipeline(BasePipeline):
-    def __init__(self, config: WebBotConfig, room_name: str = None, task: str = None):
+    def __init__(self, config: WebBotConfig, room_name: str = None, task: str = None, personality: Optional[Personality] = None):
         """Initialize the web pipeline with config and optional room name and task
         
         Args:
             config (WebBotConfig): Configuration for the web bot
             room_name (str, optional): Name of the chat room. Defaults to None.
             task (str, optional): Task description for the team. Defaults to desert_survival_task.
+            personality (Personality, optional): Personality for the AI teammate. Defaults to None.
         """
         self.config = config
         self.room_name = room_name
@@ -39,20 +40,24 @@ class WebPipeline(BasePipeline):
         else:
             self.task = task if task is not None else desert_survival_task
         
-        # Try to load saved personality for this room
-        if room_name:
-            saved_personality = self.db_manager.load_persona(room_name)
-            if saved_personality:
-                self.personality = saved_personality
-            else:
-                # Use random personality instead of default
-                self.personality = generate_random_persona()
-                # Save the random personality to database
-                if self.db_manager:
-                    self.db_manager.save_persona(room_name, self.personality)
+        # Set personality
+        if personality:
+            self.personality = personality
         else:
-            # Use random personality for new sessions
-            self.personality = generate_random_persona()
+            # Try to load saved personality for this room
+            if room_name:
+                saved_personality = self.db_manager.load_persona(room_name)
+                if saved_personality:
+                    self.personality = saved_personality
+                else:
+                    # Use random personality instead of default
+                    self.personality = generate_random_persona()
+                    # Save the random personality to database
+                    if self.db_manager:
+                        self.db_manager.save_persona(room_name, self.personality)
+            else:
+                # Use random personality for new sessions
+                self.personality = generate_random_persona()
         
         # Initialize other components
         self.memory_manager = MemoryManager(self.db_manager)
@@ -107,42 +112,39 @@ class WebPipeline(BasePipeline):
             logger.info(f"Step 3: Saving message to database - Channel: {message.channel_name}, User: {message.user_id}")
             self.db_manager.save_message(message)
             
-            # Step 4: Gathering context
-            logger.info(f"Step 4: Gathering context for channel {channel_name}")
+            # Step 4: Add message to memory manager
+            logger.info(f"Step 4: Adding message to memory manager")
             self.memory_manager.add_message(message, user_profile_dict)
-            context = self.memory_manager.get_context(channel_name)
-            
-            # Log context details
-            logger.info(f"Context length: {len(context)} messages")
-            for i, ctx_msg in enumerate(context):
-                logger.info(f"Context message {i}: role={ctx_msg.get('role')}, content={ctx_msg.get('content')[:30]}...")
             
             # Step 5: Decide whether to respond
             logger.info("Step 5: Deciding whether to respond")
-            should_respond = self.action_manager.should_respond(context, message)
+            should_respond = self.action_manager.should_respond(
+                self.memory_manager.get_context(channel_name), 
+                message
+            )
             
             response = None
             if should_respond:
                 # Step 6: Generate response
                 logger.info("Step 6: Generating response")
-                response = self.response_generator.generate_response(context, message)
-                if response:
-                    # Step 7: Saving response
-                    logger.info("Step 7: Saving response")
-                    self._save_response(response, message, user_profile_dict)
-            
-            # Save context history
-            logger.info(f"Saving context history with {len(context)} messages")
-            try:
-                self.db_manager.save_context_history(
-                    message=message,
-                    context=context,
-                    response=response,
-                    response_type="responded" if response else "did not respond"
+                response = self.response_generator.generate_response(
+                    self.memory_manager.get_context(channel_name), 
+                    message
                 )
-                logger.info("Context history saved successfully")
-            except Exception as ctx_err:
-                logger.error(f"Error saving context history: {str(ctx_err)}")
+                
+                if response:
+                    # Step 7: Create and save AI response message
+                    logger.info("Step 7: Saving AI response")
+                    ai_message = Message(
+                        content=response,
+                        user_id=user_profile_dict.get('ai_nickname', 'AI'),  # Use AI nickname if provided
+                        channel_name=channel_name,
+                        ts=time.time(),
+                        type='chat',
+                        role='assistant'
+                    )
+                    self.db_manager.save_message(ai_message)
+                    self.memory_manager.add_message(ai_message, user_profile_dict)
             
             return response
             

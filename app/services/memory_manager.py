@@ -67,41 +67,14 @@ class MemoryManager:
         }
         
         try:
-            # Get recent messages from database (up to short_term_limit)
-            options = {
-                "channel_name": channel_name,
-                "limit": self.short_term_limit
-            }
+            # Get messages from history table
+            history_messages = self._get_messages_from_history_table(channel_name)
             
-            # Try to get messages from the history table first
-            try:
-                # Query the history table
-                history_messages = self._get_messages_from_history_table(channel_name)
-                if history_messages:
-                    logger.info(f"Loaded {len(history_messages)} messages from history table for channel {channel_name}")
-                    
-                    # Convert messages to the required format and add to conversation
-                    for msg in history_messages:
-                        # Get username if available
-                        user_name = self.db_manager.get_user_name(msg['user_id']) or msg['user_id']
-                        
-                        # Add to messages list
-                        conversation["messages"].append({
-                            "role": msg.get('role', 'user'),
-                            "content": msg['content'],
-                            "user_id": msg['user_id'],
-                            "ts": msg['ts'],
-                            "name": user_name
-                        })
-            except Exception as history_error:
-                logger.error(f"Error loading from history table: {str(history_error)}")
-            
-            # If we didn't get any messages from history, try the messages table
-            if not conversation["messages"]:
-                messages = self.db_manager.get_history(options)
+            if history_messages:
+                logger.info(f"Loaded {len(history_messages)} messages from history table for channel {channel_name}")
                 
                 # Convert messages to the required format
-                for msg in messages:
+                for msg in history_messages:
                     # Get username if available
                     user_name = self.db_manager.get_user_name(msg['user_id']) or msg['user_id']
                     
@@ -113,13 +86,16 @@ class MemoryManager:
                         "ts": msg['ts'],
                         "name": user_name
                     })
-                
-                logger.info(f"Loaded {len(messages)} messages from messages table for channel {channel_name}")
             
-            # Make sure most recent messages are last (as expected by get_context)
-            conversation["messages"].reverse()
+            # Sort messages by timestamp to ensure correct order
+            conversation["messages"].sort(key=lambda x: x['ts'])
+            
+            # Keep only the most recent messages up to short_term_limit
+            if len(conversation["messages"]) > self.short_term_limit:
+                conversation["messages"] = conversation["messages"][-self.short_term_limit:]
             
             logger.info(f"Total loaded: {len(conversation['messages'])} messages for channel {channel_name}")
+            
         except Exception as e:
             logger.error(f"Error loading conversation for channel {channel_name}: {str(e)}")
         
@@ -140,6 +116,7 @@ class MemoryManager:
             conn = sqlite3.connect(db_path)
             cursor = conn.cursor()
             
+            # Query the most recent messages directly from the database
             cursor.execute('''
                 SELECT user_id, channel_name, content, ts, role 
                 FROM history 
