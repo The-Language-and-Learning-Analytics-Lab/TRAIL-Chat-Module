@@ -1,11 +1,14 @@
 from flask import Blueprint, render_template, redirect, url_for, session, flash, request, current_app
-from ..state import active_rooms, active_users
+from ..state import active_rooms, team_to_room_id
 from ..utils import create_pipeline, create_room_dict
 from ..services.personality import personality_to_behavior
 from typing import Dict, Any, List, Optional
 import logging
 import time
 import uuid
+from pathlib import Path
+import csv
+from ..state import active_rooms, email_to_user_info, team_to_room_id
 
 
 logging.basicConfig(level=logging.INFO)
@@ -34,6 +37,7 @@ def index():
 
 @main_bp.route('/create_room', methods=['POST'])
 def create_room():
+    #edit so that create room creates ALL of the rooms ahead of time before any users join
     """
     Create a new chat room
     ---
@@ -235,7 +239,7 @@ def join_room_link(room_id: str):
 @main_bp.route('/join', methods=['POST'])
 def join():
     """
-    Join an existing chat room
+    Join an existing chat room using email lookup
     ---
     tags:
       - rooms
@@ -244,107 +248,96 @@ def join():
         in: formData
         type: string
         required: true
-        description: The username of the joining user
-      - name: room_id
-        in: formData
-        type: string
-        required: true
-        description: The ID of the room to join
+        description: The email address of the joining user
     responses:
       302:
         description: Redirect to chat page on success
     """
-    if request.method == 'POST':
-        user_name = request.form.get('name')
-        room_id = request.form.get('room_id')
-        
-        if not user_name or not room_id:
-            flash('Please enter your name and room ID')
-            return redirect(url_for('main.index'))
-        
-        if room_id not in active_rooms:
-            flash('Room not found')
-            return redirect(url_for('main.index'))
-        
-        user_id = f"web_user_{int(time.time())}"
-        session['user_id'] = user_id
-        session['name'] = user_name
-        session['room_id'] = room_id
-        
-        # Save user to database
-        room = active_rooms[room_id]
-        if room['pipeline'] and room['pipeline'].db_manager:
-            room['pipeline'].db_manager.save_user(user_id, user_name, time.time(), room_id)
-        
-        active_users[user_id] = {
-            'name': user_name,
-            'room_id': room_id
-        }
-        room['participants'].add(user_id)
-        
-        # Broadcast participant update to all users in the room
-        participant_names = []
-        for uid in room['participants']:
-            if uid in active_users:
-                participant_names.append(active_users[uid]['name'])
-            else:
-                # Handle missing users by removing them from participants
-                room['participants'].remove(uid)
-        
-        current_app.socketio.emit('update_participants', {
-            'participants': participant_names
-        }, room=room_id)
-        
-        return redirect(url_for('main.chat'))
-
-@main_bp.route('/join_room', methods=['POST'])
-def join_room_post():
-    """
-    Handle the form submission for joining a room
-    ---
-    tags:
-      - rooms
-    parameters:
-      - name: username
-        in: formData
-        type: string
-        required: true
-        description: The username of the joining user
-      - name: room_id
-        in: formData
-        type: string
-        required: true
-        description: The ID of the room to join
-    responses:
-      302:
-        description: Redirect to chat page on success
-    """
-    username = request.form.get('username')
-    room_id = request.form.get('room_id')
-    
-    if not username:
-        flash('Please enter a username')
-        return redirect(url_for('main.join_room_link', room_id=room_id))
-    
-    if room_id not in active_rooms:
-        flash('This room no longer exists')
+    email = request.form.get('name')  # Now used as email input
+    if not email:
+        flash('Please enter your email')
         return redirect(url_for('main.index'))
-    
-    # Create user and add to room
+
+    # Look up user in CSV
+    csv_path = Path('tests/team_assignment.csv')
+    if not csv_path.exists():
+        flash('Team assignment file not found.')
+        return redirect(url_for('main.index'))
+
+    matched_user = None
+    with open(csv_path, newline='') as csvfile:
+        reader = csv.DictReader(csvfile)
+        for row in reader:
+            if row['respondent_email'].strip().lower() == email.strip().lower():
+                matched_user = row
+                break
+
+    if not matched_user:
+        flash('Email not recognized.')
+        return redirect(url_for('main.index'))
+
+    nickname = matched_user['nickname']
+    team_id = matched_user['team_id']
+    condition = matched_user['condition']
+    room_name = f"Team {team_id} ({condition})"
+
+    # Find matching room
+    room_id = None
+    for rid, room in active_rooms.items():
+        if room['name'] == room_name:
+            room_id = rid
+            break
+
+    if not room_id:
+        flash('Your team room is not yet active.')
+        return redirect(url_for('main.index'))
+
     user_id = f"web_user_{int(time.time())}"
     session['user_id'] = user_id
-    session['name'] = username
-    session['room_id'] = room_id  # Use room_id instead of room
-    
-    # Save user to database
+    session['name'] = nickname
+    session['room_id'] = room_id
+
     room = active_rooms[room_id]
     if room['pipeline'] and room['pipeline'].db_manager:
-        room['pipeline'].db_manager.save_user(user_id, username, time.time(), room_id)
-    
+        room['pipeline'].db_manager.save_user(user_id, nickname, time.time(), room_id)
+
     active_users[user_id] = {
-        'name': username,
+        'name': nickname,
         'room_id': room_id
     }
     room['participants'].add(user_id)
-    
+
+    # Emit participant update
+    participant_names = [active_users[uid]['name'] for uid in room['participants'] if uid in active_users]
+    current_app.socketio.emit('update_participants', {
+        'participants': participant_names
+    }, room=room_id)
+
     return redirect(url_for('main.chat'))
+
+@main_bp.route("/join_room", methods=["POST"])
+def join_room_post():
+    room_id = request.form.get("room_id")
+    email = request.form.get("username", "").strip().lower()
+
+    if email not in email_to_user_info:
+        flash("Email not recognized. Please use your university-registered email.")
+        return redirect(url_for("main.index"))
+
+    user_team = email_to_user_info[email]["team_id"]
+    expected_room_id = team_to_room_id.get(user_team)
+
+    if room_id != expected_room_id:
+        flash("You are trying to join the wrong team room.")
+        return redirect(url_for("main.index"))
+
+    room = active_rooms.get(room_id)
+    if not room:
+        flash("Room not found.")
+        return redirect(url_for("main.index"))
+
+    if email not in room["participants"]:
+        room["participants"].append(email)
+
+    # Redirect to actual chat room or confirmation page
+    return redirect(url_for("chat.room", room_id=room_id))

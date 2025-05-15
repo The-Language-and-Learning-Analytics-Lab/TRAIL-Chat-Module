@@ -4,6 +4,7 @@ from .config import configure_app
 from .routes import main_bp, api_bp
 from .sockets import register_socket_handlers
 from flasgger import Swagger
+from state.py import initialize_rooms
 import logging
 
 logger = logging.getLogger(__name__)
@@ -13,7 +14,7 @@ def create_app():
     """Application factory function"""
     app = Flask(__name__)
     configure_app(app)
-    
+    initialize_rooms()    
     # Register Blueprints with URL prefixes
     app.register_blueprint(main_bp, url_prefix='/')  # Main routes at root
     app.register_blueprint(api_bp, url_prefix='/api')  # API routes under /api
