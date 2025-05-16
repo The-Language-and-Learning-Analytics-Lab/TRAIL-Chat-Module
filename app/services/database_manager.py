@@ -124,19 +124,16 @@ class DatabaseManager:
                 # Begin immediate transaction to acquire a write lock
                 cursor.execute('BEGIN IMMEDIATE')
                 
-                # Generate an ID if not present
-                message_id = getattr(message, 'id', str(uuid.uuid4()))
-                
                 # Extract channel_name from message
                 channel_name = message.channel_name
                 
-                # Save only to history table with all necessary fields
+                # Save to history table with all necessary fields
+                # Note: Removed id from INSERT since it's AUTOINCREMENT
                 cursor.execute('''
                     INSERT INTO history (
-                        id, user_id, channel_name, content, ts, type, role
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                        user_id, channel_name, content, ts, type, role
+                    ) VALUES (?, ?, ?, ?, ?, ?)
                 ''', (
-                    message_id,
                     message.user_id,
                     channel_name,
                     message.content,
@@ -144,6 +141,9 @@ class DatabaseManager:
                     message.type,
                     getattr(message, 'role', 'user')
                 ))
+                
+                # Get the auto-generated id if needed
+                message_id = cursor.lastrowid
                 
                 # Commit the transaction
                 cursor.execute('COMMIT')
@@ -601,10 +601,13 @@ class DatabaseManager:
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS room_tasks (
                     room_name TEXT PRIMARY KEY,
-                task TEXT,
-                timestamp REAL
+                    task TEXT,
+                    timestamp REAL
                 )
             ''')
+            
+            # Run migrations
+            self._run_migrations(cursor)
             
             conn.commit()
             logger.info("Database tables initialized successfully")
@@ -615,3 +618,24 @@ class DatabaseManager:
         finally:
             cursor.close()
             conn.close()
+            
+    def _run_migrations(self, cursor):
+        """Run database migrations"""
+        try:
+            # Check if type column exists in history table
+            cursor.execute("PRAGMA table_info(history)")
+            columns = cursor.fetchall()
+            column_names = [col[1] for col in columns]
+            
+            # Add type column if it doesn't exist
+            if 'type' not in column_names:
+                logger.info("Adding type column to history table")
+                cursor.execute('''
+                ALTER TABLE history
+                ADD COLUMN type TEXT DEFAULT 'chat'
+                ''')
+                logger.info("Successfully added type column to history table")
+                
+        except Exception as e:
+            logger.error(f"Error running migrations: {str(e)}")
+            raise

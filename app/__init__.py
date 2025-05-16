@@ -25,7 +25,11 @@ def create_app():
     Swagger(app)
 
     # Initialize Socket.IO
-    socketio.init_app(app, cors_allowed_origins="*", always_connect=True)
+    socketio.init_app(app, 
+                     cors_allowed_origins="*", 
+                     always_connect=True,
+                     cors_credentials=True,
+                     manage_session=True)
     register_socket_handlers(socketio)
     
     # Add socketio to app context

@@ -1,5 +1,5 @@
-from flask_socketio import join_room, leave_room, emit
-from flask import session
+from flask_socketio import join_room, leave_room, emit, disconnect
+from flask import session, request
 from .state import active_rooms, active_users
 from .models.models import Message
 from .services.personality import personality_to_behavior, generate_name_and_summary, default_personality
@@ -9,169 +9,255 @@ from .pipelines.control_pipeline import ControlPipeline
 from .utils.room_utils import create_room_dict
 import logging
 import time
+import json
 
 logger = logging.getLogger(__name__)
 
 def register_socket_handlers(socketio):
-    @socketio.on('connect')
-    def handle_connect():
-        logger.info('Client connected')
-        if 'user_email' not in session or 'room_name' not in session:
-            emit('message', {
-                'user': 'System',
-                'text': 'Please join a chat room first.'
-            })
-            return
-        
-        user_email = session['user_email']
-        room_name = session['room_name']
-        nickname = session.get('nickname', 'Unknown User')
-        
-        # Add user to active_users with nickname
-        active_users[user_email] = {
-            'name': nickname,  # Store nickname instead of actual name
-            'room': room_name
-        }
-        
-        # Get or create room
-        if room_name not in active_rooms:
-            logger.warning(f"Room {room_name} not found in active_rooms during connect")
-            try:
-                # Try to restore the room from experiment data
-                experiment_manager = get_experiment_manager()
-                room_info = experiment_manager.experiment_data['rooms'].get(room_name)
-                if room_info:
-                    logger.info(f"Found room info in experiment data, restoring room {room_name}")
-                    if room_info['condition'] == 'treatment':
-                        pipeline = WebPipeline(experiment_manager.config, room_name, room_info['task'], personality=default_personality)
+    # Track user connections to handle multiple tabs/windows
+    user_connections = {}
+
+    @socketio.on('join')
+    def handle_join(data):
+        """Handle explicit room join requests"""
+        try:
+            user_email = session.get('user_email')
+            room_name = data.get('room_name')
+            nickname = session.get('nickname', 'Unknown User')
+
+            if not user_email or not room_name:
+                emit('error', {'message': 'Missing user email or room name'})
+                return
+
+            # Verify room authorization
+            if session.get('room_name') != room_name:
+                emit('error', {'message': 'Not authorized to join this room'})
+                return
+
+            # Get room info from experiment manager
+            experiment_manager = get_experiment_manager()
+            room_info = experiment_manager.experiment_data['rooms'].get(room_name)
+            if not room_info:
+                emit('error', {'message': 'Room not found'})
+                return
+
+            # Join the socket room
+            join_room(room_name)
+            logger.info(f"User {nickname} ({user_email}) joining room {room_name}")
+
+            # Update session
+            session['room_name'] = room_name
+
+            # Initialize or update user connections tracking
+            if user_email not in user_connections:
+                user_connections[user_email] = set()
+            user_connections[user_email].add(request.sid)
+
+            # Add user to active_users if not already present
+            if user_email not in active_users:
+                active_users[user_email] = {
+                    'name': nickname,
+                    'room': room_name,
+                    'connection_count': 1
+                }
+            else:
+                active_users[user_email]['connection_count'] = len(user_connections[user_email])
+
+            # Get or create room
+            if room_name not in active_rooms:
+                try:
+                    # Try to restore the room from experiment data
+                    experiment_manager = get_experiment_manager()
+                    room_info = experiment_manager.experiment_data['rooms'].get(room_name)
+                    if room_info:
+                        logger.info(f"Found room info in experiment data, restoring room {room_name}")
+                        if room_info['condition'] == 'treatment':
+                            pipeline = WebPipeline(experiment_manager.config, room_name, room_info['task'], personality=default_personality)
+                        else:
+                            pipeline = ControlPipeline(experiment_manager.config, room_name, room_info['task'])
+                        
+                        active_rooms[room_name] = create_room_dict(room_name, pipeline)
+                        logger.info(f"Restored room {room_name} from experiment data")
                     else:
-                        pipeline = ControlPipeline(experiment_manager.config, room_name, room_info['task'])
+                        emit('error', {'message': 'Room not found'})
+                        return
+                except Exception as e:
+                    logger.error(f"Error restoring room {room_name}: {str(e)}")
+                    emit('error', {'message': 'Error initializing chat room'})
+                    return
+
+            # Add user to room participants
+            room = active_rooms[room_name]
+            if user_email not in room['participants']:
+                room['participants'].add(user_email)
+                # Notify others that user has joined
+                join_message = {
+                    'user': 'System',
+                    'text': f"{nickname} has joined the chat."
+                }
+                emit('message', join_message, room=room_name, include_self=False)
+
+            # Send message history
+            if room['pipeline']:
+                try:
+                    # First get messages from database for complete history
+                    if hasattr(room['pipeline'].db_manager, 'get_messages'):
+                        db_messages = room['pipeline'].db_manager.get_messages(room_name)
+                        for msg in db_messages:
+                            emit('message', {
+                                'user': msg.user_id,  # We'll let client handle display name
+                                'user_id': msg.user_id,
+                                'text': msg.content,
+                                'from_history': True,
+                                'timestamp': msg.ts,
+                                'message_id': f"history:db:{msg.user_id}:{msg.ts}"
+                            })
+                    else:
+                        logger.info(f"Database manager does not support message history for room {room_name}")
                     
-                    active_rooms[room_name] = create_room_dict(room_name, pipeline)
-                    logger.info(f"Restored room {room_name} from experiment data")
-                else:
-                    logger.error(f"Room {room_name} not found in experiment data")
+                    # Then get any additional context from memory manager
+                    if hasattr(room['pipeline'].memory_manager, 'get_context'):
+                        context = room['pipeline'].memory_manager.get_context(room_name)
+                        for msg in context:
+                            if msg['role'] != 'system' and msg.get('content'):
+                                # Only send if we have actual content
+                                emit('message', {
+                                    'user': msg.get('name', msg['role']),
+                                    'user_id': msg.get('user_id', msg['role']),
+                                    'text': msg['content'],
+                                    'from_history': True,
+                                    'timestamp': msg.get('ts', time.time()),
+                                    'message_id': f"history:mem:{msg.get('user_id', msg['role'])}:{msg.get('ts', time.time())}"
+                                })
+                    else:
+                        logger.info(f"Memory manager does not support context retrieval for room {room_name}")
+                except Exception as e:
+                    logger.error(f"Error loading message history: {str(e)}")
+                    logger.exception(e)  # Log full traceback
+                    # Don't fail the whole join process just because history loading failed
                     emit('message', {
                         'user': 'System',
-                        'text': 'The chat room no longer exists. Please create or join another room.'
+                        'text': 'Unable to load message history'
                     })
-                    return
-            except Exception as e:
-                logger.error(f"Error restoring room {room_name}: {str(e)}")
-                emit('message', {
-                    'user': 'System',
-                    'text': 'Error initializing chat room. Please try again.'
-                })
-                return
+
+            # Update participants list
+            update_participants_list(room_name)
+
+        except Exception as e:
+            logger.error(f"Error in handle_join: {str(e)}")
+            emit('error', {'message': 'Error joining room'})
+
+    @socketio.on('connect')
+    def handle_connect():
+        """Handle socket connection"""
+        logger.info('Client attempting to connect')
         
-        # Add user to room
-        room = active_rooms[room_name]
-        room['participants'].add(user_email)
-        
-        # Join the socket room
-        join_room(room_name)
-        logger.info(f"User {nickname} joined room {room_name}")
-        
-        # Load and send message history from the pipeline's memory manager
-        if room['pipeline']:
+        # Get session data from auth if session is not available
+        auth = request.args.get('auth', {})
+        if isinstance(auth, str):
             try:
-                context = room['pipeline'].memory_manager.get_context(room_name)
-                for msg in context:
-                    if msg['role'] != 'system':  # Skip system messages from context
-                        emit('message', {
-                            'user': msg.get('name', msg['role']),
-                            'text': msg['content'],
-                            'from_history': True
-                        })
-            except Exception as e:
-                logger.error(f"Error loading message history: {str(e)}")
+                auth = json.loads(auth)
+            except:
+                auth = {}
         
-        # Notify others that user has joined
-        join_message = {
-            'user': 'System',
-            'text': f"{nickname} has joined the chat."
-        }
-        emit('message', join_message, room=room_name, include_self=False)
-        
-        # Send current participants list with nicknames
+        # Check authentication
+        if not session.get('user_email') and not auth.get('sessionId'):
+            logger.warning('No session data found, disconnecting client')
+            emit('error', {'message': 'Authentication failed'})
+            disconnect()
+            return
+
+        # If session is empty but we have auth data, try to restore session
+        if not session.get('user_email') and auth.get('sessionId'):
+            # Here you would implement session restoration logic
+            pass
+
+        logger.info('Client connected successfully')
+
+    @socketio.on('disconnect')
+    def handle_disconnect():
+        """Handle socket disconnection"""
+        try:
+            user_email = session.get('user_email')
+            room_name = session.get('room_name')
+            nickname = session.get('nickname', 'Unknown User')
+
+            if not user_email:
+                return
+
+            # Update connection tracking
+            if user_email in user_connections:
+                user_connections[user_email].discard(request.sid)
+                remaining_connections = len(user_connections[user_email])
+
+                if remaining_connections == 0:
+                    # Only remove from user_connections if no connections remain
+                    user_connections.pop(user_email)
+                    
+                    # Update active_users
+                    if user_email in active_users:
+                        active_users.pop(user_email)
+
+                    # Handle room cleanup
+                    if room_name and room_name in active_rooms:
+                        room = active_rooms[room_name]
+                        room['participants'].discard(user_email)
+
+                        # Only remove room if explicitly marked for deletion
+                        # This prevents accidental room removal due to temporary disconnections
+                        if not room['participants'] and room.get('marked_for_deletion', False):
+                            active_rooms.pop(room_name, None)
+                            logger.info(f"Room {room_name} removed as it was marked for deletion and is empty")
+                        else:
+                            # Notify others that user has left
+                            leave_message = {
+                                'user': 'System',
+                                'text': f"{nickname} has left the chat."
+                            }
+                            emit('message', leave_message, room=room_name)
+                            
+                            # Update participants list
+                            update_participants_list(room_name)
+
+                        leave_room(room_name)
+                else:
+                    # Update connection count in active_users
+                    if user_email in active_users:
+                        active_users[user_email]['connection_count'] = remaining_connections
+
+            logger.info(f"Client disconnected. User: {nickname}, Remaining connections: {remaining_connections if 'remaining_connections' in locals() else 0}")
+
+        except Exception as e:
+            logger.error(f"Error in handle_disconnect: {str(e)}")
+
+    def update_participants_list(room_name):
+        """Helper function to update participants list for a room"""
+        if room_name not in active_rooms:
+            return
+
+        room = active_rooms[room_name]
         participant_names = []
+        
         for email in room['participants']:
             if email in active_users:
-                participant_names.append(active_users[email]['name'])  # Use nickname
-        
+                participant_names.append(active_users[email]['name'])
+
         # Add AI to participants list if it's a treatment team
         if session.get('condition') == 'treatment':
             try:
-                # Get AI nickname from experiment data
                 experiment_manager = get_experiment_manager()
                 team_id = session.get('team_id')
                 if team_id in experiment_manager.experiment_data['teams']:
                     team_data = experiment_manager.experiment_data['teams'][team_id]
                     if 'nicknames' in team_data and len(team_data['nicknames']) > 0:
-                        ai_nickname = team_data['nicknames'][-1]  # AI nickname is the last one in the list
+                        ai_nickname = team_data['nicknames'][-1]
                         participant_names.append(ai_nickname)
             except Exception as e:
                 logger.error(f"Error getting AI nickname: {str(e)}")
-        
-        logger.info(f"Current participants in room {room_name}: {participant_names}")
+
         emit('update_participants', {
             'participants': participant_names
         }, room=room_name)
-
-    @socketio.on('disconnect')
-    def handle_disconnect():
-        if 'user_email' in session:
-            user_email = session['user_email']
-            room_name = session.get('room_name')
-            nickname = session.get('nickname', 'Unknown User')
-            
-            if room_name and room_name in active_rooms:
-                room = active_rooms[room_name]
-                room['participants'].discard(user_email)
-                
-                # Remove room if empty
-                if not room['participants']:
-                    active_rooms.pop(room_name, None)
-                else:
-                    # Notify others that user has left
-                    leave_message = {
-                        'user': 'System',
-                        'text': f"{nickname} has left the chat."
-                    }
-                    emit('message', leave_message, room=room_name)
-                    
-                    # Update participants list for remaining users
-                    participant_names = []
-                    for email in room['participants']:
-                        if email in active_users:
-                            participant_names.append(active_users[email]['name'])  # Use nickname
-                    
-                    # Add AI to participants list if it's a treatment team
-                    if session.get('condition') == 'treatment':
-                        try:
-                            # Get AI nickname from experiment data
-                            experiment_manager = get_experiment_manager()
-                            team_id = session.get('team_id')
-                            if team_id in experiment_manager.experiment_data['teams']:
-                                team_data = experiment_manager.experiment_data['teams'][team_id]
-                                if 'nicknames' in team_data and len(team_data['nicknames']) > 0:
-                                    ai_nickname = team_data['nicknames'][-1]  # AI nickname is the last one in the list
-                                    participant_names.append(ai_nickname)
-                        except Exception as e:
-                            logger.error(f"Error getting AI nickname: {str(e)}")
-                    
-                    logger.info(f"Updated participants after disconnect: {participant_names}")
-                    emit('update_participants', {
-                        'participants': participant_names
-                    }, room=room_name)
-                
-                leave_room(room_name)
-            
-            # Remove user from active_users
-            active_users.pop(user_email, None)
-            logger.info(f"User {nickname} disconnected and removed from active_users")
-        
-        logger.info('Client disconnected')
 
     @socketio.on('message')
     def handle_message(data):
@@ -191,71 +277,102 @@ def register_socket_handlers(socketio):
                 
             room = active_rooms[room_name]
             
-            # Get the user nickname
+            # Get the user nickname for display
             nickname = session.get('nickname', 'Unknown User')
             
             # Extract message content
             message_content = data.get('text', '')
+            timestamp = data.get('timestamp', time.time())
             
-            logger.info(f"Received message from {nickname}: {message_content}")
+            logger.info(f"Received message from {nickname} ({user_email}): {message_content}")
             
-            # If this message is from history, do not process with AI or rebroadcast
-            if data.get('from_history'):
-                logger.info('Skipping AI response for history message')
-                return
-            
-            # Create message object with nickname instead of email
+            # Create message object with user_email for identification
             message = Message(
                 content=message_content,
-                user_id=nickname,  # Use nickname instead of email
+                user_id=user_email,  # Use email for identification
                 channel_name=room_name,
-                ts=time.time(),
+                ts=timestamp,
                 type='chat',
                 role='user'
             )
             
-            # Create user profile dict for the pipeline with nickname
+            # Create user profile dict for the pipeline with both email and nickname
             user_profile_dict = {
-                'user_id': nickname,  # Use nickname instead of email
-                'name': nickname,     # Use nickname
+                'user_id': user_email,  # Use email for identification
+                'name': nickname,     # Keep nickname for display
                 'room_id': room_name
             }
             
-            # Process message through pipeline first
+            # First save the message to the database
+            try:
+                room['pipeline'].db_manager.save_message(message)
+            except Exception as e:
+                logger.error(f"Error saving message to database: {str(e)}")
+            
+            # Broadcast the user message to all clients in the room except sender
+            emit_msg = {
+                'user': nickname,  # Use nickname for display
+                'user_id': user_email,  # Include email for identification
+                'text': message_content,
+                'timestamp': timestamp,
+                'message_id': f"{user_email}:{message_content}:{timestamp}"  # Consistent message ID format
+            }
+            emit('message', emit_msg, room=room_name, include_self=False)  # Don't include sender
+            
+            # Process message through pipeline for AI response if appropriate
             if room['pipeline']:
                 try:
-                    # This will handle saving the message and adding it to memory
-                    response = room['pipeline'].process_message(message, user_profile_dict)
+                    # Get room condition from experiment data
+                    experiment_manager = get_experiment_manager()
+                    room_info = experiment_manager.experiment_data['rooms'].get(room_name)
                     
-                    # If there's a response, broadcast it to the room
-                    if response:
-                        # Get AI nickname from experiment data
-                        ai_nickname = 'AI'  # Default fallback
-                        try:
-                            experiment_manager = get_experiment_manager()
-                            team_id = session.get('team_id')
-                            if team_id in experiment_manager.experiment_data['teams']:
-                                team_data = experiment_manager.experiment_data['teams'][team_id]
-                                if 'nicknames' in team_data and len(team_data['nicknames']) > 0:
-                                    ai_nickname = team_data['nicknames'][-1]  # AI nickname is the last one in the list
-                        except Exception as e:
-                            logger.error(f"Error getting AI nickname: {str(e)}")
+                    # Only process AI responses for treatment condition
+                    if room_info and room_info['condition'] == 'treatment':
+                        # This will handle adding the message to memory
+                        response = room['pipeline'].process_message(message, user_profile_dict)
                         
-                        bot_msg = {
-                            'user': ai_nickname,
-                            'text': response
-                        }
-                        emit('message', bot_msg, room=room_name)
+                        # If there's a response, broadcast it to the room
+                        if response:
+                            # Get AI nickname from experiment data
+                            ai_nickname = 'AI'  # Default fallback
+                            try:
+                                team_id = session.get('team_id')
+                                if team_id in experiment_manager.experiment_data['teams']:
+                                    team_data = experiment_manager.experiment_data['teams'][team_id]
+                                    if 'nicknames' in team_data and len(team_data['nicknames']) > 0:
+                                        ai_nickname = team_data['nicknames'][-1]  # AI nickname is the last one in the list
+                            except Exception as e:
+                                logger.error(f"Error getting AI nickname: {str(e)}")
+                            
+                            ai_timestamp = time.time()
+                            # Create AI message object
+                            ai_message = Message(
+                                content=response,
+                                user_id='ai',  # Use consistent AI identifier
+                                channel_name=room_name,
+                                ts=ai_timestamp,
+                                type='chat',
+                                role='assistant'
+                            )
+                            
+                            # Save AI message to database
+                            try:
+                                room['pipeline'].db_manager.save_message(ai_message)
+                            except Exception as e:
+                                logger.error(f"Error saving AI message to database: {str(e)}")
+                            
+                            # Broadcast AI message to all clients in the room
+                            bot_msg = {
+                                'user': ai_nickname,
+                                'user_id': 'ai',  # Include consistent AI identifier
+                                'text': response,
+                                'timestamp': ai_timestamp,
+                                'message_id': f"ai:{response}:{ai_timestamp}"  # Consistent message ID format
+                            }
+                            emit('message', bot_msg, room=room_name)
                 except Exception as e:
                     logger.error(f"Error processing AI response: {str(e)}")
                     emit('error', {'message': 'Error processing AI response'}, room=room_name)
-            
-            # Broadcast the user message to the room
-            emit_msg = {
-                'user': nickname,
-                'text': message_content
-            }
-            emit('message', emit_msg, room=room_name)
             
         except Exception as e:
             logger.error(f"Error handling message: {str(e)}")
