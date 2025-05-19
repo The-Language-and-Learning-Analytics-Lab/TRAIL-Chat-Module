@@ -447,3 +447,57 @@ def register_socket_handlers(socketio):
                 'user': 'System',
                 'text': 'Failed to update team interaction settings.'
             })
+
+    @socketio.on('timer_end')
+    def handle_timer_end(data):
+        """Handle experiment timer end"""
+        try:
+            room_name = data.get('room_name')
+            end_time = data.get('end_time')
+            
+            if not room_name or room_name not in active_rooms:
+                return
+            
+            # Get experiment manager
+            experiment_manager = get_experiment_manager()
+            room_info = experiment_manager.experiment_data['rooms'].get(room_name)
+            
+            if not room_info:
+                return
+            
+            # Mark room as completed but don't delete it
+            room_info['completed'] = True
+            room_info['end_time'] = end_time
+            
+            # Get the appropriate survey URL based on condition
+            condition = room_info.get('condition', 'control')
+            answer_sheet_url = experiment_manager.experiment_data.get('answer_sheet_url', '')
+            survey_url = experiment_manager.experiment_data.get(
+                'treatment_survey_url' if condition == 'treatment' else 'control_survey_url',
+                ''
+            )
+            
+            # Notify all clients in the room
+            emit('timer_ended', {
+                'room_name': room_name,
+                'end_time': end_time,
+                'answer_sheet_url': answer_sheet_url,
+                'survey_url': survey_url
+            }, room=room_name)
+            
+            # Add system message about experiment completion with links
+            message_text = (
+                'The experiment time has ended. Thank you for your participation!\n\n'
+                f'Please submit your answers here: {answer_sheet_url}\n'
+                f'After submitting your answers, please complete this short survey: {survey_url}'
+            )
+            
+            emit('message', {
+                'user': 'System',
+                'user_id': 'system',
+                'text': message_text,
+                'timestamp': time.time()
+            }, room=room_name)
+            
+        except Exception as e:
+            logger.error(f"Error handling timer end: {str(e)}")

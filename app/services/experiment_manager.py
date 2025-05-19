@@ -2,7 +2,7 @@ import os
 import json
 import logging
 from typing import Dict, Optional, List, Tuple
-from datetime import datetime
+from datetime import datetime, timedelta
 from ..utils.consent_pipeline import ConsentProcessor
 from ..models.web_config import WebBotConfig
 from ..pipelines.web_pipeline import WebPipeline
@@ -11,6 +11,7 @@ from ..services.personality import default_personality
 from names_generator import generate_name
 from ..state import active_rooms
 from ..utils.utils import create_room_dict
+import time
 
 logger = logging.getLogger(__name__)
 
@@ -164,13 +165,17 @@ class ExperimentManager:
             json.dump(self.experiment_data, f, indent=2)
         logger.info(f"Saved experiment data to {data_file}")
     
-    def setup_experiment(self, form_url: str, team_size: int = 3, task: str = None) -> Dict:
-        """Set up a new experiment with team assignments and chat rooms
+    def setup_experiment(self, form_url, team_size, task, timer, answer_sheet_url=None, control_survey_url=None, treatment_survey_url=None):
+        """Set up a new experiment with teams and room assignments
         
         Args:
-            form_url (str): URL of the Google Form for consent
-            team_size (int): Target size for control teams
-            task (str): Task description for the teams
+            form_url (str): URL to the consent form
+            team_size (int): Size of each team
+            task (str): Task description
+            timer (int): Duration in minutes
+            answer_sheet_url (str, optional): URL for submitting answers
+            control_survey_url (str, optional): Post-survey URL for control condition
+            treatment_survey_url (str, optional): Post-survey URL for treatment condition
             
         Returns:
             Dict: Experiment information including team assignments and room details
@@ -185,12 +190,25 @@ class ExperimentManager:
             assignments_df = self.consent_processor.process_consent_form(form_url, team_size)
             
             # Generate experiment ID
-            experiment_id = datetime.now().strftime("%Y%m%d_%H%M%S")
+            experiment_id = f"exp_{int(time.time())}"
             logger.info(f"Generated experiment ID: {experiment_id}")
             
-            # Initialize experiment info
-            experiment_info = {
+            # Calculate experiment times
+            start_time = time.time()
+            end_time = start_time + (timer * 60)
+            
+            # Initialize experiment data
+            self.experiment_data = {
                 'experiment_id': experiment_id,
+                'form_url': form_url,
+                'team_size': team_size,
+                'task': task,
+                'timer': timer,
+                'answer_sheet_url': answer_sheet_url,
+                'control_survey_url': control_survey_url,
+                'treatment_survey_url': treatment_survey_url,
+                'start_time': start_time,
+                'end_time': end_time,
                 'teams': {},
                 'rooms': {},
                 'user_assignments': {}
@@ -207,7 +225,6 @@ class ExperimentManager:
                 
                 # Create appropriate pipeline based on condition
                 if condition == 'treatment':
-                    # Use default personality for treatment teams
                     pipeline = WebPipeline(self.config, room_name, task, personality=default_personality)
                 else:  # control
                     pipeline = ControlPipeline(self.config, room_name, task)
@@ -217,62 +234,48 @@ class ExperimentManager:
                 active_rooms[room_name] = create_room_dict(room_name, pipeline)
                 logger.info(f"Created pipeline and room for {room_name}")
                 
-                # Store team and room information (without pipeline object)
-                experiment_info['teams'][team_id] = {
+                # Store team and room information
+                self.experiment_data['teams'][team_id] = {
                     'condition': condition,
                     'members': team_data['respondent_email'].tolist(),
                     'nicknames': team_data['nickname'].tolist()
                 }
                 
-                experiment_info['rooms'][room_name] = {
+                self.experiment_data['rooms'][room_name] = {
                     'team_id': team_id,
                     'condition': condition,
-                    'task': task
+                    'task': task,
+                    'start_time': start_time,
+                    'end_time': end_time,
+                    'duration_minutes': timer
                 }
                 
                 # Add AI nickname for treatment teams
                 if condition == 'treatment':
-                    experiment_info['teams'][team_id]['members'].append('ai')
-                    experiment_info['teams'][team_id]['nicknames'].append(self.ai_nickname)
+                    self.experiment_data['teams'][team_id]['members'].append('ai')
+                    self.experiment_data['teams'][team_id]['nicknames'].append(self.ai_nickname)
                 
                 # Create user assignments
                 for email, nickname in zip(team_data['respondent_email'], team_data['nickname']):
-                    experiment_info['user_assignments'][email] = {
+                    self.experiment_data['user_assignments'][email] = {
                         'team_id': team_id,
                         'room_name': room_name,
                         'nickname': nickname,
                         'condition': condition
                     }
             
-            # Update experiment data with new information
-            self.experiment_data = {
-                'teams': {**self.experiment_data.get('teams', {}), **experiment_info['teams']},
-                'rooms': {**self.experiment_data.get('rooms', {}), **experiment_info['rooms']},
-                'user_assignments': {**self.experiment_data.get('user_assignments', {}), **experiment_info['user_assignments']}
-            }
-            
             # Save experiment data
             self._save_experiment_data()
-            logger.info("Experiment data saved successfully")
+            logger.info("Experiment setup completed successfully")
             
-            # Verify data was saved correctly
-            logger.info(f"Verifying experiment data - Teams: {len(self.experiment_data['teams'])}, Rooms: {len(self.experiment_data['rooms'])}, Users: {len(self.experiment_data['user_assignments'])}")
-            for room_name in experiment_info['rooms'].keys():
-                if room_name not in self.experiment_data['rooms']:
-                    logger.error(f"Room {room_name} missing from saved experiment data")
-                else:
-                    logger.info(f"Verified room {room_name} exists in experiment data")
-            
-            # Verify pipelines and rooms were stored
-            for room_name in experiment_info['rooms'].keys():
-                if room_name not in self.active_pipelines:
-                    logger.error(f"Pipeline missing for room {room_name}")
-                elif room_name not in active_rooms:
-                    logger.error(f"Room missing from active_rooms for {room_name}")
-                else:
-                    logger.info(f"Verified pipeline and room exist for {room_name}")
-            
-            return experiment_info
+            # Return experiment info
+            return {
+                'experiment_id': experiment_id,
+                'teams': self.experiment_data['teams'],
+                'start_time': start_time,
+                'end_time': end_time,
+                'duration_minutes': timer
+            }
             
         except Exception as e:
             logger.error(f"Error setting up experiment: {str(e)}", exc_info=True)

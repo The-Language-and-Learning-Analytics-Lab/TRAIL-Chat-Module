@@ -2,6 +2,10 @@ from flask import Blueprint, render_template, session, current_app, redirect, ur
 from ..services.experiment_manager import ExperimentManager
 from ..models.web_config import WebBotConfig
 from ..services.personality import default_personality
+from ..pipelines.web_pipeline import WebPipeline
+from ..pipelines.control_pipeline import ControlPipeline
+from ..state import active_rooms
+from ..utils.room_utils import create_room_dict
 
 chat_bp = Blueprint('chat', __name__)
 
@@ -86,5 +90,8 @@ def room(room_name):
         share_url=request.url,
         participants=experiment_manager.get_team_members(session['team_id']),
         task=session['task'],
-        condition=session['condition']
+        condition=session['condition'],
+        start_time=room_info['start_time'],
+        end_time=room_info['end_time'],
+        duration_minutes=room_info['duration_minutes']
     ) 

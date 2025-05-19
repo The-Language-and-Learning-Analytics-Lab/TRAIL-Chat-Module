@@ -30,21 +30,35 @@ def setup_experiment():
         form_url = request.form.get('form_url')
         team_size = int(request.form.get('team_size', 3))
         task = request.form.get('task')
+        timer = int(request.form.get('timer', 30))
+        answer_sheet_url = request.form.get('answer_sheet_url')
+        control_survey_url = request.form.get('control_survey_url')
+        treatment_survey_url = request.form.get('treatment_survey_url')
         
         try:
             experiment_manager = get_experiment_manager()
-            experiment_info = experiment_manager.setup_experiment(form_url, team_size, task)
+            experiment_info = experiment_manager.setup_experiment(
+                form_url=form_url,
+                team_size=team_size,
+                task=task,
+                timer=timer,
+                answer_sheet_url=answer_sheet_url,
+                control_survey_url=control_survey_url,
+                treatment_survey_url=treatment_survey_url
+            )
             return jsonify({
                 'success': True,
                 'experiment_id': experiment_info['experiment_id'],
-                'teams': experiment_info['teams']
+                'teams': experiment_info['teams'],
+                'start_time': experiment_info['start_time'],
+                'end_time': experiment_info['end_time']
             })
         except Exception as e:
-            current_app.logger.error(f"Error setting up experiment: {str(e)}", exc_info=True)
+            current_app.logger.error(f"Error setting up experiment: {str(e)}")
             return jsonify({
                 'success': False,
                 'error': str(e)
-            }), 400
+            }), 500
     
     return render_template('experiment/setup.html')
 

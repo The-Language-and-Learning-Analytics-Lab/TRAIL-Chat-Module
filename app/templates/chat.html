@@ -65,24 +65,86 @@
             border-bottom: 1px solid var(--border-color);
             display: flex;
             justify-content: space-between;
-            align-items: center;
+            gap: 2rem;
             background-color: white;
         }
 
         .header-info {
+            flex: 1;
+        }
+
+        .header-main {
             display: flex;
             flex-direction: column;
-            gap: 0.25rem;
+            gap: 0.5rem;
         }
 
-        .room-name {
+        .header-main h2 {
             font-size: 1.25rem;
             font-weight: 600;
+            color: var(--text-primary);
+            margin: 0;
         }
 
-        .username {
+        .header-main .username {
             font-size: 0.875rem;
             color: var(--text-secondary);
+        }
+
+        .header-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.75rem;
+            min-width: 250px;
+        }
+
+        .timer {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background-color: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .timer-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .timer-display {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .timer-warning {
+            animation: pulse 1s infinite;
+            color: #dc3545;
+        }
+
+        .leave-room {
+            padding: 0.5rem 1rem;
+            background-color: #f8fafc;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 0.25rem;
+            font-size: 0.875rem;
+            transition: all 0.15s ease;
+            border: 1px solid var(--border-color);
+            text-align: center;
+            width: 100%;
+        }
+
+        .leave-room:hover {
+            background-color: #f1f5f9;
+            color: var(--text-primary);
         }
 
         .messages {
@@ -603,6 +665,80 @@
             max-width: 90%;
             text-align: center;
         }
+
+        .timer {
+            text-align: center;
+            padding: 0.5rem;
+            background-color: var(--message-system-bg);
+            border-radius: 0.5rem;
+            margin: 0.5rem 0;
+        }
+
+        .timer-display {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .timer-warning {
+            animation: pulse 1s infinite;
+            color: #dc3545;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .completion-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+        }
+
+        .completion-modal {
+            background: white;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
+        }
+
+        .completion-modal h2 {
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        .completion-modal p {
+            margin-bottom: 1.5rem;
+            color: var(--text-secondary);
+        }
+
+        .completion-modal button {
+            padding: 0.75rem 1.5rem;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+
+        .completion-modal button:hover {
+            background-color: var(--primary-hover);
+        }
     </style>
 </head>
 <body>
@@ -613,19 +749,23 @@
     <div class="chat-container">
         {% if condition == 'treatment' and personality %}
         <!-- Removing personality panel -->
-                    {% endif %}
+        {% endif %}
         
         <div class="chat-main">
             <div class="chat-header">
                 <div class="header-info">
-                    <h2>{{ room_name }}</h2>
-                    <span class="username">Joined as {{ username }}</span>
-                    <div class="share-link">
-                        <input type="text" id="shareLink" value="{{ share_url }}" readonly>
-                        <button onclick="copyShareLink()" class="copy-button">Copy Link</button>
+                    <div class="header-main">
+                        <h2>{{ room_name }}</h2>
+                        <span class="username">Joined as {{ username }}</span>
                     </div>
                 </div>
-                <a href="/" class="leave-room">Leave Room</a>
+                <div class="header-right">
+                    <a href="/" class="leave-room">Leave Room</a>
+                    <div id="timer" class="timer">
+                        <span class="timer-label">Time Remaining:</span>
+                        <span id="timerDisplay" class="timer-display">--:--:--</span>
+                    </div>
+                </div>
             </div>
             <div class="messages" id="messages">
                 <div class="message-container">
@@ -1061,6 +1201,192 @@
             const isCollapsed = localStorage.getItem('taskSectionCollapsed') === 'true';
             if (isCollapsed && taskSection) {
                 taskSection.classList.add('collapsed');
+            }
+        });
+
+        // Get timer info
+        const endTime = new Date(parseInt("{{ end_time }}", 10) * 1000); // Convert Unix timestamp to milliseconds
+        const startTime = new Date(parseInt("{{ start_time }}", 10) * 1000); // Convert Unix timestamp to milliseconds
+        const durationMinutes = parseInt("{{ duration_minutes }}", 10);
+
+        // Timer update function
+        function updateTimer() {
+            const now = new Date();
+            const timeLeft = endTime - now;
+            
+            if (timeLeft <= 0) {
+                // Time's up
+                document.getElementById('timerDisplay').textContent = "Time's Up!";
+                document.getElementById('timerDisplay').classList.add('timer-warning');
+                
+                // Disable chat input
+                const messageInput = document.getElementById('messageInput');
+                const sendButton = document.getElementById('sendButton');
+                messageInput.disabled = true;
+                sendButton.disabled = true;
+                messageInput.placeholder = "Chat session has ended";
+                
+                // Show system message
+                addMessage({
+                    user: 'System',
+                    user_id: 'system',
+                    text: 'Time is up! The chat session has ended.',
+                    timestamp: Date.now() / 1000
+                });
+                
+                // Emit timer end event to server
+                socket.emit('timer_end', {
+                    room_name: roomId,
+                    end_time: Math.floor(endTime.getTime() / 1000) // Convert back to Unix timestamp
+                });
+                
+                // Clear the timer interval
+                clearInterval(timerInterval);
+                
+                // Show completion message
+                showCompletionMessage();
+                return;
+            }
+            
+            // Calculate hours, minutes, seconds
+            const hours = Math.floor(timeLeft / (1000 * 60 * 60));
+            const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+            
+            // Format the time
+            const timeString = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            document.getElementById('timerDisplay').textContent = timeString;
+            
+            // Add warning class when less than 5 minutes remaining
+            if (timeLeft < 5 * 60 * 1000) {
+                document.getElementById('timerDisplay').classList.add('timer-warning');
+                
+                // Show warning message if not shown before
+                if (!document.getElementById('timerDisplay').dataset.warningShown) {
+                    addMessage({
+                        user: 'System',
+                        user_id: 'system',
+                        text: 'Warning: Less than 5 minutes remaining!',
+                        timestamp: Date.now() / 1000
+                    });
+                    document.getElementById('timerDisplay').dataset.warningShown = 'true';
+                }
+            }
+        }
+
+        function showCompletionMessage(data) {
+            const completionOverlay = document.createElement('div');
+            completionOverlay.className = 'completion-overlay';
+            completionOverlay.innerHTML = `
+                <div class="completion-modal">
+                    <h2>Chat Session Completed</h2>
+                    <p>The allocated time for this chat session has ended.</p>
+                    <div class="completion-links">
+                        <a href="${data.answer_sheet_url}" target="_blank" class="completion-button">
+                            Submit Your Answers
+                        </a>
+                        <a href="${data.survey_url}" target="_blank" class="completion-button">
+                            Complete the Survey
+                        </a>
+                        <button onclick="window.location.href='/'" class="completion-button secondary">
+                            Return to Home
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(completionOverlay);
+        }
+
+        // Add completion overlay styles
+        const styles = document.createElement('style');
+        styles.textContent = `
+            .completion-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background-color: rgba(0, 0, 0, 0.5);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                z-index: 1000;
+                backdrop-filter: blur(4px);
+            }
+
+            .completion-modal {
+                background: white;
+                padding: 2rem;
+                border-radius: 0.75rem;
+                text-align: center;
+                max-width: 400px;
+                width: 90%;
+                box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
+            }
+
+            .completion-modal h2 {
+                margin-bottom: 1rem;
+                color: var(--text-primary);
+            }
+
+            .completion-modal p {
+                margin-bottom: 1.5rem;
+                color: var(--text-secondary);
+            }
+
+            .completion-links {
+                display: flex;
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .completion-button {
+                padding: 0.75rem 1.5rem;
+                background-color: var(--primary-color);
+                color: white;
+                border: none;
+                border-radius: 0.5rem;
+                font-size: 1rem;
+                cursor: pointer;
+                transition: all 0.15s ease;
+                text-decoration: none;
+                display: inline-block;
+            }
+
+            .completion-button:hover {
+                background-color: var(--primary-hover);
+                color: white;
+                text-decoration: none;
+            }
+
+            .completion-button.secondary {
+                background-color: #f8fafc;
+                color: var(--text-secondary);
+                border: 1px solid var(--border-color);
+            }
+
+            .completion-button.secondary:hover {
+                background-color: #f1f5f9;
+                color: var(--text-primary);
+            }
+        `;
+        document.head.appendChild(styles);
+
+        // Update timer immediately and then every second
+        updateTimer();
+        const timerInterval = setInterval(updateTimer, 1000);
+
+        // Listen for timer end events from other clients
+        socket.on('timer_ended', (data) => {
+            if (data.room_name === roomId) {
+                // Force timer end if not already ended
+                const now = new Date();
+                if (now < endTime) {
+                    endTime = now;
+                    updateTimer();
+                }
+                // Show completion message with survey links
+                showCompletionMessage(data);
             }
         });
     </script>
