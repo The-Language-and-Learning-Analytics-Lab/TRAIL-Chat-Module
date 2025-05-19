@@ -51,54 +51,98 @@ class MemoryManager:
                 conv_memory["messages"] = []  # Only clear if memory was generated successfully
     
     def _load_conversation(self, channel_name: str) -> Dict:
-        """Load conversation history from the database
-        
-        Args:
-            channel_name (str): Channel/room name to load for
-            
-        Returns:
-            Dict: Conversation memory with messages and long-term memories
-        """
-        # Initialize empty conversation memory
+        """Load conversation history for a channel from both history and messages tables"""
         conversation = {
             "messages": [],
-            "long_term_memories": [],
-            "last_memory_ts": time.time()
+            "long_term_memories": [],  # Initialize empty long term memories
+            "last_memory_ts": time.time(),  # Initialize last memory timestamp
+            "participants": set()  # Track unique participants
         }
         
         try:
-            # Get messages from history table
+            message_timestamps = set()  # Track unique message timestamps
+            
+            # First try to get messages from history table
             history_messages = self._get_messages_from_history_table(channel_name)
             
             if history_messages:
                 logger.info(f"Loaded {len(history_messages)} messages from history table for channel {channel_name}")
                 
-                # Convert messages to the required format
+                # Add messages from history table
                 for msg in history_messages:
-                    # Get username if available
-                    user_name = self.db_manager.get_user_name(msg['user_id']) or msg['user_id']
-                    
-                    # Add to messages list
-                    conversation["messages"].append({
-                        "role": msg.get('role', 'user'),
-                        "content": msg['content'],
-                        "user_id": msg['user_id'],
-                        "ts": msg['ts'],
-                        "name": user_name
-                    })
+                    if msg['ts'] not in message_timestamps:
+                        user_name = self.db_manager.get_user_name(msg['user_id']) or msg['user_id']
+                        conversation["messages"].append({
+                            "role": msg.get('role', 'user'),
+                            "content": msg['content'],
+                            "user_id": msg['user_id'],
+                            "ts": msg['ts'],
+                            "name": user_name,
+                            "source": "history"
+                        })
+                        conversation["participants"].add(user_name)
+                        message_timestamps.add(msg['ts'])
             
-            # Sort messages by timestamp to ensure correct order
+            # Then get any additional messages from messages table
+            try:
+                options = {
+                    "channel_name": channel_name,
+                    "limit": None  # No limit to ensure we get all messages
+                }
+                messages = self.db_manager.get_history(options)
+                
+                if messages:
+                    logger.info(f"Loaded {len(messages)} messages from messages table for channel {channel_name}")
+                    
+                    # Add messages from messages table, avoiding duplicates
+                    for msg in messages:
+                        if msg['ts'] not in message_timestamps:
+                            user_name = self.db_manager.get_user_name(msg['user_id']) or msg['user_id']
+                            conversation["messages"].append({
+                                "role": msg.get('role', 'user'),
+                                "content": msg['content'],
+                                "user_id": msg['user_id'],
+                                "ts": msg['ts'],
+                                "name": user_name,
+                                "source": "messages"
+                            })
+                            conversation["participants"].add(user_name)
+                            message_timestamps.add(msg['ts'])
+            except Exception as msg_error:
+                logger.error(f"Error loading from messages table: {str(msg_error)}")
+            
+            # Sort all messages by timestamp
             conversation["messages"].sort(key=lambda x: x['ts'])
             
-            # Keep only the most recent messages up to short_term_limit
-            if len(conversation["messages"]) > self.short_term_limit:
-                conversation["messages"] = conversation["messages"][-self.short_term_limit:]
+            # Try to generate long-term memory if we have messages
+            if conversation["messages"]:
+                try:
+                    memory_id = self._generate_long_term_memory(conversation, channel_name)
+                    if memory_id:
+                        # Add the memory to the conversation
+                        memory = self.db_manager.get_memory(memory_id)
+                        if memory:
+                            conversation["long_term_memories"].append(self._format_long_term_memory(memory))
+                            conversation["last_memory_ts"] = memory.timestamp
+                except Exception as mem_error:
+                    logger.error(f"Error generating long-term memory: {str(mem_error)}")
             
             logger.info(f"Total loaded: {len(conversation['messages'])} messages for channel {channel_name}")
             
         except Exception as e:
             logger.error(f"Error loading conversation for channel {channel_name}: {str(e)}")
+            # Ensure we return a valid conversation structure even on error
+            if "messages" not in conversation:
+                conversation["messages"] = []
+            if "long_term_memories" not in conversation:
+                conversation["long_term_memories"] = []
+            if "last_memory_ts" not in conversation:
+                conversation["last_memory_ts"] = time.time()
+            if "participants" not in conversation:
+                conversation["participants"] = set()
         
+        # Convert participants set to list before returning
+        conversation["participants"] = list(conversation["participants"])
         return conversation
     
     def _get_messages_from_history_table(self, channel_name: str) -> List[Dict]:
@@ -144,46 +188,52 @@ class MemoryManager:
         return messages
     
     def get_context(self, channel: str) -> List[Dict]:
-        """Get context combining short and long-term memory"""
-        if channel not in self.conversations:
-            # Initialize the conversation if it doesn't exist
-            self.conversations[channel] = self._load_conversation(channel)
-            logger.info(f"Late-initialized conversation for channel {channel}")
-        
-        context = []
-        conv_memory = self.conversations[channel]
-        
-        # Add relevant long-term memories first
-        if conv_memory["long_term_memories"]:
-            latest_memory = conv_memory["long_term_memories"][-1]
-            context.append({
-                "role": "system",
-                "content": self._format_long_term_memory(latest_memory)
-            })
-        
-        # Add recent messages
-        for msg in conv_memory["messages"]:
-            context.append({
-                "role": "user" if msg["role"] == "user" else "assistant",
-                "content": msg["content"],
-                "name": msg.get("name") if msg["role"] == "user" else None
-            })
-        
-        return context
+        """Get the current context for a channel, including messages and memories"""
+        try:
+            # Load conversation memory
+            conv_memory = self._load_conversation(channel)
+            context = []
+            
+            # Add long-term memories if available
+            if conv_memory.get("long_term_memories"):
+                for memory in conv_memory["long_term_memories"]:
+                    # memory is already a formatted string from _format_long_term_memory
+                    context.append({
+                        "role": "system",
+                        "content": memory,  # memory is already a string
+                        "ts": conv_memory.get("last_memory_ts", time.time())
+                    })
+            
+            # Add recent messages
+            if conv_memory.get("messages"):
+                context.extend(conv_memory["messages"])
+            
+            # Sort all context by timestamp
+            context.sort(key=lambda x: x.get("ts", 0))
+            
+            return context
+            
+        except Exception as e:
+            logger.error(f"Error getting context for channel {channel}: {str(e)}")
+            # Return empty context on error - response generator will handle system prompt
+            return []
     
-    def _generate_long_term_memory(self, conv_memory: List[Dict], channel_name: str) -> Optional[int]:
+    def _generate_long_term_memory(self, conv_memory: Dict, channel_name: str) -> Optional[int]:
         """Generate a long-term memory from the conversation memory"""
-        if not conv_memory["messages"]:
+        # Extract messages from conversation memory
+        messages = conv_memory.get("messages", []) if isinstance(conv_memory, dict) else conv_memory
+        
+        if not messages:
             logger.warning("No messages to generate memory from")
             return None
         
         try:
             # Get timestamps from first and last messages
-            first_msg = conv_memory["messages"][0]
-            last_msg = conv_memory["messages"][-1]
+            first_msg = messages[0]
+            last_msg = messages[-1]
             
             # Generate memory text
-            memory_text = self._generate_memory_text(conv_memory["messages"])
+            memory_text = self._generate_memory_text(messages)
             if not memory_text:
                 logger.error("Failed to generate memory text")
                 return None
@@ -194,7 +244,7 @@ class MemoryManager:
                 summary=memory_text.get('summary', ''),
                 insights=memory_text.get('insights', []),
                 key_points=memory_text.get('key_points', []),
-                participants=list(set(msg['user_id'] for msg in conv_memory["messages"]))
+                participants=list(set(msg['user_id'] for msg in messages))
             )
             
             # Save to database
@@ -206,7 +256,9 @@ class MemoryManager:
             )
             
             if memory_id:
-                conv_memory["long_term_memories"].append(memory)
+                # Format and store the memory in the long_term_memories list
+                if isinstance(conv_memory, dict) and "long_term_memories" in conv_memory:
+                    conv_memory["long_term_memories"].append(self._format_long_term_memory(memory))
                 logger.info(f"Generated and saved long-term memory for channel {channel_name}")
             
             return memory_id
@@ -233,7 +285,7 @@ Participants: {', '.join(memory.participants)}"""
         try:
             # Convert messages to a readable format
             conversation_text = "\n".join([
-                f"{msg['name']}: {msg['content']}" 
+                f"{msg.get('name', msg.get('user_id', 'Unknown'))}: {msg.get('content', '')}" 
                 for msg in messages
             ])
             

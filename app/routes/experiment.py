@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for, current_app
 from ..services.experiment_manager import ExperimentManager
 from ..models.web_config import WebBotConfig
+import time
 
 experiment_bp = Blueprint('experiment', __name__)
 
@@ -13,8 +14,12 @@ def get_experiment_manager():
     if _experiment_manager is None:
         config = WebBotConfig(
             openai_api_key=current_app.config['OPENAI_API_KEY'],
-            chatgpt_model=current_app.config.get('CHATGPT_MODEL', 'gpt-3.5-turbo')
+            chatgpt_model=current_app.config.get('CHATGPT_MODEL', 'gpt-3.5-turbo'),
+            sqlite_db_name='chat_history.db'  # Ensure database name is set
         )
+        # Initialize database manager
+        from ..services.database_manager import DatabaseManager
+        config.db_manager = DatabaseManager(config)
         _experiment_manager = ExperimentManager(config)
     return _experiment_manager
 
@@ -56,16 +61,48 @@ def login():
         
         if room_info:
             current_app.logger.info(f"Found room info for {email}: {room_info}")
-            # Store user info in session
-            session['user_email'] = email
-            session['nickname'] = room_info['nickname']
-            session['room_name'] = room_info['room_name']
-            session['team_id'] = room_info['team_id']
-            session['condition'] = room_info['condition']
-            session['task'] = room_info['task']
             
-            # Redirect to chat room
-            return redirect(url_for('chat.room', room_name=room_info['room_name']))
+            # Store user info in database
+            try:
+                if not hasattr(experiment_manager.config, 'db_manager'):
+                    # Initialize database manager if not present
+                    from ..services.database_manager import DatabaseManager
+                    experiment_manager.config.db_manager = DatabaseManager(experiment_manager.config)
+                    current_app.logger.info("Initialized database manager")
+                
+                user_data = {
+                    'user_id': email,  # Use email as user_id for consistency
+                    'email': email,
+                    'nickname': room_info['nickname'],
+                    'room_id': room_info['room_name'],
+                    'team_id': room_info['team_id'],
+                    'condition': room_info['condition'],
+                    'timestamp': time.time()
+                }
+                experiment_manager.config.db_manager.save_user(user_data)
+                current_app.logger.info(f"Saved user info to database for {email}")
+                
+                # Store user info in session
+                session['user_email'] = email
+                session['nickname'] = room_info['nickname']
+                session['room_name'] = room_info['room_name']
+                session['team_id'] = room_info['team_id']
+                session['condition'] = room_info['condition']
+                session['task'] = room_info['task']
+                
+                # Redirect to chat room
+                return redirect(url_for('chat.room', room_name=room_info['room_name']))
+                
+            except Exception as e:
+                current_app.logger.error(f"Error saving user info to database: {str(e)}", exc_info=True)
+                # Even if database save fails, try to proceed with session
+                session['user_email'] = email
+                session['nickname'] = room_info['nickname']
+                session['room_name'] = room_info['room_name']
+                session['team_id'] = room_info['team_id']
+                session['condition'] = room_info['condition']
+                session['task'] = room_info['task']
+                return redirect(url_for('chat.room', room_name=room_info['room_name']))
         
         current_app.logger.warning(f"No room found for email: {email}")
         return render_template('experiment/login.html', error="Email not found in experiment")

@@ -47,8 +47,27 @@ class ExperimentManager:
             if os.path.exists(data_file):
                 with open(data_file, 'r') as f:
                     data = json.load(f)
-                    # Recreate pipelines from saved data
-                    self._restore_pipelines(data)
+                    logger.info(f"Loaded experiment data from {data_file}")
+                    logger.info(f"Found {len(data.get('rooms', {}))} rooms and {len(data.get('user_assignments', {}))} user assignments")
+                    
+                    # Validate required data structures
+                    if not all(key in data for key in ['teams', 'rooms', 'user_assignments']):
+                        logger.warning("Missing required data structures in experiment data")
+                        data = self._create_default_data()
+                    
+                    # Ensure all rooms have required fields
+                    for room_name, room_info in data.get('rooms', {}).items():
+                        if not all(key in room_info for key in ['team_id', 'condition', 'task']):
+                            logger.warning(f"Room {room_name} missing required fields")
+                            # Add missing fields with default values
+                            if 'team_id' not in room_info:
+                                room_info['team_id'] = room_name.split('_')[1]  # Extract team ID from room name
+                            if 'condition' not in room_info:
+                                room_info['condition'] = 'control'  # Default to control condition
+                            if 'task' not in room_info:
+                                room_info['task'] = None  # Default to no task
+                        logger.info(f"Validated room {room_name} ({room_info['condition']})")
+                    
                     return data
         except json.JSONDecodeError as e:
             logger.error(f"Error loading experiment data: {str(e)}")
@@ -57,43 +76,86 @@ class ExperimentManager:
             if os.path.exists(data_file):
                 os.rename(data_file, backup_file)
                 logger.info(f"Backed up corrupted file to {backup_file}")
+        except Exception as e:
+            logger.error(f"Unexpected error loading experiment data: {str(e)}")
         
         # Return default empty structure
-        return {
+        return self._create_default_data()
+    
+    def _create_default_data(self) -> Dict:
+        """Create default experiment data structure"""
+        data = {
             'teams': {},
             'rooms': {},
             'user_assignments': {}
         }
+        logger.info("Created new default experiment data structure")
+        return data
     
     def _restore_pipelines(self, data: Dict):
         """Restore pipelines from experiment data"""
         logger.info("Restoring pipelines from experiment data")
-        for room_name, room_info in data['rooms'].items():
+        restored_count = 0
+        failed_count = 0
+        
+        for room_name, room_info in data.get('rooms', {}).items():
             try:
-                if room_info['condition'] == 'treatment':
-                    pipeline = WebPipeline(self.config, room_name, room_info['task'], personality=default_personality)
-                else:
-                    pipeline = ControlPipeline(self.config, room_name, room_info['task'])
+                # Skip if pipeline already exists and is valid
+                if room_name in self.active_pipelines and room_name in active_rooms:
+                    if self.active_pipelines[room_name] is not None:
+                        logger.info(f"Pipeline already exists for {room_name}, skipping restoration")
+                        continue
                 
-                # Store pipeline in both dictionaries
-                self.active_pipelines[room_name] = pipeline
-                active_rooms[room_name] = create_room_dict(room_name, pipeline)
-                logger.info(f"Restored pipeline and room for {room_name}")
+                # Validate room info
+                if not all(key in room_info for key in ['condition', 'task']):
+                    logger.warning(f"Missing fields in room info for {room_name}, adding defaults")
+                    if 'condition' not in room_info:
+                        room_info['condition'] = 'control'
+                    if 'task' not in room_info:
+                        room_info['task'] = None
                 
-                # Verify room was added to active_rooms
-                if room_name not in active_rooms:
-                    logger.error(f"Failed to add room {room_name} to active_rooms")
-                    # Try to add it again
+                # Create appropriate pipeline
+                try:
+                    if room_info['condition'] == 'treatment':
+                        pipeline = WebPipeline(self.config, room_name, room_info['task'], personality=default_personality)
+                    else:
+                        pipeline = ControlPipeline(self.config, room_name, room_info['task'])
+                    
+                    # Store pipeline in both dictionaries
+                    self.active_pipelines[room_name] = pipeline
                     active_rooms[room_name] = create_room_dict(room_name, pipeline)
-                    logger.info(f"Retried adding room {room_name} to active_rooms")
+                    logger.info(f"Restored pipeline and room for {room_name}")
+                    restored_count += 1
+                except Exception as e:
+                    logger.error(f"Error creating pipeline for {room_name}: {str(e)}")
+                    # Create a basic pipeline for the room based on condition
+                    if room_info['condition'] == 'treatment':
+                        pipeline = WebPipeline(self.config, room_name, room_info['task'], personality=default_personality)
+                    else:
+                        pipeline = ControlPipeline(self.config, room_name, room_info['task'])
+                    self.active_pipelines[room_name] = pipeline
+                    active_rooms[room_name] = create_room_dict(room_name, pipeline)
+                    logger.info(f"Created basic pipeline for {room_name} with condition {room_info['condition']}")
+                    restored_count += 1
+                
             except Exception as e:
                 logger.error(f"Error restoring pipeline for room {room_name}: {str(e)}")
-                # Try to create a basic room without pipeline
+                failed_count += 1
+                # Try to create a basic room with appropriate pipeline based on condition
                 try:
-                    active_rooms[room_name] = create_room_dict(room_name, None)
-                    logger.info(f"Created basic room for {room_name} without pipeline")
+                    if room_name not in active_rooms:
+                        if room_info['condition'] == 'treatment':
+                            pipeline = WebPipeline(self.config, room_name, None, personality=default_personality)
+                        else:
+                            pipeline = ControlPipeline(self.config, room_name, None)
+                        self.active_pipelines[room_name] = pipeline
+                        active_rooms[room_name] = create_room_dict(room_name, pipeline)
+                        logger.info(f"Created basic room for {room_name} with condition {room_info['condition']}")
+                        restored_count += 1
                 except Exception as e2:
                     logger.error(f"Failed to create basic room for {room_name}: {str(e2)}")
+        
+        logger.info(f"Pipeline restoration complete: {restored_count} restored, {failed_count} failed")
     
     def _save_experiment_data(self):
         """Save experiment data to JSON file"""
@@ -182,10 +244,24 @@ class ExperimentManager:
                         'condition': condition
                     }
             
-            # Update and save experiment data
-            self.experiment_data.update(experiment_info)
+            # Update experiment data with new information
+            self.experiment_data = {
+                'teams': {**self.experiment_data.get('teams', {}), **experiment_info['teams']},
+                'rooms': {**self.experiment_data.get('rooms', {}), **experiment_info['rooms']},
+                'user_assignments': {**self.experiment_data.get('user_assignments', {}), **experiment_info['user_assignments']}
+            }
+            
+            # Save experiment data
             self._save_experiment_data()
             logger.info("Experiment data saved successfully")
+            
+            # Verify data was saved correctly
+            logger.info(f"Verifying experiment data - Teams: {len(self.experiment_data['teams'])}, Rooms: {len(self.experiment_data['rooms'])}, Users: {len(self.experiment_data['user_assignments'])}")
+            for room_name in experiment_info['rooms'].keys():
+                if room_name not in self.experiment_data['rooms']:
+                    logger.error(f"Room {room_name} missing from saved experiment data")
+                else:
+                    logger.info(f"Verified room {room_name} exists in experiment data")
             
             # Verify pipelines and rooms were stored
             for room_name in experiment_info['rooms'].keys():
@@ -234,18 +310,16 @@ class ExperimentManager:
             }
         return None
     
-    def get_team_members(self, team_id: str) -> List[Dict]:
-        """Get list of team members with their nicknames
+    def get_team_members(self, team_id: str) -> List[str]:
+        """Get list of team member nicknames
         
         Args:
             team_id (str): Team identifier
             
         Returns:
-            List[Dict]: List of team members with their nicknames
+            List[str]: List of team member nicknames only
         """
         if team_id in self.experiment_data['teams']:
             team = self.experiment_data['teams'][team_id]
-            return [
-                {'email': email, 'nickname': nickname}
-                for email, nickname in zip(team['members'], team['nicknames'])
-            ] 
+            return team['nicknames']
+        return [] 

@@ -67,8 +67,6 @@ def register_socket_handlers(socketio):
             if room_name not in active_rooms:
                 try:
                     # Try to restore the room from experiment data
-                    experiment_manager = get_experiment_manager()
-                    room_info = experiment_manager.experiment_data['rooms'].get(room_name)
                     if room_info:
                         logger.info(f"Found room info in experiment data, restoring room {room_name}")
                         if room_info['condition'] == 'treatment':
@@ -93,52 +91,49 @@ def register_socket_handlers(socketio):
                 # Notify others that user has joined
                 join_message = {
                     'user': 'System',
-                    'text': f"{nickname} has joined the chat."
+                    'user_id': 'system',
+                    'text': f"{nickname} has joined the chat.",
+                    'timestamp': time.time(),
+                    'message_id': f"system:join:{time.time()}"
                 }
                 emit('message', join_message, room=room_name, include_self=False)
 
-            # Send message history
-            if room['pipeline']:
-                try:
-                    # First get messages from database for complete history
-                    if hasattr(room['pipeline'].db_manager, 'get_messages'):
+            # Load and send message history
+            try:
+                all_messages = []
+                message_ids = set()  # Track unique message IDs
+                
+                # Get messages from database manager
+                if room['pipeline'] and hasattr(room['pipeline'].db_manager, 'get_messages'):
+                    try:
                         db_messages = room['pipeline'].db_manager.get_messages(room_name)
                         for msg in db_messages:
-                            emit('message', {
-                                'user': msg.user_id,  # We'll let client handle display name
-                                'user_id': msg.user_id,
-                                'text': msg.content,
-                                'from_history': True,
-                                'timestamp': msg.ts,
-                                'message_id': f"history:db:{msg.user_id}:{msg.ts}"
-                            })
-                    else:
-                        logger.info(f"Database manager does not support message history for room {room_name}")
-                    
-                    # Then get any additional context from memory manager
-                    if hasattr(room['pipeline'].memory_manager, 'get_context'):
-                        context = room['pipeline'].memory_manager.get_context(room_name)
-                        for msg in context:
-                            if msg['role'] != 'system' and msg.get('content'):
-                                # Only send if we have actual content
-                                emit('message', {
-                                    'user': msg.get('name', msg['role']),
-                                    'user_id': msg.get('user_id', msg['role']),
-                                    'text': msg['content'],
-                                    'from_history': True,
-                                    'timestamp': msg.get('ts', time.time()),
-                                    'message_id': f"history:mem:{msg.get('user_id', msg['role'])}:{msg.get('ts', time.time())}"
+                            msg_id = f"{msg.user_id}:{msg.content}:{msg.ts}"
+                            if msg_id not in message_ids:
+                                all_messages.append({
+                                    'user': msg.user_id,
+                                    'user_id': msg.user_id,
+                                    'text': msg.content,
+                                    'timestamp': msg.ts,
+                                    'message_id': msg_id,
+                                    'from_history': True
                                 })
-                    else:
-                        logger.info(f"Memory manager does not support context retrieval for room {room_name}")
-                except Exception as e:
-                    logger.error(f"Error loading message history: {str(e)}")
-                    logger.exception(e)  # Log full traceback
-                    # Don't fail the whole join process just because history loading failed
-                    emit('message', {
-                        'user': 'System',
-                        'text': 'Unable to load message history'
-                    })
+                                message_ids.add(msg_id)
+                    except Exception as e:
+                        logger.error(f"Error loading messages from database: {str(e)}")
+
+                # Sort messages by timestamp
+                all_messages.sort(key=lambda x: x['timestamp'])
+
+                # Send messages to client
+                for message in all_messages:
+                    emit('message', message)
+
+                logger.info(f"Sent {len(all_messages)} messages from history to user {nickname}")
+
+            except Exception as e:
+                logger.error(f"Error loading message history: {str(e)}")
+                emit('error', {'message': 'Error loading message history'})
 
             # Update participants list
             update_participants_list(room_name)
@@ -266,6 +261,7 @@ def register_socket_handlers(socketio):
             # Extract user email and room name from session
             user_email = session.get('user_email')
             room_name = session.get('room_name')
+            nickname = session.get('nickname', 'Unknown User')
             
             if not user_email or not room_name:
                 emit('error', {'message': 'User not authenticated or room not joined'})
@@ -276,9 +272,6 @@ def register_socket_handlers(socketio):
                 return
                 
             room = active_rooms[room_name]
-            
-            # Get the user nickname for display
-            nickname = session.get('nickname', 'Unknown User')
             
             # Extract message content
             message_content = data.get('text', '')
@@ -303,19 +296,14 @@ def register_socket_handlers(socketio):
                 'room_id': room_name
             }
             
-            # First save the message to the database
-            try:
-                room['pipeline'].db_manager.save_message(message)
-            except Exception as e:
-                logger.error(f"Error saving message to database: {str(e)}")
-            
             # Broadcast the user message to all clients in the room except sender
             emit_msg = {
                 'user': nickname,  # Use nickname for display
                 'user_id': user_email,  # Include email for identification
                 'text': message_content,
                 'timestamp': timestamp,
-                'message_id': f"{user_email}:{message_content}:{timestamp}"  # Consistent message ID format
+                'message_id': f"{user_email}:{message_content}:{timestamp}",  # Consistent message ID format
+                'nickname': nickname  # Explicitly include nickname
             }
             emit('message', emit_msg, room=room_name, include_self=False)  # Don't include sender
             
@@ -328,55 +316,40 @@ def register_socket_handlers(socketio):
                     
                     # Only process AI responses for treatment condition
                     if room_info and room_info['condition'] == 'treatment':
-                        # This will handle adding the message to memory
+                        # Get AI nickname from experiment data
+                        ai_nickname = 'AI'  # Default fallback
+                        try:
+                            team_id = session.get('team_id')
+                            if team_id in experiment_manager.experiment_data['teams']:
+                                team_data = experiment_manager.experiment_data['teams'][team_id]
+                                if 'nicknames' in team_data and len(team_data['nicknames']) > 0:
+                                    ai_nickname = team_data['nicknames'][-1]  # AI nickname is the last one in the list
+                        except Exception as e:
+                            logger.error(f"Error getting AI nickname: {str(e)}")
+                        
+                        # Process message through pipeline
                         response = room['pipeline'].process_message(message, user_profile_dict)
                         
                         # If there's a response, broadcast it to the room
                         if response:
-                            # Get AI nickname from experiment data
-                            ai_nickname = 'AI'  # Default fallback
-                            try:
-                                team_id = session.get('team_id')
-                                if team_id in experiment_manager.experiment_data['teams']:
-                                    team_data = experiment_manager.experiment_data['teams'][team_id]
-                                    if 'nicknames' in team_data and len(team_data['nicknames']) > 0:
-                                        ai_nickname = team_data['nicknames'][-1]  # AI nickname is the last one in the list
-                            except Exception as e:
-                                logger.error(f"Error getting AI nickname: {str(e)}")
-                            
                             ai_timestamp = time.time()
-                            # Create AI message object
-                            ai_message = Message(
-                                content=response,
-                                user_id='ai',  # Use consistent AI identifier
-                                channel_name=room_name,
-                                ts=ai_timestamp,
-                                type='chat',
-                                role='assistant'
-                            )
                             
-                            # Save AI message to database
-                            try:
-                                room['pipeline'].db_manager.save_message(ai_message)
-                            except Exception as e:
-                                logger.error(f"Error saving AI message to database: {str(e)}")
-                            
-                            # Broadcast AI message to all clients in the room
-                            bot_msg = {
-                                'user': ai_nickname,
-                                'user_id': 'ai',  # Include consistent AI identifier
+                            # Broadcast AI message to room
+                            emit('message', {
+                                'user': ai_nickname,  # Use AI nickname for display
+                                'user_id': ai_nickname,  # Use AI nickname for consistency
                                 'text': response,
                                 'timestamp': ai_timestamp,
-                                'message_id': f"ai:{response}:{ai_timestamp}"  # Consistent message ID format
-                            }
-                            emit('message', bot_msg, room=room_name)
+                                'message_id': f"{ai_nickname}:{response}:{ai_timestamp}",
+                                'nickname': ai_nickname  # Explicitly include nickname
+                            }, room=room_name)
                 except Exception as e:
-                    logger.error(f"Error processing AI response: {str(e)}")
-                    emit('error', {'message': 'Error processing AI response'}, room=room_name)
+                    logger.error(f"Error processing message through pipeline: {str(e)}")
+                    emit('error', {'message': 'Error processing message'}, room=room_name)
             
         except Exception as e:
-            logger.error(f"Error handling message: {str(e)}")
-            emit('error', {'message': 'Error processing message'}, room=room_name)
+            logger.error(f"Error in handle_message: {str(e)}")
+            emit('error', {'message': 'Error processing message'})
 
     @socketio.on('update_personality')
     def handle_personality_update(data):

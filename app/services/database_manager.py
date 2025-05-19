@@ -68,56 +68,207 @@ class DatabaseManager:
             db_name = getattr(self.config, 'sqDB_NAME', 'chat_history.db')
         return data_dir / db_name
 
-    def save_user(self, user_id: str, name: str, timestamp: float, room_id: str) -> None:
-        """Save or update user information"""
+    def save_user(self, user_data: Dict) -> None:
+        """Save or update user information
+        
+        Args:
+            user_data (Dict): Dictionary containing user information with fields:
+                - user_id: User's ID (usually email)
+                - email: User's email
+                - nickname: User's nickname
+                - room_id: Room ID
+                - team_id: Team ID
+                - condition: User's condition (treatment/control)
+                - timestamp: Current timestamp
+        """
         with self.lock:
             db_path = self._get_db_path()
             conn = sqlite3.connect(db_path)
             cursor = conn.cursor()
             
             try:
+                current_time = time.time()
+                
+                # Validate required fields
+                required_fields = ['user_id', 'email', 'nickname', 'room_id', 'team_id', 'condition']
+                missing_fields = [field for field in required_fields if field not in user_data]
+                if missing_fields:
+                    raise ValueError(f"Missing required fields: {', '.join(missing_fields)}")
+                
                 # Try to update existing user
                 cursor.execute('''
                     UPDATE users 
-                    SET name = ?, timestamp = ?, room_id = ?
+                    SET email = ?, nickname = ?, room_id = ?, team_id = ?, 
+                        condition = ?, timestamp = ?, last_active = ?
                     WHERE user_id = ?
-                ''', (name, timestamp, room_id, user_id))
+                ''', (
+                    user_data['email'], user_data['nickname'], user_data['room_id'],
+                    user_data['team_id'], user_data['condition'], 
+                    user_data.get('timestamp', current_time), current_time,
+                    user_data['user_id']
+                ))
                 
                 # If no user was updated, insert new user
                 if cursor.rowcount == 0:
                     cursor.execute('''
-                        INSERT INTO users (user_id, name, timestamp, room_id)
-                        VALUES (?, ?, ?, ?)
-                    ''', (user_id, name, timestamp, room_id))
+                        INSERT INTO users (
+                            user_id, email, nickname, room_id, team_id,
+                            condition, timestamp, last_active
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    ''', (
+                        user_data['user_id'], user_data['email'], user_data['nickname'],
+                        user_data['room_id'], user_data['team_id'], user_data['condition'],
+                        user_data.get('timestamp', current_time), current_time
+                    ))
                 
                 conn.commit()
-                logger.info(f"Saved user information for {name} ({user_id})")
+                logger.info(f"Saved user information for {user_data['nickname']} ({user_data['email']})")
                 
+            except Exception as e:
+                logger.error(f"Error saving user: {str(e)}")
+                conn.rollback()
+                raise
             finally:
                 cursor.close()
                 conn.close()
-                
-    def get_user_name(self, user_id: str) -> Optional[str]:
-        """Get user's name from database"""
+
+    def get_user_by_email(self, email: str) -> Optional[Dict]:
+        """Get user information by email
+        
+        Args:
+            email (str): User's email address
+            
+        Returns:
+            Optional[Dict]: User information if found, None otherwise
+        """
         db_path = self._get_db_path()
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
         
         try:
-            cursor.execute('SELECT name FROM users WHERE user_id = ?', (user_id,))
+            cursor.execute('''
+                SELECT user_id, email, nickname, room_id, team_id, condition, timestamp
+                FROM users WHERE email = ?
+            ''', (email,))
             result = cursor.fetchone()
-            return result[0] if result else None
+            
+            if result:
+                return {
+                    'user_id': result[0],
+                    'email': result[1],
+                    'nickname': result[2],
+                    'room_id': result[3],
+                    'team_id': result[4],
+                    'condition': result[5],
+                    'timestamp': result[6]
+                }
+            return None
             
         finally:
             cursor.close()
             conn.close()
     
-    def save_message(self, message: Message) -> None:
-        """Save a message to the database with room_id"""
+    def get_user_nickname(self, user_id: str) -> Optional[str]:
+        """Get user's nickname from database
+        
+        Args:
+            user_id (str): User's ID (usually email)
+            
+        Returns:
+            Optional[str]: User's nickname if found, None otherwise
+        """
+        if not user_id:
+            return None
+            
+        db_path = self._get_db_path()
+        conn = sqlite3.connect(db_path)
+        cursor = conn.cursor()
+        
         try:
-            # Get a fresh connection to the database with timeout
+            # Try exact match first
+            cursor.execute('SELECT nickname FROM users WHERE user_id = ?', (user_id,))
+            result = cursor.fetchone()
+            if result:
+                return result[0]
+                
+            # If no exact match, try matching email
+            cursor.execute('SELECT nickname FROM users WHERE email = ?', (user_id,))
+            result = cursor.fetchone()
+            return result[0] if result else None
+            
+        except Exception as e:
+            logger.error(f"Error getting user nickname: {str(e)}")
+            return None
+        finally:
+            cursor.close()
+            conn.close()
+    
+    def get_room_users(self, room_id: str) -> List[Dict]:
+        """Get all users in a room
+        
+        Args:
+            room_id (str): Room ID
+            
+        Returns:
+            List[Dict]: List of user information dictionaries
+        """
+        db_path = self._get_db_path()
+        conn = sqlite3.connect(db_path)
+        cursor = conn.cursor()
+        
+        try:
+            cursor.execute('''
+                SELECT user_id, email, nickname, team_id, condition, timestamp
+                FROM users WHERE room_id = ?
+            ''', (room_id,))
+            results = cursor.fetchall()
+            
+            return [{
+                'user_id': row[0],
+                'email': row[1],
+                'nickname': row[2],
+                'team_id': row[3],
+                'condition': row[4],
+                'timestamp': row[5]
+            } for row in results]
+            
+        finally:
+            cursor.close()
+            conn.close()
+    
+    def update_user_activity(self, user_id: str) -> None:
+        """Update user's last active timestamp
+        
+        Args:
+            user_id (str): User's ID
+        """
+        with self.lock:
             db_path = self._get_db_path()
-            conn = sqlite3.connect(db_path, timeout=30.0, isolation_level=None)
+            conn = sqlite3.connect(db_path)
+            cursor = conn.cursor()
+            
+            try:
+                cursor.execute('''
+                    UPDATE users SET last_active = ? WHERE user_id = ?
+                ''', (time.time(), user_id))
+                conn.commit()
+                
+            except Exception as e:
+                logger.error(f"Error updating user activity: {str(e)}")
+                raise
+            finally:
+                cursor.close()
+                conn.close()
+
+    def save_message(self, message: Message) -> None:
+        """Save a message to the database.
+        
+        Args:
+            message (Message): The message object to save
+        """
+        try:
+            db_path = self._get_db_path()
+            conn = sqlite3.connect(db_path)
             cursor = conn.cursor()
             
             try:
@@ -128,7 +279,6 @@ class DatabaseManager:
                 channel_name = message.channel_name
                 
                 # Save to history table with all necessary fields
-                # Note: Removed id from INSERT since it's AUTOINCREMENT
                 cursor.execute('''
                     INSERT INTO history (
                         user_id, channel_name, content, ts, type, role
@@ -138,7 +288,7 @@ class DatabaseManager:
                     channel_name,
                     message.content,
                     message.ts,
-                    message.type,
+                    getattr(message, 'type', 'chat'),
                     getattr(message, 'role', 'user')
                 ))
                 
@@ -146,25 +296,72 @@ class DatabaseManager:
                 message_id = cursor.lastrowid
                 
                 # Commit the transaction
-                cursor.execute('COMMIT')
+                conn.commit()
                 
                 logger.info(f"Saved message {message_id} to history for room {channel_name}")
                 
             except Exception as e:
                 # Rollback if there's an error
                 try:
-                    cursor.execute('ROLLBACK')
+                    conn.rollback()
                 except:
                     pass
-                logger.error(f"Error saving message to database: {str(e)}")
+                logger.error(f"Error saving message: {str(e)}")
                 raise
-            finally:
-                cursor.close()
-                conn.close()
+                
         except Exception as e:
-            logger.error(f"Error in save_message: {str(e)}")
-            # Don't re-raise to allow the application to continue
+            logger.error(f"Database error saving message: {str(e)}")
+            raise
             
+        finally:
+            cursor.close()
+            conn.close()
+
+    def get_messages(self, channel_name: str) -> List[Message]:
+        """Get all messages for a channel in chronological order.
+        
+        Args:
+            channel_name (str): The channel/room name to get messages for
+            
+        Returns:
+            List[Message]: List of message objects
+        """
+        try:
+            db_path = self._get_db_path()
+            conn = sqlite3.connect(db_path)
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            
+            # Get messages from history table
+            cursor.execute('''
+                SELECT id, user_id, content, ts, type, role
+                FROM history
+                WHERE channel_name = ?
+                ORDER BY ts ASC
+            ''', (channel_name,))
+            
+            messages = []
+            for row in cursor.fetchall():
+                messages.append(Message(
+                    user_id=row['user_id'],
+                    content=row['content'],
+                    channel_name=channel_name,
+                    ts=row['ts'],
+                    type=row['type'],
+                    role=row['role']
+                ))
+            
+            logger.info(f"Retrieved {len(messages)} messages for channel {channel_name}")
+            return messages
+            
+        except Exception as e:
+            logger.error(f"Error getting messages for channel {channel_name}: {str(e)}")
+            return []
+            
+        finally:
+            cursor.close()
+            conn.close()
+
     def save_to_history(self, message_dict: Dict) -> None:
         """Save message to history"""
         # Use a local lock instead of self.lock to prevent deadlocks
@@ -266,6 +463,51 @@ class DatabaseManager:
             finally:
                 cursor.close()
                 conn.close()
+
+    def get_memory(self, memory_id: int) -> Optional[LongTermMemory]:
+        """Retrieve a long-term memory by its ID
+        
+        Args:
+            memory_id (int): The ID of the memory to retrieve
+            
+        Returns:
+            Optional[LongTermMemory]: The memory object if found, None otherwise
+        """
+        try:
+            db_path = self._get_db_path()
+            conn = sqlite3.connect(db_path)
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                SELECT timestamp, summary, insights, key_points, participants
+                FROM long_term_memories
+                WHERE id = ?
+            ''', (memory_id,))
+            
+            row = cursor.fetchone()
+            if not row:
+                return None
+                
+            # Parse JSON fields
+            timestamp, summary, insights_json, key_points_json, participants_json = row
+            insights = json.loads(insights_json)
+            key_points = json.loads(key_points_json)
+            participants = json.loads(participants_json)
+            
+            return LongTermMemory(
+                timestamp=timestamp,
+                summary=summary,
+                insights=insights,
+                key_points=key_points,
+                participants=participants
+            )
+            
+        except Exception as e:
+            logger.error(f"Error retrieving memory {memory_id}: {str(e)}")
+            return None
+        finally:
+            cursor.close()
+            conn.close()
 
     def get_message_from_queue(self, channel_name: str) -> Optional[Dict]:
         """Get and remove message from queue"""
@@ -484,6 +726,42 @@ class DatabaseManager:
             logger.error(f"Error loading task: {str(e)}", exc_info=True)
             return None
 
+    def _reset_users_table(self, cursor):
+        """Reset the users table with the new schema"""
+        try:
+            # Drop the existing users table
+            cursor.execute('DROP TABLE IF EXISTS users')
+            
+            # Create users table with the new schema
+            cursor.execute('''
+            CREATE TABLE users (
+                user_id TEXT PRIMARY KEY,
+                email TEXT UNIQUE NOT NULL,
+                nickname TEXT NOT NULL,
+                room_id TEXT NOT NULL,
+                team_id TEXT NOT NULL,
+                condition TEXT NOT NULL,
+                timestamp REAL NOT NULL,
+                last_active REAL
+            )
+            ''')
+            
+            # Create index on room_id for users table
+            cursor.execute('''
+            CREATE INDEX IF NOT EXISTS idx_users_room_id ON users(room_id)
+            ''')
+            
+            # Create index on email for users table
+            cursor.execute('''
+            CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)
+            ''')
+            
+            logger.info("Successfully reset users table with new schema")
+            
+        except Exception as e:
+            logger.error(f"Error resetting users table: {str(e)}")
+            raise
+
     def _initialize_tables(self):
         """Initialize database tables"""
         try:
@@ -491,31 +769,21 @@ class DatabaseManager:
             conn = sqlite3.connect(db_path)
             cursor = conn.cursor()
             
-            # Create messages table with room_id column
-            cursor.execute('''
-            CREATE TABLE IF NOT EXISTS messages (
-                id TEXT PRIMARY KEY,
-                content TEXT,
-                user_id TEXT,
-                room_id TEXT,
-                timestamp REAL,
-                type TEXT
-            )
-            ''')
+            # Check if users table needs to be reset
+            try:
+                cursor.execute("SELECT email, nickname, team_id, condition FROM users LIMIT 1")
+            except sqlite3.OperationalError:
+                logger.info("Detected old users table schema, resetting...")
+                self._reset_users_table(cursor)
             
-            # Create index on room_id for faster queries
-            cursor.execute('''
-            CREATE INDEX IF NOT EXISTS idx_messages_room_id ON messages(room_id)
-            ''')
-            
-            # Create history table if it doesn't exist
+            # Create history table first (most important)
             cursor.execute('''
             CREATE TABLE IF NOT EXISTS history (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id TEXT,
-                channel_name TEXT,
-                content TEXT,
-                ts REAL,
+                user_id TEXT NOT NULL,
+                channel_name TEXT NOT NULL,
+                content TEXT NOT NULL,
+                ts REAL NOT NULL,
                 type TEXT DEFAULT 'chat',
                 role TEXT DEFAULT 'user'
             )
@@ -526,32 +794,39 @@ class DatabaseManager:
             CREATE INDEX IF NOT EXISTS idx_history_channel_name ON history(channel_name)
             ''')
             
-            # Create users table - add room_id field
+            # Create index on timestamp for faster sorting
             cursor.execute('''
-            CREATE TABLE IF NOT EXISTS users (
-                user_id TEXT PRIMARY KEY,
-                name TEXT,
-                room_id TEXT,
-                timestamp REAL
+            CREATE INDEX IF NOT EXISTS idx_history_ts ON history(ts)
+            ''')
+            
+            # Create messages table with room_id column
+            cursor.execute('''
+            CREATE TABLE IF NOT EXISTS messages (
+                id TEXT PRIMARY KEY,
+                content TEXT NOT NULL,
+                user_id TEXT NOT NULL,
+                room_id TEXT NOT NULL,
+                timestamp REAL NOT NULL,
+                type TEXT DEFAULT 'chat'
             )
             ''')
             
-            # Create index on room_id for users table
+            # Create index on room_id for faster queries
             cursor.execute('''
-            CREATE INDEX IF NOT EXISTS idx_users_room_id ON users(room_id)
+            CREATE INDEX IF NOT EXISTS idx_messages_room_id ON messages(room_id)
             ''')
             
             # Create personas table if it doesn't exist - match table name with save_persona
             cursor.execute('''
             CREATE TABLE IF NOT EXISTS personas (
                 channel_name TEXT PRIMARY KEY,
-                name TEXT,
+                name TEXT NOT NULL,
                 description TEXT,
                 traits TEXT,
                 response_characteristics TEXT,
                 communication_style TEXT,
-                created_at REAL,
-                updated_at REAL
+                created_at REAL NOT NULL,
+                updated_at REAL NOT NULL
             )
             ''')
             
@@ -559,10 +834,10 @@ class DatabaseManager:
             cursor.execute('''
             CREATE TABLE IF NOT EXISTS new_msg_queue (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id TEXT,
-                channel_name TEXT,
-                content TEXT,
-                ts REAL,
+                user_id TEXT NOT NULL,
+                channel_name TEXT NOT NULL,
+                content TEXT NOT NULL,
+                ts REAL NOT NULL,
                 role TEXT DEFAULT 'user'
             )
             ''')
@@ -571,14 +846,14 @@ class DatabaseManager:
             cursor.execute('''
             CREATE TABLE IF NOT EXISTS long_term_memories (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                channel_name TEXT,
-                timestamp REAL,
+                channel_name TEXT NOT NULL,
+                timestamp REAL NOT NULL,
                 summary TEXT,
                 insights TEXT,
                 key_points TEXT,
                 participants TEXT,
-                conversation_start REAL,
-                conversation_end REAL
+                conversation_start REAL NOT NULL,
+                conversation_end REAL NOT NULL
             )
             ''')
             
@@ -586,10 +861,10 @@ class DatabaseManager:
             cursor.execute('''
             CREATE TABLE IF NOT EXISTS context_history (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                message_ts REAL,
-                channel_name TEXT,
-                user_id TEXT,
-                message_content TEXT,
+                message_ts REAL NOT NULL,
+                channel_name TEXT NOT NULL,
+                user_id TEXT NOT NULL,
+                message_content TEXT NOT NULL,
                 context TEXT,
                 long_term_memory_id INTEGER,
                 response TEXT,
@@ -599,18 +874,21 @@ class DatabaseManager:
             
             # Create room_tasks table if it doesn't exist
             cursor.execute('''
-                CREATE TABLE IF NOT EXISTS room_tasks (
-                    room_name TEXT PRIMARY KEY,
-                    task TEXT,
-                    timestamp REAL
-                )
+            CREATE TABLE IF NOT EXISTS room_tasks (
+                room_name TEXT PRIMARY KEY,
+                task TEXT,
+                timestamp REAL DEFAULT (strftime('%s', 'now'))
+            )
             ''')
-            
-            # Run migrations
-            self._run_migrations(cursor)
             
             conn.commit()
             logger.info("Database tables initialized successfully")
+            
+            # Verify tables were created
+            cursor.execute("SELECT name FROM sqlite_master WHERE type='table'")
+            tables = cursor.fetchall()
+            logger.info(f"Verified tables exist: {[t[0] for t in tables]}")
+            
         except Exception as e:
             conn.rollback()
             logger.error(f"Error initializing database tables: {str(e)}")

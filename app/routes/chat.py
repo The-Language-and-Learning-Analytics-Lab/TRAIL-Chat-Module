@@ -38,17 +38,45 @@ def room(room_name):
     # Get room info
     experiment_manager = get_experiment_manager()
     room_info = experiment_manager.experiment_data['rooms'].get(room_name)
-    if not room_info:
-        current_app.logger.error(f"Room {room_name} not found in experiment data")
-        flash('Error: Room not found.', 'error')
-        return redirect(url_for('experiment.login'))
     
-    # Get pipeline from memory
+    # Try to get user assignment if room info is missing
+    if not room_info:
+        current_app.logger.warning(f"Room {room_name} not found in experiment data, attempting to restore from user assignment")
+        user_room = experiment_manager.get_user_room(session['user_email'])
+        if user_room:
+            # Create room info from user assignment
+            room_info = {
+                'team_id': user_room['team_id'],
+                'condition': user_room['condition'],
+                'task': user_room['task']
+            }
+            # Add room to experiment data
+            experiment_manager.experiment_data['rooms'][room_name] = room_info
+            experiment_manager._save_experiment_data()
+            current_app.logger.info(f"Restored room {room_name} from user assignment")
+        else:
+            current_app.logger.error(f"Room {room_name} not found in experiment data")
+            flash('Error: Room not found.', 'error')
+            return redirect(url_for('experiment.login'))
+    
+    # Get or create pipeline
     pipeline = experiment_manager.get_pipeline(room_name)
     if not pipeline:
-        current_app.logger.error(f"Pipeline not found for room {room_name}")
-        flash('Error: Chat room not properly initialized.', 'error')
-        return redirect(url_for('experiment.login'))
+        current_app.logger.warning(f"Pipeline not found for room {room_name}, attempting to create")
+        try:
+            if room_info['condition'] == 'treatment':
+                pipeline = WebPipeline(experiment_manager.config, room_name, room_info['task'], personality=default_personality)
+            else:
+                pipeline = ControlPipeline(experiment_manager.config, room_name, room_info['task'])
+            
+            # Store pipeline
+            experiment_manager.active_pipelines[room_name] = pipeline
+            active_rooms[room_name] = create_room_dict(room_name, pipeline)
+            current_app.logger.info(f"Created new pipeline for room {room_name}")
+        except Exception as e:
+            current_app.logger.error(f"Error creating pipeline for room {room_name}: {str(e)}")
+            flash('Error: Chat room not properly initialized.', 'error')
+            return redirect(url_for('experiment.login'))
     
     # Render chat template
     return render_template('chat.html',

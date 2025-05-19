@@ -6,42 +6,49 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <script src="https://cdn.socket.io/4.0.1/socket.io.min.js"></script>
+    <!-- Add Picmo emoji picker -->
+    <script src="https://cdn.jsdelivr.net/npm/@picmo/popup-picker@latest/dist/umd/index.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picmo/popup-picker@latest/dist/themes/light.min.css">
     <style>
         :root {
-            --primary-color: #2563eb;
-            --primary-hover: #1d4ed8;
-            --bg-color: #f8fafc;
+            --primary-color: #147efb;
+            --primary-hover: #0b6be6;
+            --bg-color: #ffffff;
             --text-primary: #1e293b;
             --text-secondary: #64748b;
             --border-color: #e2e8f0;
-            --message-user-bg: #2563eb;
-            --message-assistant-bg: #f1f5f9;
-            --message-system-bg: #fef3c7;
+            --message-user-bg: #147efb;
+            --message-assistant-bg: #e9e9eb;
+            --message-system-bg: #f1f1f1;
+            --font-family: -apple-system, "SF Pro Text", "SF Pro Display", system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }
 
         * {
-            box-sizing: border-box;
             margin: 0;
             padding: 0;
+            box-sizing: border-box;
         }
 
         body {
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
-            margin: 0;
-            padding: 20px;
+            font-family: var(--font-family);
             background-color: var(--bg-color);
             color: var(--text-primary);
-            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            font-size: 16px;
+            line-height: 1.4;
+            letter-spacing: -0.01em;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
         }
 
         .chat-container {
-            max-width: 1400px;
-            margin: 0 auto;
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
             display: flex;
-            height: 92vh;
+            height: 100vh;
+            width: 100%;
+            background-color: white;
         }
 
         .chat-main {
@@ -49,163 +56,152 @@
             display: flex;
             flex-direction: column;
             border-right: 1px solid var(--border-color);
+            min-width: 0;
+            max-width: 100%;
         }
 
         .chat-header {
             padding: 1rem 1.5rem;
-            background-color: var(--primary-color);
-            color: white;
-            border-radius: 12px 0 0 0;
+            border-bottom: 1px solid var(--border-color);
             display: flex;
             justify-content: space-between;
             align-items: center;
+            background-color: white;
         }
 
-        .chat-header h2 {
+        .header-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .room-name {
             font-size: 1.25rem;
             font-weight: 600;
         }
 
         .username {
             font-size: 0.875rem;
-            opacity: 0.9;
-        }
-
-        .share-link {
-            margin-top: 0.5rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .share-link input {
-            flex-grow: 1;
-            padding: 0.5rem;
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            border-radius: 4px;
-            background: rgba(255, 255, 255, 0.1);
-            color: white;
-            font-size: 0.8125rem;
-        }
-
-        .copy-button {
-            background: rgba(255, 255, 255, 0.2);
-            color: white;
-            border: none;
-            padding: 0.5rem 0.75rem;
-            border-radius: 4px;
-            font-size: 0.8125rem;
-            cursor: pointer;
-            transition: background-color 0.15s ease;
-        }
-
-        .copy-button:hover {
-            background: rgba(255, 255, 255, 0.3);
-        }
-
-        .leave-room {
-            color: white;
-            text-decoration: none;
-            font-size: 0.875rem;
-            opacity: 0.8;
-            transition: opacity 0.15s ease;
-        }
-
-        .leave-room:hover {
-            opacity: 1;
+            color: var(--text-secondary);
         }
 
         .messages {
-            flex-grow: 1;
+            flex: 1;
             overflow-y: auto;
-            padding: 1.5rem;
+            padding: 1rem;
             display: flex;
             flex-direction: column;
             gap: 1rem;
+            background-color: #ffffff;
         }
 
         .message {
+            max-width: 850px;
+            width: fit-content;
             padding: 0.75rem 1rem;
-            border-radius: 8px;
-            max-width: 80%;
+            border-radius: 1.25rem;
+            position: relative;
             font-size: 0.9375rem;
+            line-height: 1.4;
+            margin-bottom: 0.5rem;
         }
 
         .message.user {
+            align-self: flex-end;
             background-color: var(--message-user-bg);
             color: white;
-            margin-left: auto;
-            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.1);
+            border-bottom-right-radius: 0.3rem;
         }
 
         .message.assistant {
+            align-self: flex-start;
             background-color: var(--message-assistant-bg);
-            color: var(--text-primary);
-            margin-right: auto;
+            color: black;
+            border-bottom-left-radius: 0.3rem;
         }
 
         .message.system {
+            align-self: center;
             background-color: var(--message-system-bg);
-            color: var(--text-primary);
-            margin: 0 auto;
-            text-align: center;
-            font-style: italic;
+            color: var(--text-secondary);
             font-size: 0.875rem;
+            max-width: 90%;
+            text-align: center;
         }
 
         .message .sender {
+            font-size: 0.875rem;
             font-weight: 500;
             margin-bottom: 0.25rem;
-            font-size: 0.8125rem;
-            opacity: 0.9;
         }
 
-        .message.user .sender {
-            color: white;
+        .message .text {
+            line-height: 1.5;
+            word-wrap: break-word;
         }
 
-        .message.assistant .sender {
-            color: var(--text-primary);
+        .message .timestamp {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+            opacity: 0.8;
         }
 
-        .message.system .sender {
-            color: var(--text-primary);
+        .message.user .timestamp {
+            color: rgba(255, 255, 255, 0.8);
         }
 
         .input-area {
-            padding: 1.25rem;
+            padding: 1rem;
             border-top: 1px solid var(--border-color);
+            background-color: #f9f9f9;
+        }
+
+        .input-wrapper {
+            position: relative;
             display: flex;
             gap: 0.75rem;
-            background-color: white;
+            align-items: flex-end;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
         }
 
         #messageInput {
-            flex-grow: 1;
+            flex: 1;
             padding: 0.75rem 1rem;
             border: 1px solid var(--border-color);
-            border-radius: 8px;
-            font-size: 0.9375rem;
-            font-family: inherit;
+            border-radius: 1.25rem;
+            font-family: var(--font-family);
+            font-size: 1rem;
+            outline: none;
             transition: border-color 0.15s ease;
+            background-color: white;
+            min-height: 45px;
+            max-height: 150px;
+            resize: none;
+            letter-spacing: -0.01em;
         }
 
         #messageInput:focus {
-            outline: none;
             border-color: var(--primary-color);
-            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
         }
 
         #sendButton {
+            padding: 0.75rem;
             background-color: var(--primary-color);
             color: white;
             border: none;
-            padding: 0.75rem 1.5rem;
-            border-radius: 8px;
-            font-size: 0.9375rem;
+            border-radius: 50%;
+            font-family: var(--font-family);
             font-weight: 500;
             cursor: pointer;
             transition: background-color 0.15s ease;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         #sendButton:hover {
@@ -213,18 +209,209 @@
         }
 
         .side-panel {
-            width: 280px;
+            width: 320px;
+            min-width: 320px;
             padding: 1.25rem;
             background-color: #f8fafc;
-            border-radius: 0 12px 12px 0;
+            border-left: 1px solid var(--border-color);
             display: flex;
             flex-direction: column;
             gap: 2rem;
+            transition: transform 0.3s ease, width 0.3s ease;
+            position: relative;
+        }
+
+        .side-panel.collapsed {
+            width: 50px;
+            min-width: 50px;
+            padding: 0.75rem;
+        }
+
+        .side-panel.collapsed .panel-content {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .panel-content {
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+            overflow-y: auto;
+            max-height: calc(100vh - 100px);
+        }
+
+        .toggle-sidebar {
+            position: absolute;
+            left: -12px;
+            top: 20px;
+            width: 24px;
+            height: 24px;
+            background-color: white;
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10;
+            transition: transform 0.3s ease;
+            padding: 0;
+        }
+
+        .toggle-sidebar:hover {
+            background-color: #f8fafc;
+        }
+
+        .toggle-sidebar svg {
+            width: 14px;
+            height: 14px;
+            transition: transform 0.3s ease;
+        }
+
+        .side-panel.collapsed .toggle-sidebar svg {
+            transform: rotate(180deg);
+        }
+
+        .participants-section, .task-section {
+            opacity: 1;
+            transition: opacity 0.2s ease;
+        }
+
+        .side-panel.collapsed .participants-section,
+        .side-panel.collapsed .task-section {
+            opacity: 0;
         }
 
         .task-section {
             border-top: 1px solid var(--border-color);
             padding-top: 1.25rem;
+            position: relative;
+        }
+
+        .task-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .task-header-buttons {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-left: auto;
+        }
+
+        .task-toggle, .task-maximize {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            color: var(--text-secondary);
+        }
+
+        .task-toggle:hover, .task-maximize:hover {
+            color: var(--primary-color);
+        }
+
+        .task-toggle svg, .task-maximize svg {
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+        }
+
+        /* Modal styles */
+        .task-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .task-modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            width: 90%;
+            max-width: 800px;
+            max-height: 80vh;
+            position: relative;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
+            animation: modalFadeIn 0.2s ease;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: none;
+            cursor: pointer;
+            padding: 0;
+            color: var(--text-secondary);
+            border-radius: 50%;
+            transition: all 0.2s ease;
+        }
+
+        .modal-close:hover {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+        }
+
+        .modal-body {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: var(--text-primary);
+            overflow-y: auto;
+            max-height: calc(80vh - 100px);
+            padding-right: 0.5rem;
+        }
+
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
 
         .task-content {
@@ -232,12 +419,26 @@
             color: var(--text-primary);
             line-height: 1.5;
             white-space: pre-line;
-            max-height: 300px;
-            overflow-y: auto;
             background: white;
             padding: 1rem;
-            border-radius: 6px;
+            border-radius: 0.5rem;
             border: 1px solid var(--border-color);
+            transition: all 0.2s ease;
+            overflow: hidden;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .task-section.collapsed .task-content {
+            max-height: 0;
+            padding: 0;
+            margin: 0;
+            border: none;
+            opacity: 0;
+        }
+
+        .task-section.collapsed .task-toggle {
+            transform: rotate(-90deg);
         }
 
         .participants-section {
@@ -294,6 +495,114 @@
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
+
+        /* Emoji picker styles */
+        .emoji-button {
+            background: none;
+            border: none;
+            font-family: var(--font-family);
+            font-size: 1.5rem;
+            padding: 0.5rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: flex-end;
+            opacity: 0.7;
+        }
+
+        .emoji-button:hover {
+            opacity: 1;
+        }
+
+        .emoji-picker-container {
+            position: absolute;
+            bottom: 100%;
+            left: 0;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 0.75rem;
+            display: none;
+            width: 300px;
+            height: 200px;
+            overflow-y: auto;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            margin-bottom: 0.75rem;
+        }
+
+        .emoji-picker-container.active {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 0.25rem;
+        }
+
+        .emoji-item {
+            font-size: 1.5rem;
+            padding: 0.25rem;
+            cursor: pointer;
+            text-align: center;
+            border-radius: 0.25rem;
+            transition: background-color 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .emoji-item:hover {
+            background-color: var(--bg-color);
+        }
+
+        /* Center messages in the expanded view */
+        .messages {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            padding: 1rem;
+        }
+
+        .message-container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message {
+            max-width: 850px;
+            width: fit-content;
+            padding: 0.75rem 1rem;
+            border-radius: 1.25rem;
+            position: relative;
+            font-size: 0.9375rem;
+            line-height: 1.4;
+            margin-bottom: 0.5rem;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background-color: var(--message-user-bg);
+            color: white;
+            border-bottom-right-radius: 0.3rem;
+        }
+
+        .message.assistant {
+            align-self: flex-start;
+            background-color: var(--message-assistant-bg);
+            color: black;
+            border-bottom-left-radius: 0.3rem;
+        }
+
+        .message.system {
+            align-self: center;
+            background-color: var(--message-system-bg);
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            max-width: 90%;
+            text-align: center;
+        }
     </style>
 </head>
 <body>
@@ -318,30 +627,82 @@
                 </div>
                 <a href="/" class="leave-room">Leave Room</a>
             </div>
-            <div class="messages" id="messages"></div>
+            <div class="messages" id="messages">
+                <div class="message-container">
+                    <!-- Messages will be added here -->
+                </div>
+            </div>
             <div class="input-area">
-                <input type="text" id="messageInput" placeholder="Type your message...">
-                <button id="sendButton">Send</button>
+                <div class="input-wrapper">
+                    <button type="button" class="emoji-button" id="emojiButton">😊</button>
+                    <div class="emoji-picker-container" id="emojiPicker"></div>
+                    <input type="text" id="messageInput" placeholder="iMessage">
+                    <button id="sendButton">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </div>
             </div>
         </div>
         
-        <div class="side-panel">
-            <div class="participants-section">
-                <h3 class="panel-header">Participants</h3>
-                <ul class="participants-list">
-                    {% for participant in participants %}
-                    <li class="participant">{{ participant }}</li>
-                    {% endfor %}
-                </ul>
-            </div>
-            {% if task %}
-            <div class="task-section">
-                <h3 class="panel-header">Current Task</h3>
-                <div class="task-content">
-                    {{ task }}
+        <div class="side-panel" id="sidePanel">
+            <button class="toggle-sidebar" id="toggleSidebar" aria-label="Toggle sidebar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </button>
+            <div class="panel-content">
+                <div class="participants-section">
+                    <h3 class="panel-header">Participants</h3>
+                    <ul class="participants-list">
+                        {% for nickname in participants %}
+                        <li class="participant">{{ nickname }}</li>
+                        {% endfor %}
+                    </ul>
                 </div>
+                {% if task %}
+                <div class="task-section" id="taskSection">
+                    <div class="task-header" id="taskHeader">
+                        <h3 class="panel-header">Current Task</h3>
+                        <div class="task-header-buttons">
+                            <button class="task-maximize" id="taskMaximize" aria-label="Maximize task">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path>
+                                </svg>
+                            </button>
+                            <button class="task-toggle" id="taskToggle" aria-label="Toggle task">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="task-content">
+                        {{ task }}
+                    </div>
+                </div>
+
+                <!-- Add modal HTML -->
+                <div class="task-modal" id="taskModal">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h2 class="modal-title">Current Task</h2>
+                            <button class="modal-close" id="modalClose" aria-label="Close modal">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="modal-body">
+                            {{ task }}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
             </div>
-            {% endif %}
         </div>
     </div>
 
@@ -360,13 +721,58 @@
             }
         });
 
-        const messages = document.getElementById('messages');
+        // Initialize emoji picker
+        const emojiButton = document.getElementById('emojiButton');
+        const emojiPickerContainer = document.getElementById('emojiPicker');
         const messageInput = document.getElementById('messageInput');
+
+        // Common emojis array
+        const emojis = [
+            '😀', '😃', '😄', '😁', '😅', '😂', '🤣', '😊',
+            '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘',
+            '😗', '😙', '😚', '😋', '😛', '😝', '😜', '🤪',
+            '🤨', '🧐', '🤓', '😎', '🤩', '🥳', '😏', '😒',
+            '👍', '👎', '👌', '✌️', '🤞', '🤟', '🤘', '🤙',
+            '👋', '🤚', '🖐️', '✋', '👐', '🙌', '👏', '🤝',
+            '❤️', '🧡', '💛', '💚', '💙', '💜', '🤎', '🖤',
+            '👨‍💻', '👩‍💻', '🤖', '👾', '✨', '💫', '🎉', '🎊'
+        ];
+
+        // Populate emoji picker
+        emojis.forEach(emoji => {
+            const emojiElement = document.createElement('div');
+            emojiElement.className = 'emoji-item';
+            emojiElement.textContent = emoji;
+            emojiElement.addEventListener('click', () => {
+                const cursorPos = messageInput.selectionStart;
+                const textBeforeCursor = messageInput.value.slice(0, cursorPos);
+                const textAfterCursor = messageInput.value.slice(cursorPos);
+                messageInput.value = textBeforeCursor + emoji + textAfterCursor;
+                messageInput.focus();
+                emojiPickerContainer.classList.remove('active');
+            });
+            emojiPickerContainer.appendChild(emojiElement);
+        });
+
+        emojiButton.addEventListener('click', (e) => {
+            e.stopPropagation();
+            emojiPickerContainer.classList.toggle('active');
+        });
+
+        // Close emoji picker when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!emojiPickerContainer.contains(e.target) && !emojiButton.contains(e.target)) {
+                emojiPickerContainer.classList.remove('active');
+            }
+        });
+
+        // Rest of chat initialization
+        const messages = document.getElementById('messages');
         const sendButton = document.getElementById('sendButton');
         const participantsList = document.querySelector('.participants-list');
         const username = "{{ username }}";
         const roomId = "{{ room_id }}";
-        const aiNickname = "{{ participants[-1] if condition == 'treatment' else 'AI' }}";  // Get AI nickname from participants list
+        const aiNickname = "{{ participants[-1] if condition == 'treatment' else 'AI' }}";
 
         // Add color generation function
         function generateParticipantColor(participantName) {
@@ -393,7 +799,7 @@
 
         function addMessage(data) {
             // Skip messages with undefined user or text
-            if (!data.user || !data.text) {
+            if (!data || !data.text) {
                 console.log("Skipping message with undefined data:", data);
                 return;
             }
@@ -407,6 +813,9 @@
                 return;
             }
             
+            const messageContainer = document.querySelector('.message-container');
+            if (!messageContainer) return;
+
             const messageDiv = document.createElement('div');
             // Determine message class based on sender
             let messageClass = 'assistant';  // Default class
@@ -422,11 +831,15 @@
             senderDiv.className = 'sender';
             
             // Handle display name for different types of senders
-            let displayName = data.user;
-            if (data.user_id === 'ai') {
-                displayName = aiNickname;
+            let displayName;
+            if (data.user === 'System') {
+                displayName = 'System';
             } else if (data.user_id === "{{ session.user_email }}") {
                 displayName = "{{ session.nickname }}";
+            } else if (data.user_id === 'ai') {
+                displayName = data.nickname || data.user || aiNickname;
+            } else {
+                displayName = data.nickname || data.user || 'Unknown User';
             }
             senderDiv.textContent = displayName;
             
@@ -439,6 +852,7 @@
             }
             
             const textDiv = document.createElement('div');
+            textDiv.className = 'text';
             textDiv.textContent = data.text;
             
             messageDiv.appendChild(senderDiv);
@@ -448,14 +862,18 @@
             if (data.timestamp) {
                 const timeDiv = document.createElement('div');
                 timeDiv.className = 'timestamp';
-                timeDiv.textContent = new Date(data.timestamp * 1000).toLocaleTimeString();
+                const date = new Date(data.timestamp * 1000);
+                timeDiv.textContent = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 messageDiv.appendChild(timeDiv);
             }
             
-            messages.appendChild(messageDiv);
+            messageContainer.appendChild(messageDiv);
             
-            // Scroll to bottom
-            messages.scrollTop = messages.scrollHeight;
+            // Scroll the messages div, not the container
+            const messagesDiv = document.getElementById('messages');
+            if (!data.from_history) {
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            }
         }
 
         function updateParticipants(data) {
@@ -512,7 +930,9 @@
             socket.emit('join', { room_name: roomId });
             addMessage({
                 user: 'System',
-                text: 'Connected to server'
+                user_id: 'system',
+                text: 'Connected to server',
+                timestamp: Date.now() / 1000
             });
         });
 
@@ -526,8 +946,7 @@
 
         socket.on('reconnect', (attemptNumber) => {
             console.log('Reconnected after', attemptNumber, 'attempts');
-            // Re-emit join event after reconnection
-            socket.emit('join', { room_name: roomId });
+            socket.emit('join', { room_name: roomId });  // Rejoin room after reconnection
             addMessage({
                 user: 'System',
                 text: 'Reconnected to server'
@@ -544,29 +963,18 @@
 
         socket.on('message', (data) => {
             console.log('Received message:', data);
-            // Always add the message - let addMessage handle deduplication
+            
+            // Skip if message is missing required data
+            if (!data || !data.text) {
+                console.log("Skipping invalid message data:", data);
+                return;
+            }
+
             addMessage(data);
         });
 
         socket.on('update_participants', (data) => {
-            console.log('Updating participants:', data);
             updateParticipants(data);
-        });
-
-        socket.on('error', (data) => {
-            console.error('Socket error:', data);
-            addMessage({
-                user: 'System',
-                text: data.message || 'An error occurred'
-            });
-            
-            // If the error is related to room authorization, redirect to login
-            if (data.message && (
-                data.message.includes('Not authorized') || 
-                data.message.includes('Room not found')
-            )) {
-                window.location.href = '/experiment/login';
-            }
         });
 
         function copyShareLink() {
@@ -583,35 +991,78 @@
             }, 2000);
         }
 
-        // Load existing messages
-        fetch(`/api/rooms/${roomId}/messages`)
-            .then(response => response.json())
-            .then(messages => {
-                console.log("Loading message history:", messages);
-                messages.forEach(msg => {
-                    if (!msg.user_id || !msg.content) {
-                        console.log("Skipping invalid message:", msg);
-                        return;
-                    }
-                    
-                    // Create consistent message format
-                    addMessage({
-                        user: msg.user_id,  // We'll let addMessage handle display name
-                        user_id: msg.user_id,
-                        text: msg.content,
-                        timestamp: msg.ts || msg.timestamp,
-                        message_id: `history:api:${msg.user_id}:${msg.ts || msg.timestamp}`,
-                        from_history: true
-                    });
-                });
-            })
-            .catch(error => {
-                console.error('Error loading message history:', error);
-                addMessage({
-                    user: 'System',
-                    text: 'Error loading message history'
-                });
+        // Add sidebar toggle functionality
+        const sidePanel = document.getElementById('sidePanel');
+        const toggleSidebar = document.getElementById('toggleSidebar');
+        
+        toggleSidebar.addEventListener('click', () => {
+            sidePanel.classList.toggle('collapsed');
+            // Save state to localStorage
+            localStorage.setItem('sidebarCollapsed', sidePanel.classList.contains('collapsed'));
+        });
+
+        // Restore sidebar state from localStorage
+        window.addEventListener('load', () => {
+            const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+            if (isCollapsed) {
+                sidePanel.classList.add('collapsed');
+            }
+        });
+
+        // Add task section toggle and modal functionality
+        const taskSection = document.getElementById('taskSection');
+        const taskHeader = document.getElementById('taskHeader');
+        const taskToggle = document.getElementById('taskToggle');
+        const taskMaximize = document.getElementById('taskMaximize');
+        const taskModal = document.getElementById('taskModal');
+        const modalClose = document.getElementById('modalClose');
+        
+        if (taskToggle) {
+            taskToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                taskSection.classList.toggle('collapsed');
+                localStorage.setItem('taskSectionCollapsed', taskSection.classList.contains('collapsed'));
             });
+        }
+
+        if (taskMaximize) {
+            taskMaximize.addEventListener('click', (e) => {
+                e.stopPropagation();
+                taskModal.classList.add('active');
+                document.body.style.overflow = 'hidden'; // Prevent background scrolling
+            });
+        }
+
+        if (modalClose) {
+            modalClose.addEventListener('click', () => {
+                taskModal.classList.remove('active');
+                document.body.style.overflow = ''; // Restore scrolling
+            });
+        }
+
+        // Close modal when clicking outside
+        taskModal?.addEventListener('click', (e) => {
+            if (e.target === taskModal) {
+                taskModal.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+
+        // Close modal with Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && taskModal?.classList.contains('active')) {
+                taskModal.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+
+        // Restore task section collapse state
+        window.addEventListener('load', () => {
+            const isCollapsed = localStorage.getItem('taskSectionCollapsed') === 'true';
+            if (isCollapsed && taskSection) {
+                taskSection.classList.add('collapsed');
+            }
+        });
     </script>
 </body>
 </html> 
