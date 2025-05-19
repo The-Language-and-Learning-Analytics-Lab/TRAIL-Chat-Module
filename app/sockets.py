@@ -110,13 +110,20 @@ def register_socket_handlers(socketio):
                         for msg in db_messages:
                             msg_id = f"{msg.user_id}:{msg.content}:{msg.ts}"
                             if msg_id not in message_ids:
+                                # Get nickname for the user
+                                nickname = room['pipeline'].db_manager.get_user_nickname(msg.user_id)
+                                if not nickname:
+                                    # If no nickname found, use email as fallback
+                                    nickname = msg.user_id
+                                
                                 all_messages.append({
-                                    'user': msg.user_id,
-                                    'user_id': msg.user_id,
+                                    'user': nickname,  # Use nickname for display
+                                    'user_id': msg.user_id,  # Keep email for identification
                                     'text': msg.content,
                                     'timestamp': msg.ts,
                                     'message_id': msg_id,
-                                    'from_history': True
+                                    'from_history': True,
+                                    'nickname': nickname  # Explicitly include nickname
                                 })
                                 message_ids.add(msg_id)
                     except Exception as e:
@@ -314,8 +321,11 @@ def register_socket_handlers(socketio):
                     experiment_manager = get_experiment_manager()
                     room_info = experiment_manager.experiment_data['rooms'].get(room_name)
                     
-                    # Only process AI responses for treatment condition
-                    if room_info and room_info['condition'] == 'treatment':
+                    # Process message through pipeline for both conditions
+                    response = room['pipeline'].process_message(message, user_profile_dict)
+                    
+                    # Only handle AI responses for treatment condition
+                    if room_info and room_info['condition'] == 'treatment' and response:
                         # Get AI nickname from experiment data
                         ai_nickname = 'AI'  # Default fallback
                         try:
@@ -327,22 +337,16 @@ def register_socket_handlers(socketio):
                         except Exception as e:
                             logger.error(f"Error getting AI nickname: {str(e)}")
                         
-                        # Process message through pipeline
-                        response = room['pipeline'].process_message(message, user_profile_dict)
-                        
-                        # If there's a response, broadcast it to the room
-                        if response:
-                            ai_timestamp = time.time()
-                            
-                            # Broadcast AI message to room
-                            emit('message', {
-                                'user': ai_nickname,  # Use AI nickname for display
-                                'user_id': ai_nickname,  # Use AI nickname for consistency
-                                'text': response,
-                                'timestamp': ai_timestamp,
-                                'message_id': f"{ai_nickname}:{response}:{ai_timestamp}",
-                                'nickname': ai_nickname  # Explicitly include nickname
-                            }, room=room_name)
+                        # Broadcast AI message to room
+                        ai_timestamp = time.time()
+                        emit('message', {
+                            'user': ai_nickname,  # Use AI nickname for display
+                            'user_id': ai_nickname,  # Use AI nickname for consistency
+                            'text': response,
+                            'timestamp': ai_timestamp,
+                            'message_id': f"{ai_nickname}:{response}:{ai_timestamp}",
+                            'nickname': ai_nickname  # Explicitly include nickname
+                        }, room=room_name)
                 except Exception as e:
                     logger.error(f"Error processing message through pipeline: {str(e)}")
                     emit('error', {'message': 'Error processing message'}, room=room_name)

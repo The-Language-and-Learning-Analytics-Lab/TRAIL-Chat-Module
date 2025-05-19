@@ -4,7 +4,6 @@ from ..models.models import Message
 from ..models.web_config import WebBotConfig
 from ..pipelines.pipeline_base import BasePipeline
 from ..services.database_manager import DatabaseManager
-from ..services.memory_manager import MemoryManager
 import time
 
 logger = logging.getLogger(__name__)
@@ -26,9 +25,6 @@ class ControlPipeline(BasePipeline):
         # Initialize database manager
         self.db_manager = DatabaseManager(config)
         
-        # Initialize memory manager
-        self.memory_manager = MemoryManager(self.db_manager)
-        
         # Load task for this room
         if room_name:
             saved_task = self.db_manager.load_task(room_name)
@@ -43,19 +39,11 @@ class ControlPipeline(BasePipeline):
     
     def _create_message(self, message_data: Dict) -> Message:
         """Create a Message object from web message data"""
-        timestamp = message_data.get('ts', time.time())
-        if isinstance(timestamp, str):
-            try:
-                timestamp = float(timestamp)
-            except ValueError:
-                timestamp = time.time()
-                
         return Message(
             user_id=message_data.get('user', 'web_user'),
             channel_name=self.room_name if self.room_name else message_data.get('room_id', 'web'),
             content=message_data['text'],
-            ts=timestamp,
-            type='chat',
+            ts=time.time(),
             role="user"
         )
     
@@ -92,29 +80,6 @@ class ControlPipeline(BasePipeline):
             except Exception as e:
                 logger.error(f"Error saving message to database: {str(e)}")
                 raise
-            
-            # Add to memory
-            try:
-                logger.info(f"Adding message to memory manager")
-                self.memory_manager.add_message(message, user_profile_dict)
-                logger.info("Message added to memory")
-            except Exception as e:
-                logger.error(f"Error adding message to memory: {str(e)}")
-                raise
-            
-            # Save context history
-            try:
-                context = self.memory_manager.get_context(channel_name)
-                self.db_manager.save_context_history(
-                    message=message,
-                    context=context,
-                    response=None,
-                    response_type="control_condition"
-                )
-                logger.info("Context history saved")
-            except Exception as e:
-                logger.error(f"Error saving context history: {str(e)}")
-                # Don't raise here as context history is not critical
             
             return None  # Control condition has no AI responses
             

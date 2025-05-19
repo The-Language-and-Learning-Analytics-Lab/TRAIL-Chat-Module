@@ -6,6 +6,7 @@ from ..pipelines.web_pipeline import WebPipeline
 from ..pipelines.control_pipeline import ControlPipeline
 from ..state import active_rooms
 from ..utils.room_utils import create_room_dict
+import time
 
 chat_bp = Blueprint('chat', __name__)
 
@@ -52,7 +53,10 @@ def room(room_name):
             room_info = {
                 'team_id': user_room['team_id'],
                 'condition': user_room['condition'],
-                'task': user_room['task']
+                'task': user_room['task'],
+                'start_time': time.time(),  # Set start time to now
+                'end_time': time.time() + (user_room.get('duration_minutes', 30) * 60),  # Default to 30 minutes if not specified
+                'duration_minutes': user_room.get('duration_minutes', 30)  # Default to 30 minutes if not specified
             }
             # Add room to experiment data
             experiment_manager.experiment_data['rooms'][room_name] = room_info

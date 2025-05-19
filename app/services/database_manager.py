@@ -334,7 +334,7 @@ class DatabaseManager:
             
             # Get messages from history table
             cursor.execute('''
-                SELECT id, user_id, content, ts, type, role
+                SELECT user_id, content, ts, type, role
                 FROM history
                 WHERE channel_name = ?
                 ORDER BY ts ASC
