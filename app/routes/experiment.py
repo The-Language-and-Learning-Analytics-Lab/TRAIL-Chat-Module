@@ -2,11 +2,27 @@ from flask import Blueprint, render_template, request, jsonify, session, redirec
 from ..services.experiment_manager import ExperimentManager
 from ..models.web_config import WebBotConfig
 import time
+import os
+from functools import wraps
 
 experiment_bp = Blueprint('experiment', __name__)
 
 # Create a singleton instance of experiment manager
 _experiment_manager = None
+
+def check_setup_auth(username, password):
+    """Check if the provided credentials match the environment variables"""
+    expected_username = os.environ.get('SETUP_USERNAME')
+    expected_password = os.environ.get('SETUP_PASSWORD')
+    return username == expected_username and password == expected_password
+
+def setup_auth_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not session.get('setup_authenticated'):
+            return redirect(url_for('experiment.setup_login'))
+        return f(*args, **kwargs)
+    return decorated_function
 
 def get_experiment_manager():
     """Get or create the experiment manager instance"""
@@ -23,7 +39,23 @@ def get_experiment_manager():
         _experiment_manager = ExperimentManager(config)
     return _experiment_manager
 
+@experiment_bp.route('/setup_login', methods=['GET', 'POST'])
+def setup_login():
+    """Handle setup authentication"""
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        
+        if check_setup_auth(username, password):
+            session['setup_authenticated'] = True
+            return redirect(url_for('experiment.setup_experiment'))
+        else:
+            return render_template('experiment/setup_login.html', error="Invalid credentials")
+    
+    return render_template('experiment/setup_login.html')
+
 @experiment_bp.route('/setup', methods=['GET', 'POST'])
+@setup_auth_required
 def setup_experiment():
     """Set up a new experiment"""
     if request.method == 'POST':

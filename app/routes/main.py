@@ -24,8 +24,8 @@ def index():
       200:
         description: The main landing page
     """
-    # Redirect to experiment setup page
-    return redirect(url_for('experiment.setup_experiment'))
+    # Redirect to join page
+    return redirect(url_for('experiment.login'))
 
 @main_bp.route('/create_room', methods=['POST'])
 def create_room():
