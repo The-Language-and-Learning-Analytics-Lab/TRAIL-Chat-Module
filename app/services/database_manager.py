@@ -1162,3 +1162,30 @@ class DatabaseManager:
         except Exception as e:
             logger.error(f"Error running migrations: {str(e)}")
             raise
+
+    def execute_query(self, query: str, params: tuple = None) -> None:
+        """Execute a raw SQL query with optional parameters
+        
+        Args:
+            query (str): SQL query to execute
+            params (tuple, optional): Query parameters
+        """
+        with self.lock:
+            db_path = self._get_db_path()
+            conn = sqlite3.connect(db_path)
+            cursor = conn.cursor()
+            
+            try:
+                if params:
+                    cursor.execute(query, params)
+                else:
+                    cursor.execute(query)
+                conn.commit()
+                logger.info(f"Successfully executed query: {query}")
+            except Exception as e:
+                logger.error(f"Error executing query: {str(e)}")
+                conn.rollback()
+                raise
+            finally:
+                cursor.close()
+                conn.close()

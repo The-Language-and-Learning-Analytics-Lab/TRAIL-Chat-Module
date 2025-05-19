@@ -850,15 +850,22 @@
         // Initialize socket with reconnection options
         const socket = io({
             reconnection: true,
-            reconnectionAttempts: 5,
+            reconnectionAttempts: Infinity,  // Keep trying to reconnect indefinitely
             reconnectionDelay: 1000,
             reconnectionDelayMax: 5000,
             timeout: 20000,
-            transports: ['websocket', 'polling'],  // Allow both WebSocket and polling
-            withCredentials: true,  // Enable credentials
+            transports: ['websocket', 'polling'],  // Try WebSocket first, fallback to polling
+            withCredentials: true,
             auth: {
-                sessionId: "{{ session.id }}"  // Pass session ID for authentication
-            }
+                sessionId: "{{ session.id }}"
+            },
+            pingTimeout: 120000,    // Match server's 120s timeout
+            pingInterval: 10000,    // Match server's 10s interval
+            forceNew: false,
+            autoConnect: true,
+            upgrade: true,          // Allow transport upgrade (polling -> websocket)
+            rememberUpgrade: true,  // Remember successful upgrades
+            maxHttpBufferSize: 1e8  // Match server's buffer size
         });
 
         // Initialize emoji picker
@@ -1064,40 +1071,83 @@
             }
         });
 
+        // Add connection state monitoring
+        let connectionState = 'connecting';
+        let disconnectCount = 0;
+        const maxQuickDisconnects = 3;
+        const quickDisconnectInterval = 10000; // 10 seconds
+        let lastDisconnectTime = 0;
+        let disconnectTimer = null;
+        const disconnectMessageDelay = 3000; // Only show disconnect message after 3 seconds
+
         socket.on('connect', () => {
             console.log('Connected to server');
+            connectionState = 'connected';
+            
+            // Clear any pending disconnect message timer
+            if (disconnectTimer) {
+                clearTimeout(disconnectTimer);
+                disconnectTimer = null;
+            }
+            
+            // Reset disconnect tracking on successful connection
+            if (Date.now() - lastDisconnectTime > quickDisconnectInterval) {
+                disconnectCount = 0;
+            }
+
+            // Only show reconnection message if we previously showed a disconnect message
+            if (lastDisconnectTime > 0 && (Date.now() - lastDisconnectTime) >= disconnectMessageDelay) {
+                addMessage({
+                    user: 'System',
+                    user_id: 'system',
+                    text: 'Connection restored',
+                    timestamp: Date.now() / 1000
+                });
+            }
+
             // Emit join event with room name
             socket.emit('join', { room_name: roomId });
-            addMessage({
-                user: 'System',
-                user_id: 'system',
-                text: 'Connected to server',
-                timestamp: Date.now() / 1000
-            });
-        });
-
-        socket.on('connect_error', (error) => {
-            console.log('Connection error:', error);
-            addMessage({
-                user: 'System',
-                text: 'Connection error. Attempting to reconnect...'
-            });
-        });
-
-        socket.on('reconnect', (attemptNumber) => {
-            console.log('Reconnected after', attemptNumber, 'attempts');
-            socket.emit('join', { room_name: roomId });  // Rejoin room after reconnection
-            addMessage({
-                user: 'System',
-                text: 'Reconnected to server'
-            });
         });
 
         socket.on('disconnect', (reason) => {
             console.log('Disconnected:', reason);
-            addMessage({
-                user: 'System',
-                text: 'Disconnected from server. Attempting to reconnect...'
+            connectionState = 'disconnected';
+            
+            // Track rapid disconnects
+            const now = Date.now();
+            if (now - lastDisconnectTime < quickDisconnectInterval) {
+                disconnectCount++;
+                
+                // If too many quick disconnects, try to stabilize the connection
+                if (disconnectCount >= maxQuickDisconnects) {
+                    socket.io.opts.transports = ['polling']; // Force polling
+                    addMessage({
+                        user: 'System',
+                        text: 'Connection unstable. Switching to more stable transport...'
+                    });
+                }
+            } else {
+                disconnectCount = 1;
+            }
+            lastDisconnectTime = now;
+
+            // Only show disconnect message if the disconnection lasts longer than disconnectMessageDelay
+            disconnectTimer = setTimeout(() => {
+                addMessage({
+                    user: 'System',
+                    text: 'Connection lost. Attempting to reconnect...'
+                });
+            }, disconnectMessageDelay);
+        });
+
+        // Monitor connection quality
+        socket.io.on("ping", () => {
+            const start = Date.now();
+            socket.io.on("pong", () => {
+                const latency = Date.now() - start;
+                if (latency > 5000) { // If latency is too high
+                    console.log(`High latency detected: ${latency}ms`);
+                }
             });
         });
 

@@ -72,7 +72,7 @@ def sample_participants():
             is_ai=False
         ),
         Participant(
-            user_id="ai1",
+            user_id="assistant",
             name="Assistant",
             role="Facilitator",
             is_ai=True

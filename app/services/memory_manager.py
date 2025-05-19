@@ -15,8 +15,8 @@ class MemoryManager:
         self.config = config
         self.db_manager = DatabaseManager(config)
         self.conversations = {}
-        self.short_term_limit = 10  # Keep last 10 messages
-        self.memory_threshold = 5   # Generate long-term memory every 5 messages
+        self.short_term_limit = 20  # Keep last 20 messages
+        self.memory_threshold = 10   # Generate long-term memory every 10 messages
         self.llm_cache = LLMCache(cache_dir="cache/memory")
         
     def add_message(self, message: Message, user_profile_dict: Dict[str, str]) -> None:

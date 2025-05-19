@@ -88,11 +88,23 @@ document.getElementById('setupForm').addEventListener('submit', async (e) => {
             document.getElementById('experimentId').textContent = data.experiment_id;
             document.getElementById('experimentDuration').textContent = formData.get('timer');
             
-            // Format dates properly using the timestamp in seconds
-            const startDate = new Date(data.start_time * 1000);
-            const endDate = new Date(data.end_time * 1000);
-            document.getElementById('startTime').textContent = startDate.toLocaleString();
-            document.getElementById('endTime').textContent = endDate.toLocaleString();
+            // Convert Unix timestamps to local date strings
+            const startDate = new Date(data.start_time * 1000); // Convert seconds to milliseconds
+            const endDate = new Date(data.end_time * 1000);     // Convert seconds to milliseconds
+            
+            // Format dates using locale-specific formatting
+            const dateOptions = { 
+                year: 'numeric', 
+                month: 'numeric', 
+                day: 'numeric',
+                hour: 'numeric',
+                minute: 'numeric',
+                second: 'numeric',
+                hour12: true
+            };
+            
+            document.getElementById('startTime').textContent = startDate.toLocaleString(undefined, dateOptions);
+            document.getElementById('endTime').textContent = endDate.toLocaleString(undefined, dateOptions);
             
             const teamList = document.getElementById('teamList');
             teamList.innerHTML = '<h6>Teams:</h6>';

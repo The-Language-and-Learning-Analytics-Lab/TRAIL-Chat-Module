@@ -87,17 +87,20 @@ def get_room_messages(room_id: str) -> List[Dict[str, Any]]:
             if msg['user_id'] == 'system':
                 user_name = 'System'
             elif msg.get('role') == 'assistant':
-                # Get AI nickname from experiment data
-                try:
-                    experiment_manager = get_experiment_manager()
-                    team_id = session.get('team_id')
-                    if team_id in experiment_manager.experiment_data['teams']:
-                        team_data = experiment_manager.experiment_data['teams'][team_id]
-                        if 'nicknames' in team_data and len(team_data['nicknames']) > 0:
-                            user_name = team_data['nicknames'][-1]  # AI nickname is the last one
-                except Exception as e:
-                    logger.error(f"Error getting AI nickname: {str(e)}")
-                    user_name = 'AI Teammate'  # Fallback
+                # Get AI nickname from database first
+                nickname = room['pipeline'].db_manager.get_user_nickname('assistant')
+                if not nickname:
+                    # Fallback to experiment data
+                    try:
+                        experiment_manager = get_experiment_manager()
+                        team_id = session.get('team_id')
+                        if team_id in experiment_manager.experiment_data['teams']:
+                            team_data = experiment_manager.experiment_data['teams'][team_id]
+                            if 'nicknames' in team_data and len(team_data['nicknames']) > 0:
+                                nickname = team_data['nicknames'][-1]
+                    except Exception as e:
+                        logger.error(f"Error getting AI nickname: {str(e)}")
+                user_name = nickname if nickname else 'AI Assistant'  # Consistent fallback name
             
             # If still no user_name, use a default
             if not user_name:

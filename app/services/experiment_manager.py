@@ -186,6 +186,13 @@ class ExperimentManager:
             self.active_pipelines.clear()
             active_rooms.clear()
             
+            # Clear existing user entries from database
+            try:
+                self.config.db_manager.execute_query("DELETE FROM users")
+                logger.info("Cleared existing user entries from database")
+            except Exception as e:
+                logger.error(f"Error clearing user entries: {str(e)}")
+            
             # Process consent form and create team assignments
             assignments_df = self.consent_processor.process_consent_form(form_url, team_size)
             
@@ -256,6 +263,21 @@ class ExperimentManager:
                         'nickname': ai_nickname,
                         'role': 'ai'
                     })
+                    
+                    # Save AI user to database
+                    try:
+                        pipeline.db_manager.save_user({
+                            'user_id': 'assistant',
+                            'email': 'assistant',
+                            'nickname': ai_nickname,
+                            'room_id': room_name,
+                            'team_id': team_id,
+                            'condition': condition,
+                            'timestamp': current_time
+                        })
+                        logger.info(f"Added AI user {ai_nickname} to users table for room {room_name}")
+                    except Exception as e:
+                        logger.error(f"Error adding AI user to database: {str(e)}")
                 
                 # Save team to database
                 team_db_data = {
@@ -291,7 +313,7 @@ class ExperimentManager:
                     ai_nickname = team_data['nickname'].iloc[-1]  # Last nickname is for AI
                     # Add AI to team members and nicknames lists
                     self.experiment_data['teams'][team_id]['members'].append('assistant')
-                    self.experiment_data['teams'][team_id]['nicknames'].append(f"Bold {ai_nickname} (AI)")
+                    self.experiment_data['teams'][team_id]['nicknames'].append(ai_nickname)
                 
                 self.experiment_data['rooms'][room_name] = {
                     'team_id': team_id,

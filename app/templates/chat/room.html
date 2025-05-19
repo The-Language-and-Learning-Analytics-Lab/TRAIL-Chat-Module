@@ -195,7 +195,6 @@ async function loadTeamMembers() {
             li.className = 'mb-2';
             li.innerHTML = `
                 <span class="badge bg-primary">${member.nickname}</span>
-                ${member.email === 'ai' ? ' (AI Teammate)' : ''}
             `;
             participantsList.appendChild(li);
         });

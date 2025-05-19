@@ -89,17 +89,12 @@ def setup_experiment():
                     'nicknames': team_data['nicknames']
                 }
             
-            # Format timestamps
-            from datetime import datetime
-            start_time = datetime.fromtimestamp(experiment_info['start_time']).strftime('%m/%d/%Y, %I:%M:%S %p')
-            end_time = datetime.fromtimestamp(experiment_info['end_time']).strftime('%m/%d/%Y, %I:%M:%S %p')
-            
             return jsonify({
                 'success': True,
                 'experiment_id': experiment_info['experiment_id'],
                 'teams': formatted_teams,
-                'start_time': start_time,
-                'end_time': end_time,
+                'start_time': experiment_info['start_time'],  # Send raw timestamp
+                'end_time': experiment_info['end_time'],      # Send raw timestamp
                 'duration_minutes': experiment_info['duration_minutes']
             })
         except Exception as e:
