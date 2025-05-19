@@ -71,7 +71,7 @@ class MemoryManager:
                 # Add messages from history table
                 for msg in history_messages:
                     if msg['ts'] not in message_timestamps:
-                        user_name = self.db_manager.get_user_name(msg['user_id']) or msg['user_id']
+                        user_name = self.db_manager.get_user_nickname(msg['user_id']) or msg['user_id']
                         conversation["messages"].append({
                             "role": msg.get('role', 'user'),
                             "content": msg['content'],
@@ -97,7 +97,7 @@ class MemoryManager:
                     # Add messages from messages table, avoiding duplicates
                     for msg in messages:
                         if msg['ts'] not in message_timestamps:
-                            user_name = self.db_manager.get_user_name(msg['user_id']) or msg['user_id']
+                            user_name = self.db_manager.get_user_nickname(msg['user_id']) or msg['user_id']
                             conversation["messages"].append({
                                 "role": msg.get('role', 'user'),
                                 "content": msg['content'],

@@ -46,12 +46,29 @@ def setup_experiment():
                 control_survey_url=control_survey_url,
                 treatment_survey_url=treatment_survey_url
             )
+            
+            # Format team information for display
+            formatted_teams = {}
+            for team_id, team_data in experiment_info['teams'].items():
+                team_name = f"Team {team_id}"
+                formatted_teams[team_name] = {
+                    'condition': team_data['condition'],
+                    'members': team_data['members'],
+                    'nicknames': team_data['nicknames']
+                }
+            
+            # Format timestamps
+            from datetime import datetime
+            start_time = datetime.fromtimestamp(experiment_info['start_time']).strftime('%m/%d/%Y, %I:%M:%S %p')
+            end_time = datetime.fromtimestamp(experiment_info['end_time']).strftime('%m/%d/%Y, %I:%M:%S %p')
+            
             return jsonify({
                 'success': True,
                 'experiment_id': experiment_info['experiment_id'],
-                'teams': experiment_info['teams'],
-                'start_time': experiment_info['start_time'],
-                'end_time': experiment_info['end_time']
+                'teams': formatted_teams,
+                'start_time': start_time,
+                'end_time': end_time,
+                'duration_minutes': experiment_info['duration_minutes']
             })
         except Exception as e:
             current_app.logger.error(f"Error setting up experiment: {str(e)}")
@@ -84,17 +101,9 @@ def login():
                     experiment_manager.config.db_manager = DatabaseManager(experiment_manager.config)
                     current_app.logger.info("Initialized database manager")
                 
-                user_data = {
-                    'user_id': email,  # Use email as user_id for consistency
-                    'email': email,
-                    'nickname': room_info['nickname'],
-                    'room_id': room_info['room_name'],
-                    'team_id': room_info['team_id'],
-                    'condition': room_info['condition'],
-                    'timestamp': time.time()
-                }
-                experiment_manager.config.db_manager.save_user(user_data)
-                current_app.logger.info(f"Saved user info to database for {email}")
+                # Update user's last active timestamp
+                experiment_manager.config.db_manager.update_user_activity(email)
+                current_app.logger.info(f"Updated activity timestamp for user {email}")
                 
                 # Store user info in session
                 session['user_email'] = email

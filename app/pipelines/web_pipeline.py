@@ -137,7 +137,7 @@ class WebPipeline(BasePipeline):
                     logger.info("Step 7: Saving AI response")
                     ai_message = Message(
                         content=response,
-                        user_id=user_profile_dict.get('ai_nickname', 'AI'),  # Use AI nickname if provided
+                        user_id='assistant',  # Use consistent ID for AI
                         channel_name=channel_name,
                         ts=time.time(),
                         type='chat',
@@ -157,11 +157,11 @@ class WebPipeline(BasePipeline):
         try:
             # Create response message
             response_msg = Message(
-                user_id="assistant",
+                user_id='assistant',  # Use consistent ID for AI
                 channel_name=message.channel_name,  # Use the same channel_name as the original message
                 content=response_content,
                 ts=time.time(),  # Use current time instead of message.ts + offset
-                role="assistant"
+                role='assistant'
             )
             
             logger.info(f"Saving assistant response to channel: {response_msg.channel_name}")

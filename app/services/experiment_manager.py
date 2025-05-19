@@ -197,6 +197,22 @@ class ExperimentManager:
             start_time = time.time()
             end_time = start_time + (timer * 60)
             
+            # Save experiment to database
+            experiment_data = {
+                'id': experiment_id,
+                'form_url': form_url,
+                'team_size': team_size,
+                'task': task,
+                'timer': timer,
+                'answer_sheet_url': answer_sheet_url,
+                'control_survey_url': control_survey_url,
+                'treatment_survey_url': treatment_survey_url,
+                'start_time': start_time,
+                'end_time': end_time
+            }
+            self.config.db_manager.save_experiment(experiment_data)
+            logger.info(f"Saved experiment {experiment_id} to database")
+            
             # Initialize experiment data
             self.experiment_data = {
                 'experiment_id': experiment_id,
@@ -223,6 +239,35 @@ class ExperimentManager:
                 room_name = f"team_{team_id}_{experiment_id}"
                 logger.info(f"Creating room {room_name} for team {team_id} ({condition})")
                 
+                # Prepare team members data
+                members = []
+                for email, nickname in zip(team_data['respondent_email'], team_data['nickname']):
+                    members.append({
+                        'email': email,
+                        'nickname': nickname,
+                        'role': 'human'
+                    })
+                
+                # Add AI member for treatment teams
+                if condition == 'treatment':
+                    ai_nickname = team_data['nickname'].iloc[-1]  # Last nickname is for AI
+                    members.append({
+                        'email': 'assistant',
+                        'nickname': ai_nickname,
+                        'role': 'ai'
+                    })
+                
+                # Save team to database
+                team_db_data = {
+                    'id': team_id,
+                    'experiment_id': experiment_id,
+                    'condition': condition,
+                    'room_name': room_name,
+                    'members': members
+                }
+                self.config.db_manager.save_team(team_db_data)
+                logger.info(f"Saved team {team_id} to database")
+                
                 # Create appropriate pipeline based on condition
                 if condition == 'treatment':
                     pipeline = WebPipeline(self.config, room_name, task, personality=default_personality)
@@ -241,6 +286,13 @@ class ExperimentManager:
                     'nicknames': team_data['nickname'].tolist()
                 }
                 
+                # Add AI teammate to treatment teams' information
+                if condition == 'treatment':
+                    ai_nickname = team_data['nickname'].iloc[-1]  # Last nickname is for AI
+                    # Add AI to team members and nicknames lists
+                    self.experiment_data['teams'][team_id]['members'].append('assistant')
+                    self.experiment_data['teams'][team_id]['nicknames'].append(f"Bold {ai_nickname} (AI)")
+                
                 self.experiment_data['rooms'][room_name] = {
                     'team_id': team_id,
                     'condition': condition,
@@ -250,10 +302,22 @@ class ExperimentManager:
                     'duration_minutes': timer
                 }
                 
-                # Add AI nickname for treatment teams
-                if condition == 'treatment':
-                    self.experiment_data['teams'][team_id]['members'].append('ai')
-                    self.experiment_data['teams'][team_id]['nicknames'].append(self.ai_nickname)
+                # Initialize all users in the database
+                current_time = time.time()
+                for email, nickname in zip(team_data['respondent_email'], team_data['nickname']):
+                    try:
+                        pipeline.db_manager.save_user({
+                            'user_id': email,
+                            'email': email,
+                            'nickname': nickname,
+                            'room_id': room_name,
+                            'team_id': team_id,
+                            'condition': condition,
+                            'timestamp': current_time
+                        })
+                        logger.info(f"Added user {nickname} ({email}) to users table for room {room_name}")
+                    except Exception as e:
+                        logger.error(f"Error adding user {email} to database: {str(e)}")
                 
                 # Create user assignments
                 for email, nickname in zip(team_data['respondent_email'], team_data['nickname']):

@@ -113,21 +113,19 @@ def register_socket_handlers(socketio):
                                 # Get nickname for the user
                                 nickname = room['pipeline'].db_manager.get_user_nickname(msg.user_id)
                                 if not nickname:
-                                    # If no nickname found, use email as fallback
                                     nickname = msg.user_id
-                                
+                                message_ids.add(msg_id)
                                 all_messages.append({
                                     'user': nickname,  # Use nickname for display
-                                    'user_id': msg.user_id,  # Keep email for identification
+                                    'user_id': msg.user_id,  # Keep original user_id
                                     'text': msg.content,
                                     'timestamp': msg.ts,
                                     'message_id': msg_id,
-                                    'from_history': True,
                                     'nickname': nickname  # Explicitly include nickname
                                 })
-                                message_ids.add(msg_id)
                     except Exception as e:
-                        logger.error(f"Error loading messages from database: {str(e)}")
+                        logger.error(f"Error loading message history: {str(e)}")
+                        emit('error', {'message': 'Error loading message history'})
 
                 # Sort messages by timestamp
                 all_messages.sort(key=lambda x: x['timestamp'])
@@ -326,25 +324,28 @@ def register_socket_handlers(socketio):
                     
                     # Only handle AI responses for treatment condition
                     if room_info and room_info['condition'] == 'treatment' and response:
-                        # Get AI nickname from experiment data
-                        ai_nickname = 'AI'  # Default fallback
-                        try:
-                            team_id = session.get('team_id')
-                            if team_id in experiment_manager.experiment_data['teams']:
-                                team_data = experiment_manager.experiment_data['teams'][team_id]
-                                if 'nicknames' in team_data and len(team_data['nicknames']) > 0:
-                                    ai_nickname = team_data['nicknames'][-1]  # AI nickname is the last one in the list
-                        except Exception as e:
-                            logger.error(f"Error getting AI nickname: {str(e)}")
+                        # Get AI nickname from database
+                        ai_nickname = room['pipeline'].db_manager.get_user_nickname('assistant')
+                        if not ai_nickname:
+                            # Fallback to experiment data if not in database
+                            try:
+                                team_id = session.get('team_id')
+                                if team_id in experiment_manager.experiment_data['teams']:
+                                    team_data = experiment_manager.experiment_data['teams'][team_id]
+                                    if 'nicknames' in team_data and len(team_data['nicknames']) > 0:
+                                        ai_nickname = team_data['nicknames'][-1]  # AI nickname is the last one in the list
+                            except Exception as e:
+                                logger.error(f"Error getting AI nickname: {str(e)}")
+                                ai_nickname = 'AI'  # Default fallback
                         
                         # Broadcast AI message to room
                         ai_timestamp = time.time()
                         emit('message', {
                             'user': ai_nickname,  # Use AI nickname for display
-                            'user_id': ai_nickname,  # Use AI nickname for consistency
+                            'user_id': 'assistant',  # Keep consistent ID
                             'text': response,
                             'timestamp': ai_timestamp,
-                            'message_id': f"{ai_nickname}:{response}:{ai_timestamp}",
+                            'message_id': f"assistant:{response}:{ai_timestamp}",
                             'nickname': ai_nickname  # Explicitly include nickname
                         }, room=room_name)
                 except Exception as e:

@@ -726,6 +726,214 @@ class DatabaseManager:
             logger.error(f"Error loading task: {str(e)}", exc_info=True)
             return None
 
+    def save_experiment(self, experiment_data: Dict) -> None:
+        """Save experiment information
+        
+        Args:
+            experiment_data (Dict): Dictionary containing experiment data with fields:
+                - id: Experiment ID
+                - form_url: URL to consent form
+                - team_size: Size of each team
+                - task: Task description
+                - timer: Duration in minutes
+                - answer_sheet_url: URL for submitting answers (optional)
+                - control_survey_url: Post-survey URL for control condition (optional)
+                - treatment_survey_url: Post-survey URL for treatment condition (optional)
+                - start_time: Experiment start time
+                - end_time: Experiment end time
+        """
+        with self.lock:
+            db_path = self._get_db_path()
+            conn = sqlite3.connect(db_path)
+            cursor = conn.cursor()
+            
+            try:
+                cursor.execute('''
+                    INSERT OR REPLACE INTO experiments (
+                        id, form_url, team_size, task, timer,
+                        answer_sheet_url, control_survey_url, treatment_survey_url,
+                        start_time, end_time, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ''', (
+                    experiment_data['id'],
+                    experiment_data['form_url'],
+                    experiment_data['team_size'],
+                    experiment_data['task'],
+                    experiment_data['timer'],
+                    experiment_data.get('answer_sheet_url'),
+                    experiment_data.get('control_survey_url'),
+                    experiment_data.get('treatment_survey_url'),
+                    experiment_data['start_time'],
+                    experiment_data['end_time'],
+                    time.time()
+                ))
+                conn.commit()
+                logger.info(f"Saved experiment {experiment_data['id']}")
+                
+            except Exception as e:
+                logger.error(f"Error saving experiment: {str(e)}")
+                conn.rollback()
+                raise
+            finally:
+                cursor.close()
+                conn.close()
+    
+    def save_team(self, team_data: Dict) -> None:
+        """Save team information
+        
+        Args:
+            team_data (Dict): Dictionary containing team data with fields:
+                - id: Team ID
+                - experiment_id: ID of the experiment this team belongs to
+                - condition: Team condition (treatment/control)
+                - room_name: Name of the team's chat room
+                - members: List of dictionaries with member info {email, nickname}
+        """
+        with self.lock:
+            db_path = self._get_db_path()
+            conn = sqlite3.connect(db_path)
+            cursor = conn.cursor()
+            
+            try:
+                # Validate members data
+                if 'members' not in team_data or not isinstance(team_data['members'], list):
+                    raise ValueError("Team data must include 'members' as a list")
+                
+                cursor.execute('''
+                    INSERT OR REPLACE INTO teams (
+                        id, experiment_id, condition, room_name, members, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                ''', (
+                    team_data['id'],
+                    team_data['experiment_id'],
+                    team_data['condition'],
+                    team_data['room_name'],
+                    json.dumps(team_data['members']),
+                    time.time()
+                ))
+                conn.commit()
+                logger.info(f"Saved team {team_data['id']} for experiment {team_data['experiment_id']} with {len(team_data['members'])} members")
+                
+            except Exception as e:
+                logger.error(f"Error saving team: {str(e)}")
+                conn.rollback()
+                raise
+            finally:
+                cursor.close()
+                conn.close()
+    
+    def get_experiment(self, experiment_id: str) -> Optional[Dict]:
+        """Get experiment information by ID
+        
+        Args:
+            experiment_id (str): Experiment ID to look up
+            
+        Returns:
+            Optional[Dict]: Experiment information if found, None otherwise
+        """
+        db_path = self._get_db_path()
+        conn = sqlite3.connect(db_path)
+        cursor = conn.cursor()
+        
+        try:
+            cursor.execute('''
+                SELECT id, form_url, team_size, task, timer,
+                       answer_sheet_url, control_survey_url, treatment_survey_url,
+                       start_time, end_time, created_at, status
+                FROM experiments WHERE id = ?
+            ''', (experiment_id,))
+            
+            row = cursor.fetchone()
+            if row:
+                return {
+                    'id': row[0],
+                    'form_url': row[1],
+                    'team_size': row[2],
+                    'task': row[3],
+                    'timer': row[4],
+                    'answer_sheet_url': row[5],
+                    'control_survey_url': row[6],
+                    'treatment_survey_url': row[7],
+                    'start_time': row[8],
+                    'end_time': row[9],
+                    'created_at': row[10],
+                    'status': row[11]
+                }
+            return None
+            
+        finally:
+            cursor.close()
+            conn.close()
+    
+    def get_experiment_teams(self, experiment_id: str) -> List[Dict]:
+        """Get all teams for an experiment
+        
+        Args:
+            experiment_id (str): Experiment ID to look up teams for
+            
+        Returns:
+            List[Dict]: List of team information dictionaries
+        """
+        db_path = self._get_db_path()
+        conn = sqlite3.connect(db_path)
+        cursor = conn.cursor()
+        
+        try:
+            cursor.execute('''
+                SELECT id, condition, room_name, members, created_at
+                FROM teams WHERE experiment_id = ?
+            ''', (experiment_id,))
+            
+            teams = []
+            for row in cursor.fetchall():
+                teams.append({
+                    'id': row[0],
+                    'condition': row[1],
+                    'room_name': row[2],
+                    'members': json.loads(row[3]),
+                    'created_at': row[4]
+                })
+            return teams
+            
+        finally:
+            cursor.close()
+            conn.close()
+
+    def get_team(self, team_id: str) -> Optional[Dict]:
+        """Get team information by ID
+        
+        Args:
+            team_id (str): Team ID to look up
+            
+        Returns:
+            Optional[Dict]: Team information if found, None otherwise
+        """
+        db_path = self._get_db_path()
+        conn = sqlite3.connect(db_path)
+        cursor = conn.cursor()
+        
+        try:
+            cursor.execute('''
+                SELECT id, experiment_id, condition, room_name, members, created_at
+                FROM teams WHERE id = ?
+            ''', (team_id,))
+            
+            row = cursor.fetchone()
+            if row:
+                return {
+                    'id': row[0],
+                    'experiment_id': row[1],
+                    'condition': row[2],
+                    'room_name': row[3],
+                    'members': json.loads(row[4]),
+                    'created_at': row[5]
+                }
+            return None
+            
+        finally:
+            cursor.close()
+            conn.close()
+
     def _reset_users_table(self, cursor):
         """Reset the users table with the new schema"""
         try:
@@ -775,6 +983,43 @@ class DatabaseManager:
             except sqlite3.OperationalError:
                 logger.info("Detected old users table schema, resetting...")
                 self._reset_users_table(cursor)
+            
+            # Create experiments table
+            cursor.execute('''
+            CREATE TABLE IF NOT EXISTS experiments (
+                id TEXT PRIMARY KEY,  -- experiment_id like "exp_timestamp"
+                form_url TEXT NOT NULL,
+                team_size INTEGER NOT NULL,
+                task TEXT,
+                timer INTEGER NOT NULL,  -- duration in minutes
+                answer_sheet_url TEXT,
+                control_survey_url TEXT,
+                treatment_survey_url TEXT,
+                start_time REAL NOT NULL,
+                end_time REAL NOT NULL,
+                created_at REAL NOT NULL DEFAULT (strftime('%s', 'now')),
+                status TEXT DEFAULT 'active'  -- active, completed, cancelled
+            )
+            ''')
+            
+            # Create teams table
+            cursor.execute('''
+            CREATE TABLE IF NOT EXISTS teams (
+                id TEXT PRIMARY KEY,  -- team_id
+                experiment_id TEXT NOT NULL,
+                condition TEXT NOT NULL,  -- treatment or control
+                room_name TEXT UNIQUE NOT NULL,  -- team_<team_id>_<experiment_id>
+                members TEXT NOT NULL,  -- JSON array of {email, nickname} objects
+                created_at REAL NOT NULL DEFAULT (strftime('%s', 'now')),
+                FOREIGN KEY (experiment_id) REFERENCES experiments(id),
+                FOREIGN KEY (room_name) REFERENCES room_tasks(room_name)
+            )
+            ''')
+            
+            # Create index on experiment_id for teams table
+            cursor.execute('''
+            CREATE INDEX IF NOT EXISTS idx_teams_experiment_id ON teams(experiment_id)
+            ''')
             
             # Create history table first (most important)
             cursor.execute('''
