@@ -18,15 +18,13 @@ class GoogleFormsAPI:
         'https://www.googleapis.com/auth/drive.file'
     ]
     
-    def __init__(self, credentials_path: str = 'credentials.json', token_path: str = 'token.pickle'):
+    def __init__(self, token_path: str = 'token.pickle'):
         """
         Initialize the Google Forms API wrapper.
         
         Args:
-            credentials_path (str): Path to the credentials.json file from Google Cloud Console
             token_path (str): Path to store the token pickle file
         """
-        self.credentials_path = credentials_path
         self.token_path = token_path
         self.service = self._get_forms_service()
     
@@ -44,8 +42,17 @@ class GoogleFormsAPI:
             if creds and creds.expired and creds.refresh_token:
                 creds.refresh(Request())
             else:
-                flow = InstalledAppFlow.from_client_secrets_file(
-                    self.credentials_path, self.SCOPES)
+                # Get credentials from environment variable
+                credentials_json = os.getenv('CREDENTIALS')
+                if not credentials_json:
+                    raise ValueError("CREDENTIALS environment variable not set")
+                
+                # Parse the credentials JSON
+                credentials_info = json.loads(credentials_json)
+                
+                # Create flow from credentials info
+                flow = InstalledAppFlow.from_client_config(
+                    credentials_info, self.SCOPES)
                 # Use the default redirect URI for desktop applications
                 creds = flow.run_local_server(port=0)
             

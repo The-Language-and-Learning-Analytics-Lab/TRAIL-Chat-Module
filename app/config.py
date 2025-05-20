@@ -16,15 +16,15 @@ def configure_app(app):
     app.config['PERMANENT_SESSION_LIFETIME'] = int(os.environ.get('PERMANENT_SESSION_LIFETIME', 3600))
 
     # OpenAI configuration
-    # app.config['OPENAI_API_KEY'] = os.getenv('OPENAI_API_KEY')
-    # if not app.config['OPENAI_API_KEY']:
-    #     raise ValueError("OPENAI_API_KEY environment variable is not set")
+    app.config['OPENAI_API_KEY'] = os.getenv('OPENAI_API_KEY')
+    if not app.config['OPENAI_API_KEY']:
+        raise ValueError("OPENAI_API_KEY environment variable is not set")
     
-    # app.config['CHATGPT_MODEL'] = os.getenv('CHATGPT_MODEL', 'gpt-3.5-turbo')
+    app.config['CHATGPT_MODEL'] = os.getenv('CHATGPT_MODEL', 'gpt-3.5-turbo')
     
     # Database configuration
-    # app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL', 'sqlite:///app.db')
-    # app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+    app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL', 'sqlite:///app.db')
+    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
     
     # Ensure required directories
     current_dir = Path(__file__).parent
