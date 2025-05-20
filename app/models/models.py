@@ -13,7 +13,7 @@ class Message:
     vector: str = ""
     raw_vec: List[float] = field(default_factory=list)
     files: Optional[List[Dict]] = None
-    type: str = "memory"
+    type: str = "chat"
 
 @dataclass
 class FileMetadata:

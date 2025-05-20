@@ -1,0 +1,234 @@
+from google.oauth2.credentials import Credentials
+from google_auth_oauthlib.flow import InstalledAppFlow
+from google.auth.transport.requests import Request
+from googleapiclient.discovery import build
+import os
+import pickle
+import json
+from typing import Dict, List, Optional, Union
+import pandas as pd
+
+class GoogleFormsAPI:
+    """A wrapper class for interacting with Google Forms API."""
+    
+    SCOPES = [
+        'https://www.googleapis.com/auth/forms',
+        'https://www.googleapis.com/auth/forms.responses.readonly',
+        'https://www.googleapis.com/auth/forms.body.readonly',
+        'https://www.googleapis.com/auth/drive.file'
+    ]
+    
+    def __init__(self, credentials_path: str = 'credentials.json', token_path: str = 'token.pickle'):
+        """
+        Initialize the Google Forms API wrapper.
+        
+        Args:
+            credentials_path (str): Path to the credentials.json file from Google Cloud Console
+            token_path (str): Path to store the token pickle file
+        """
+        self.credentials_path = credentials_path
+        self.token_path = token_path
+        self.service = self._get_forms_service()
+    
+    def _get_forms_service(self):
+        """Get or refresh the Google Forms service."""
+        creds = None
+        
+        # Load existing token if available
+        if os.path.exists(self.token_path):
+            with open(self.token_path, 'rb') as token:
+                creds = pickle.load(token)
+        
+        # Refresh token if expired
+        if not creds or not creds.valid:
+            if creds and creds.expired and creds.refresh_token:
+                creds.refresh(Request())
+            else:
+                flow = InstalledAppFlow.from_client_secrets_file(
+                    self.credentials_path, self.SCOPES)
+                # Use the default redirect URI for desktop applications
+                creds = flow.run_local_server(port=0)
+            
+            # Save the token
+            with open(self.token_path, 'wb') as token:
+                pickle.dump(creds, token)
+        
+        return build('forms', 'v1', credentials=creds)
+    
+    def create_form(self, title: str) -> Dict:
+        """
+        Create a new Google Form with just a title.
+        
+        Args:
+            title (str): Title of the form
+            
+        Returns:
+            Dict: Created form object
+        """
+        form = {
+            'info': {
+                'title': title
+            }
+        }
+        
+        result = self.service.forms().create(body=form).execute()
+        return result
+    
+    def update_form_info(self, form_id: str, description: str = "") -> Dict:
+        """
+        Update a form's description using batchUpdate.
+        
+        Args:
+            form_id (str): The ID of the form
+            description (str): Description of the form
+            
+        Returns:
+            Dict: Updated form object
+        """
+        requests = [
+            {
+                'updateFormInfo': {
+                    'info': {
+                        'description': description
+                    },
+                    'updateMask': 'description'
+                }
+            }
+        ]
+        
+        body = {'requests': requests}
+        result = self.service.forms().batchUpdate(formId=form_id, body=body).execute()
+        return result
+    
+    def add_question(self, form_id: str, question_type: str, question_text: str, required: bool = True, options: List[str] = None) -> Dict:
+        """Add a question to an existing form."""
+        question_item = {
+            "createItem": {
+                "item": {
+                    "title": question_text,
+                    "questionItem": {
+                        "question": {
+                            "required": required
+                        }
+                    }
+                },
+                "location": {
+                    "index": 0
+                }
+            }
+        }
+
+        if question_type == "SHORT_ANSWER":
+            question_item["createItem"]["item"]["questionItem"]["question"]["textQuestion"] = {}
+        elif question_type == "MULTIPLE_CHOICE":
+            question_item["createItem"]["item"]["questionItem"]["question"]["choiceQuestion"] = {
+                "type": "RADIO",
+                "options": [{"value": option} for option in options]
+            }
+
+        body = {
+            "requests": [question_item]
+        }
+
+        result = self.service.forms().batchUpdate(formId=form_id, body=body).execute()
+        return result
+    
+    def get_form(self, form_id: str) -> Dict:
+        """
+        Get a form by its ID.
+        
+        Args:
+            form_id (str): The ID of the form
+            
+        Returns:
+            Dict: Form object
+        """
+        return self.service.forms().get(formId=form_id).execute()
+    
+    def get_form_responses(self, form_id: str) -> List[Dict]:
+        """
+        Get all responses for a form.
+        
+        Args:
+            form_id (str): The ID of the form
+            
+        Returns:
+            List[Dict]: List of form responses
+        """
+        responses = self.service.forms().responses().list(
+            formId=form_id
+        ).execute()
+        
+        return responses.get('responses', [])
+    
+    def responses_to_dataframe(self, responses: List[Dict]) -> pd.DataFrame:
+        """
+        Convert form responses to a pandas DataFrame.
+        
+        Args:
+            responses (List[Dict]): List of form responses from get_form_responses()
+            
+        Returns:
+            pd.DataFrame: DataFrame containing the form responses
+        """
+        if not responses:
+            return pd.DataFrame()
+            
+        # Extract data for each response
+        data = []
+        for response in responses:
+            row = {
+                'response_id': response.get('responseId'),
+                'create_time': response.get('createTime'),
+                'last_submitted_time': response.get('lastSubmittedTime'),
+                'respondent_email': response.get('respondentEmail')
+            }
+            
+            # Add answers to the row
+            answers = response.get('answers', {})
+            for question_id, answer in answers.items():
+                # Handle different answer types
+                if 'textAnswers' in answer:
+                    row[f'q_{question_id}'] = answer['textAnswers']['answers'][0]['value']
+                elif 'choiceAnswers' in answer:
+                    row[f'q_{question_id}'] = answer['choiceAnswers']['answers'][0]['value']
+                # Add more answer type handling as needed
+            
+            data.append(row)
+            
+        return pd.DataFrame(data)
+    
+    def delete_form(self, form_id: str) -> None:
+        """
+        Delete a form.
+        
+        Args:
+            form_id (str): The ID of the form to delete
+        """
+        self.service.forms().delete(formId=form_id).execute()
+
+    @staticmethod
+    def extract_form_id(form_url: str) -> str:
+        """
+        Extract the form ID from a Google Forms URL.
+        
+        Args:
+            form_url (str): The Google Forms URL (e.g., https://docs.google.com/forms/d/1LwM8lBvatlVZWQiiG0qQEulGvhTyrF6X8wwIFlsWBxc/edit#responses)
+            
+        Returns:
+            str: The form ID
+            
+        Raises:
+            ValueError: If the URL is not a valid Google Forms URL or form ID cannot be extracted
+        """
+        # Handle URLs with /edit or /view or /responses
+        if '/forms/d/' in form_url:
+            # Split by '/' and get the part after the form ID
+            parts = form_url.split('/forms/d/')[1].split('/')
+            form_id = parts[0]
+            return form_id
+        # Handle direct form IDs
+        elif form_url.strip().isalnum():
+            return form_url.strip()
+        else:
+            raise ValueError("Invalid Google Forms URL or form ID format")

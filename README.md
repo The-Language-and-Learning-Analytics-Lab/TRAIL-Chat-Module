@@ -23,6 +23,7 @@ This project aims to build an AI chatbot that can interact effectively in a coll
 - Long-term memory and context awareness
 - Real-time collaboration with multiple users
 - Shareable room links
+- Secure experiment setup interface with authentication
 
 ## How to Run
 
@@ -37,6 +38,10 @@ This project aims to build an AI chatbot that can interact effectively in a coll
    # Required for both Slack and Web interface
    OPENAI_API_KEY=<your-openai-api-key>
    
+   # Required for experiment setup authentication
+   SETUP_USERNAME=<your-desired-username>
+   SETUP_PASSWORD=<your-desired-password>
+   
    # Optional configurations
    OPEN_AI_MODEL=gpt-4
    SQLITE_DB_NAME=chat_history.db
@@ -49,18 +54,27 @@ This project aims to build an AI chatbot that can interact effectively in a coll
 3. Run `python3 app.py` to start the Slack bot
 
 ### Run Web Interface
-1. Ensure you have the OpenAI API key in your `.env` file
+1. Ensure you have all required environment variables in your `.env` file
 2. Navigate to the `Bolt` directory
 3. Run `python3 web_app.py`
 4. Access the web interface at `http://localhost:5000`
 
 #### Web Interface Features
+- Default landing page directs to participant join interface
+- Secure experiment setup page with username/password authentication
 - Create and join chat rooms
 - Real-time chat with AI teammate
 - Customize AI personality traits and communication style
 - Share room links with other users
 - Persistent chat history
 - Multiple active rooms support
+
+#### Web Interface Workflow
+1. Participants: Access the join page directly at the root URL
+2. Experimenters: 
+   - Access `/experiment/setup_login` for setup authentication
+   - Enter credentials from `.env` file
+   - Once authenticated, access the experiment setup interface
 
 ## How It Works
 

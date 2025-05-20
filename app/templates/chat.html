@@ -6,45 +6,49 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <script src="https://cdn.socket.io/4.0.1/socket.io.min.js"></script>
+    <!-- Add Picmo emoji picker -->
+    <script src="https://cdn.jsdelivr.net/npm/@picmo/popup-picker@latest/dist/umd/index.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picmo/popup-picker@latest/dist/themes/light.min.css">
     <style>
         :root {
-            --primary-color: #2563eb;
-            --primary-hover: #1d4ed8;
-            --bg-color: #f8fafc;
+            --primary-color: #147efb;
+            --primary-hover: #0b6be6;
+            --bg-color: #ffffff;
             --text-primary: #1e293b;
             --text-secondary: #64748b;
             --border-color: #e2e8f0;
-            --message-user-bg: #2563eb;
-            --message-assistant-bg: #f1f5f9;
-            --message-system-bg: #fef3c7;
-            --level-low: #ef4444;
-            --level-medium: #f59e0b;
-            --level-high: #10b981;
+            --message-user-bg: #147efb;
+            --message-assistant-bg: #e9e9eb;
+            --message-system-bg: #f1f1f1;
+            --font-family: -apple-system, "SF Pro Text", "SF Pro Display", system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }
 
         * {
-            box-sizing: border-box;
             margin: 0;
             padding: 0;
+            box-sizing: border-box;
         }
 
         body {
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
-            margin: 0;
-            padding: 20px;
+            font-family: var(--font-family);
             background-color: var(--bg-color);
             color: var(--text-primary);
-            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            font-size: 16px;
+            line-height: 1.4;
+            letter-spacing: -0.01em;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
         }
 
         .chat-container {
-            max-width: 1400px;
-            margin: 0 auto;
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
             display: flex;
-            height: 92vh;
+            height: 100vh;
+            width: 100%;
+            background-color: white;
         }
 
         .chat-main {
@@ -52,163 +56,214 @@
             display: flex;
             flex-direction: column;
             border-right: 1px solid var(--border-color);
+            min-width: 0;
+            max-width: 100%;
         }
 
         .chat-header {
             padding: 1rem 1.5rem;
-            background-color: var(--primary-color);
-            color: white;
-            border-radius: 12px 0 0 0;
+            border-bottom: 1px solid var(--border-color);
             display: flex;
             justify-content: space-between;
-            align-items: center;
-        }
-
-        .chat-header h2 {
-            font-size: 1.25rem;
-            font-weight: 600;
-        }
-
-        .username {
-            font-size: 0.875rem;
-            opacity: 0.9;
-        }
-
-        .share-link {
-            margin-top: 0.5rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .share-link input {
-            flex-grow: 1;
-            padding: 0.5rem;
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            border-radius: 4px;
-            background: rgba(255, 255, 255, 0.1);
-            color: white;
-            font-size: 0.8125rem;
-        }
-
-        .copy-button {
-            background: rgba(255, 255, 255, 0.2);
-            color: white;
-            border: none;
-            padding: 0.5rem 0.75rem;
-            border-radius: 4px;
-            font-size: 0.8125rem;
-            cursor: pointer;
-            transition: background-color 0.15s ease;
-        }
-
-        .copy-button:hover {
-            background: rgba(255, 255, 255, 0.3);
-        }
-
-        .leave-room {
-            color: white;
-            text-decoration: none;
-            font-size: 0.875rem;
-            opacity: 0.8;
-            transition: opacity 0.15s ease;
-        }
-
-        .leave-room:hover {
-            opacity: 1;
-        }
-
-        .messages {
-            flex-grow: 1;
-            overflow-y: auto;
-            padding: 1.5rem;
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-        }
-
-        .message {
-            padding: 0.75rem 1rem;
-            border-radius: 8px;
-            max-width: 80%;
-            font-size: 0.9375rem;
-        }
-
-        .message.user {
-            background-color: var(--message-user-bg);
-            color: white;
-            margin-left: auto;
-            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.1);
-        }
-
-        .message.assistant {
-            background-color: var(--message-assistant-bg);
-            color: var(--text-primary);
-            margin-right: auto;
-        }
-
-        .message.system {
-            background-color: var(--message-system-bg);
-            color: var(--text-primary);
-            margin: 0 auto;
-            text-align: center;
-            font-style: italic;
-            font-size: 0.875rem;
-        }
-
-        .message .sender {
-            font-weight: 500;
-            margin-bottom: 0.25rem;
-            font-size: 0.8125rem;
-            opacity: 0.9;
-        }
-
-        .message.user .sender {
-            color: white;
-        }
-
-        .message.assistant .sender {
-            color: var(--text-primary);
-        }
-
-        .message.system .sender {
-            color: var(--text-primary);
-        }
-
-        .input-area {
-            padding: 1.25rem;
-            border-top: 1px solid var(--border-color);
-            display: flex;
-            gap: 0.75rem;
+            gap: 2rem;
             background-color: white;
         }
 
+        .header-info {
+            flex: 1;
+        }
+
+        .header-main {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .header-main h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        .header-main .username {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .header-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.75rem;
+            min-width: 250px;
+        }
+
+        .timer {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background-color: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .timer-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .timer-display {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .timer-warning {
+            animation: pulse 1s infinite;
+            color: #dc3545;
+        }
+
+        .leave-room {
+            padding: 0.5rem 1rem;
+            background-color: #f8fafc;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 0.25rem;
+            font-size: 0.875rem;
+            transition: all 0.15s ease;
+            border: 1px solid var(--border-color);
+            text-align: center;
+            width: 100%;
+        }
+
+        .leave-room:hover {
+            background-color: #f1f5f9;
+            color: var(--text-primary);
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            background-color: #ffffff;
+        }
+
+        .message {
+            max-width: 850px;
+            width: fit-content;
+            padding: 0.75rem 1rem;
+            border-radius: 1.25rem;
+            position: relative;
+            font-size: 0.9375rem;
+            line-height: 1.4;
+            margin-bottom: 0.5rem;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background-color: var(--message-user-bg);
+            color: white;
+            border-bottom-right-radius: 0.3rem;
+        }
+
+        .message.assistant {
+            align-self: flex-start;
+            background-color: var(--message-assistant-bg);
+            color: black;
+            border-bottom-left-radius: 0.3rem;
+        }
+
+        .message.system {
+            align-self: center;
+            background-color: var(--message-system-bg);
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            max-width: 90%;
+            text-align: center;
+        }
+
+        .message .sender {
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+
+        .message .text {
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .message .timestamp {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+            opacity: 0.8;
+        }
+
+        .message.user .timestamp {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .input-area {
+            padding: 1rem;
+            border-top: 1px solid var(--border-color);
+            background-color: #f9f9f9;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            gap: 0.75rem;
+            align-items: flex-end;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
         #messageInput {
-            flex-grow: 1;
+            flex: 1;
             padding: 0.75rem 1rem;
             border: 1px solid var(--border-color);
-            border-radius: 8px;
-            font-size: 0.9375rem;
-            font-family: inherit;
+            border-radius: 1.25rem;
+            font-family: var(--font-family);
+            font-size: 1rem;
+            outline: none;
             transition: border-color 0.15s ease;
+            background-color: white;
+            min-height: 45px;
+            max-height: 150px;
+            resize: none;
+            letter-spacing: -0.01em;
         }
 
         #messageInput:focus {
-            outline: none;
             border-color: var(--primary-color);
-            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
         }
 
         #sendButton {
+            padding: 0.75rem;
             background-color: var(--primary-color);
             color: white;
             border: none;
-            padding: 0.75rem 1.5rem;
-            border-radius: 8px;
-            font-size: 0.9375rem;
+            border-radius: 50%;
+            font-family: var(--font-family);
             font-weight: 500;
             cursor: pointer;
             transition: background-color 0.15s ease;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         #sendButton:hover {
@@ -216,18 +271,209 @@
         }
 
         .side-panel {
-            width: 280px;
+            width: 320px;
+            min-width: 320px;
             padding: 1.25rem;
             background-color: #f8fafc;
-            border-radius: 0 12px 12px 0;
+            border-left: 1px solid var(--border-color);
             display: flex;
             flex-direction: column;
             gap: 2rem;
+            transition: transform 0.3s ease, width 0.3s ease;
+            position: relative;
+        }
+
+        .side-panel.collapsed {
+            width: 50px;
+            min-width: 50px;
+            padding: 0.75rem;
+        }
+
+        .side-panel.collapsed .panel-content {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .panel-content {
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+            overflow-y: auto;
+            max-height: calc(100vh - 100px);
+        }
+
+        .toggle-sidebar {
+            position: absolute;
+            left: -12px;
+            top: 20px;
+            width: 24px;
+            height: 24px;
+            background-color: white;
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10;
+            transition: transform 0.3s ease;
+            padding: 0;
+        }
+
+        .toggle-sidebar:hover {
+            background-color: #f8fafc;
+        }
+
+        .toggle-sidebar svg {
+            width: 14px;
+            height: 14px;
+            transition: transform 0.3s ease;
+        }
+
+        .side-panel.collapsed .toggle-sidebar svg {
+            transform: rotate(180deg);
+        }
+
+        .participants-section, .task-section {
+            opacity: 1;
+            transition: opacity 0.2s ease;
+        }
+
+        .side-panel.collapsed .participants-section,
+        .side-panel.collapsed .task-section {
+            opacity: 0;
         }
 
         .task-section {
             border-top: 1px solid var(--border-color);
             padding-top: 1.25rem;
+            position: relative;
+        }
+
+        .task-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .task-header-buttons {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-left: auto;
+        }
+
+        .task-toggle, .task-maximize {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            color: var(--text-secondary);
+        }
+
+        .task-toggle:hover, .task-maximize:hover {
+            color: var(--primary-color);
+        }
+
+        .task-toggle svg, .task-maximize svg {
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+        }
+
+        /* Modal styles */
+        .task-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .task-modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            width: 90%;
+            max-width: 800px;
+            max-height: 80vh;
+            position: relative;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
+            animation: modalFadeIn 0.2s ease;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: none;
+            cursor: pointer;
+            padding: 0;
+            color: var(--text-secondary);
+            border-radius: 50%;
+            transition: all 0.2s ease;
+        }
+
+        .modal-close:hover {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+        }
+
+        .modal-body {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: var(--text-primary);
+            overflow-y: auto;
+            max-height: calc(80vh - 100px);
+            padding-right: 0.5rem;
+        }
+
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
 
         .task-content {
@@ -235,12 +481,26 @@
             color: var(--text-primary);
             line-height: 1.5;
             white-space: pre-line;
-            max-height: 300px;
-            overflow-y: auto;
             background: white;
             padding: 1rem;
-            border-radius: 6px;
+            border-radius: 0.5rem;
             border: 1px solid var(--border-color);
+            transition: all 0.2s ease;
+            overflow: hidden;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .task-section.collapsed .task-content {
+            max-height: 0;
+            padding: 0;
+            margin: 0;
+            border: none;
+            opacity: 0;
+        }
+
+        .task-section.collapsed .task-toggle {
+            transform: rotate(-90deg);
         }
 
         .participants-section {
@@ -270,352 +530,6 @@
             border: 1px solid var(--border-color);
         }
 
-        .personality-panel {
-            width: 320px;
-            padding: 1.25rem;
-            background-color: #f8fafc;
-            border-right: 1px solid var(--border-color);
-            overflow-y: auto;
-        }
-
-        .personality-section {
-            margin-top: 1rem;
-        }
-
-        .personality-section h3 {
-            margin-top: 1.5rem;
-            margin-bottom: 1rem;
-            font-size: 1.1rem;
-            color: #1e293b;
-        }
-
-        .trait-edit-item {
-            margin-bottom: 1.25rem;
-            padding-bottom: 1rem;
-            border-bottom: 1px solid #f1f5f9;
-        }
-
-        .trait-edit-item:last-child {
-            border-bottom: none;
-        }
-
-        .trait-edit-item label {
-            display: block;
-            margin-bottom: 0.5rem;
-            font-weight: 500;
-            color: #334155;
-        }
-
-        .trait-select {
-            width: 100%;
-            padding: 0.5rem;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            font-family: inherit;
-            font-size: 0.95rem;
-        }
-
-        .trait-level-description {
-            margin-top: 0.5rem;
-            padding: 0.75rem;
-            background-color: #f8fafc;
-            border-radius: 6px;
-            font-size: 0.9rem;
-            color: #475569;
-            line-height: 1.4;
-        }
-
-        .section-title {
-            font-weight: 600;
-            color: var(--text-primary);
-            margin-bottom: 0.75rem;
-            font-size: 0.875rem;
-        }
-
-        .trait-item {
-            margin-bottom: 1.5rem;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 1rem;
-        }
-
-        .subtrait-item {
-            margin: 0.5rem 0 0.5rem 1rem;
-            font-size: 0.875rem;
-        }
-
-        .subtrait-name {
-            font-weight: 500;
-            color: var(--text-primary);
-            margin-bottom: 0.25rem;
-        }
-
-        .subtrait-behavior {
-            color: var(--text-secondary);
-            font-size: 0.8125rem;
-            line-height: 1.4;
-            margin-left: 0.5rem;
-            padding-left: 0.5rem;
-            border-left: 2px solid var(--border-color);
-        }
-
-        .personality-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 1.5rem;
-        }
-
-        .edit-button {
-            background-color: var(--primary-color);
-            color: white;
-            border: none;
-            padding: 0.375rem 0.75rem;
-            border-radius: 4px;
-            font-size: 0.8125rem;
-            cursor: pointer;
-            transition: background-color 0.15s ease;
-        }
-
-        .edit-button:hover {
-            background-color: var(--primary-hover);
-        }
-
-        .toggle-behaviors {
-            font-size: 0.75rem;
-            color: var(--primary-color);
-            background: none;
-            border: none;
-            cursor: pointer;
-            padding: 0;
-            margin-top: 0.25rem;
-            text-decoration: underline;
-        }
-
-        .trait-name {
-            font-size: 0.875rem;
-            color: var(--text-primary);
-            margin-bottom: 0.375rem;
-            font-weight: 500;
-        }
-
-        .trait-bar {
-            height: 6px;
-            background-color: #e2e8f0;
-            border-radius: 3px;
-            overflow: hidden;
-        }
-
-        .trait-level {
-            height: 100%;
-            background-color: var(--primary-color);
-            border-radius: 3px;
-            transition: width 0.3s ease;
-        }
-
-        .trait-description {
-            font-size: 0.75rem;
-            color: var(--text-secondary);
-            margin-top: 0.375rem;
-            line-height: 1.4;
-        }
-
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0, 0, 0, 0.5);
-            z-index: 1000;
-            backdrop-filter: blur(4px);
-        }
-
-        .modal-content {
-            position: relative;
-            background-color: white;
-            margin: 5vh auto;
-            padding: 1.5rem;
-            width: 90%;
-            max-width: 700px;
-            border-radius: 12px;
-            max-height: 90vh;
-            overflow-y: auto;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
-        }
-
-        .close-modal {
-            position: absolute;
-            top: 1.25rem;
-            right: 1.25rem;
-            font-size: 1.5rem;
-            cursor: pointer;
-            color: var(--text-secondary);
-            transition: color 0.15s ease;
-        }
-
-        .close-modal:hover {
-            color: var(--text-primary);
-        }
-
-        .modal input[type="range"] {
-            width: 100%;
-            margin: 0.5rem 0;
-        }
-
-        .modal label {
-            display: block;
-            margin-top: 1.25rem;
-            color: var(--text-primary);
-            font-weight: 500;
-            font-size: 0.9375rem;
-        }
-
-        .modal .value-display {
-            display: inline-block;
-            margin-left: 0.75rem;
-            color: var(--text-secondary);
-            font-size: 0.875rem;
-        }
-
-        .save-button {
-            margin-top: 1.5rem;
-            background-color: #22c55e;
-            color: white;
-            border: none;
-            padding: 0.75rem 1.5rem;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 0.9375rem;
-            font-weight: 500;
-            transition: background-color 0.15s ease;
-        }
-
-        .save-button:hover {
-            background-color: #16a34a;
-        }
-
-        #messages { 
-            height: 300px;
-            overflow-y: auto;
-            border: 1px solid #ccc;
-            padding: 10px;
-            margin-bottom: 10px;
-        }
-        .message {
-            margin: 5px 0;
-            padding: 5px;
-            border-radius: 5px;
-        }
-        .user { background-color: #e3f2fd; }
-        .ai { background-color: #f5f5f5; }
-
-        .trait-level-category {
-            font-size: 0.75rem;
-            font-weight: 500;
-            padding: 0.25rem 0.5rem;
-            border-radius: 4px;
-            display: inline-block;
-            margin-top: 0.25rem;
-        }
-        
-        .level-low {
-            background-color: var(--level-low);
-            color: white;
-        }
-        
-        .level-medium {
-            background-color: var(--level-medium);
-            color: white;
-        }
-        
-        .level-high {
-            background-color: var(--level-high);
-            color: white;
-        }
-
-        .personality-description {
-            font-size: 0.875rem;
-            color: var(--text-secondary);
-            margin-bottom: 1.5rem;
-            line-height: 1.5;
-            padding-bottom: 1rem;
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        .behaviors-container {
-            margin-top: 0.75rem;
-            background-color: white;
-            border-radius: 6px;
-            padding: 0.75rem;
-            border: 1px solid var(--border-color);
-        }
-
-        .subtrait-item:not(:last-child) {
-            margin-bottom: 0.75rem;
-        }
-
-        .toggle-behaviors {
-            font-size: 0.75rem;
-            color: var(--primary-color);
-            background: none;
-            border: none;
-            cursor: pointer;
-            padding: 0;
-            margin-top: 0.5rem;
-            text-decoration: underline;
-            display: block;
-        }
-
-        .toggle-behaviors:hover {
-            color: var(--primary-hover);
-        }
-
-        .trait-edit-item {
-            margin-bottom: 1rem;
-            padding-bottom: 0.75rem;
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        .trait-level-description {
-            font-size: 0.8125rem;
-            color: var(--text-secondary);
-            margin-top: 0.375rem;
-            padding: 0.375rem;
-            background-color: #f1f5f9;
-            border-radius: 4px;
-            line-height: 1.3;
-        }
-
-        .subcomponents-list {
-            margin-top: 0.5rem;
-            margin-bottom: 0.5rem;
-        }
-        
-        .subcomponent-item {
-            margin: 0.25rem 0;
-            font-size: 0.8125rem;
-        }
-        
-        .subcomponent-name {
-            color: var(--text-secondary);
-            margin-right: 0.5rem;
-        }
-        
-        .trait-edit-header {
-            font-weight: 600;
-            color: var(--text-primary);
-            margin-bottom: 1rem;
-            display: block;
-            font-size: 1rem;
-        }
-        
-        .subcomponent-edit {
-            margin-bottom: 0.75rem;
-            padding-left: 0.75rem;
-            border-left: 2px solid var(--border-color);
-        }
-
         #loadingOverlay {
             display: none;
             position: fixed;
@@ -643,6 +557,188 @@
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
+
+        /* Emoji picker styles */
+        .emoji-button {
+            background: none;
+            border: none;
+            font-family: var(--font-family);
+            font-size: 1.5rem;
+            padding: 0.5rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: flex-end;
+            opacity: 0.7;
+        }
+
+        .emoji-button:hover {
+            opacity: 1;
+        }
+
+        .emoji-picker-container {
+            position: absolute;
+            bottom: 100%;
+            left: 0;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 0.75rem;
+            display: none;
+            width: 300px;
+            height: 200px;
+            overflow-y: auto;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            margin-bottom: 0.75rem;
+        }
+
+        .emoji-picker-container.active {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 0.25rem;
+        }
+
+        .emoji-item {
+            font-size: 1.5rem;
+            padding: 0.25rem;
+            cursor: pointer;
+            text-align: center;
+            border-radius: 0.25rem;
+            transition: background-color 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .emoji-item:hover {
+            background-color: var(--bg-color);
+        }
+
+        /* Center messages in the expanded view */
+        .messages {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            padding: 1rem;
+        }
+
+        .message-container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message {
+            max-width: 850px;
+            width: fit-content;
+            padding: 0.75rem 1rem;
+            border-radius: 1.25rem;
+            position: relative;
+            font-size: 0.9375rem;
+            line-height: 1.4;
+            margin-bottom: 0.5rem;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background-color: var(--message-user-bg);
+            color: white;
+            border-bottom-right-radius: 0.3rem;
+        }
+
+        .message.assistant {
+            align-self: flex-start;
+            background-color: var(--message-assistant-bg);
+            color: black;
+            border-bottom-left-radius: 0.3rem;
+        }
+
+        .message.system {
+            align-self: center;
+            background-color: var(--message-system-bg);
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            max-width: 90%;
+            text-align: center;
+        }
+
+        .timer {
+            text-align: center;
+            padding: 0.5rem;
+            background-color: var(--message-system-bg);
+            border-radius: 0.5rem;
+            margin: 0.5rem 0;
+        }
+
+        .timer-display {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .timer-warning {
+            animation: pulse 1s infinite;
+            color: #dc3545;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .completion-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+        }
+
+        .completion-modal {
+            background: white;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
+        }
+
+        .completion-modal h2 {
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        .completion-modal p {
+            margin-bottom: 1.5rem;
+            color: var(--text-secondary);
+        }
+
+        .completion-modal button {
+            padding: 0.75rem 1.5rem;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+
+        .completion-modal button:hover {
+            background-color: var(--primary-hover);
+        }
     </style>
 </head>
 <body>
@@ -651,445 +747,179 @@
     </div>
     
     <div class="chat-container">
-        <div class="personality-panel">
-            <div class="personality-header">
-                <span>AI Personality: {{ personality.name }}</span>
-                <button class="edit-button" onclick="openModal()">Edit</button>
-            </div>
-            
-            <div class="personality-description">
-                {{ personality.description }}
-            </div>
-            
-            <div class="personality-section">
-                <div class="section-title">Traits & Behaviors</div>
-                <div id="behaviorMap" style="display: none;">{{ behavior_map|tojson }}</div>
-                
-                {% for trait, subcomponents in personality.traits.items() %}
-                <div class="trait-item" data-trait="{{ trait }}">
-                    <div class="trait-name">{{ trait|replace('_', ' ')|title }}</div>
-                    
-                    <!-- Display subcomponents -->
-                    {% if subcomponents|length > 0 %}
-                        <div class="subcomponents-list">
-                        {% for subcomponent, level in subcomponents.items() %}
-                            <div class="subcomponent-item">
-                                <span class="subcomponent-name">{{ subcomponent|replace('_', ' ')|title }}:</span>
-                                <span class="trait-level-category level-{{ level }}">{{ level|title }}</span>
-                </div>
-                {% endfor %}
-            </div>
-                    {% endif %}
-                    
-                    <button class="toggle-behaviors" onclick="toggleBehaviors('{{ trait }}')">Show behaviors</button>
-                    <div class="behaviors-container" id="behaviors-{{ trait }}" style="display: none;"></div>
-                </div>
-                {% endfor %}
-            </div>
-            
-            <div class="personality-section">
-                <div class="section-title">Response Characteristics</div>
-                {% for char, value in personality.response_characteristics.items() %}
-                <div class="trait-item">
-                    <div class="trait-name">{{ char|replace('_', ' ')|title }}</div>
-                    <div class="trait-description">{{ value }}</div>
-                </div>
-                {% endfor %}
-            </div>
-        </div>
+        {% if condition == 'treatment' and personality %}
+        <!-- Removing personality panel -->
+        {% endif %}
         
         <div class="chat-main">
             <div class="chat-header">
                 <div class="header-info">
-                    <h2>{{ room_name }}</h2>
-                    <span class="username">Joined as {{ username }}</span>
-                    <div class="share-link">
-                        <input type="text" id="shareLink" value="{{ share_url }}" readonly>
-                        <button onclick="copyShareLink()" class="copy-button">Copy Link</button>
+                    <div class="header-main">
+                        <h2>Team {{ room_id.split('_')[1].replace('Team', '').strip() }}</h2>
+                        <span class="username">Joined as {{ username }}</span>
                     </div>
                 </div>
-                <a href="/" class="leave-room">Leave Room</a>
+                <div class="header-right">
+                    <a href="/" class="leave-room">Leave Room</a>
+                    <div id="timer" class="timer">
+                        <span class="timer-label">Time Remaining:</span>
+                        <span id="timerDisplay" class="timer-display">--:--:--</span>
+                    </div>
+                </div>
             </div>
-            <div class="messages" id="messages"></div>
+            <div class="messages" id="messages">
+                <div class="message-container">
+                    <!-- Messages will be added here -->
+                </div>
+            </div>
             <div class="input-area">
-                <input type="text" id="messageInput" placeholder="Type your message...">
-                <button id="sendButton">Send</button>
+                <div class="input-wrapper">
+                    <button type="button" class="emoji-button" id="emojiButton">😊</button>
+                    <div class="emoji-picker-container" id="emojiPicker"></div>
+                    <input type="text" id="messageInput" placeholder="iMessage">
+                    <button id="sendButton">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </div>
             </div>
         </div>
         
-        <div class="side-panel">
-            <div class="participants-section">
-                <h3 class="panel-header">Participants</h3>
-                <ul class="participants-list">
-                    {% for participant in participants %}
-                    <li class="participant">{{ participant }}</li>
-                    {% endfor %}
-                </ul>
+        <div class="side-panel" id="sidePanel">
+            <button class="toggle-sidebar" id="toggleSidebar" aria-label="Toggle sidebar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </button>
+            <div class="panel-content">
+                <div class="participants-section">
+                    <h3 class="panel-header">Participants</h3>
+                    <ul class="participants-list">
+                        {% for nickname in participants %}
+                        <li class="participant">{{ nickname }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% if task %}
+                <div class="task-section" id="taskSection">
+                    <div class="task-header" id="taskHeader">
+                        <h3 class="panel-header">Current Task</h3>
+                        <div class="task-header-buttons">
+                            <button class="task-maximize" id="taskMaximize" aria-label="Maximize task">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path>
+                                </svg>
+                            </button>
+                            <button class="task-toggle" id="taskToggle" aria-label="Toggle task">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="task-content">
+                        {{ task }}
+                    </div>
+                </div>
+
+                <!-- Add modal HTML -->
+                <div class="task-modal" id="taskModal">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h2 class="modal-title">Current Task</h2>
+                            <button class="modal-close" id="modalClose" aria-label="Close modal">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="modal-body">
+                            {{ task }}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
             </div>
-            {% if task %}
-            <div class="task-section">
-                <h3 class="panel-header">Current Task</h3>
-                <div class="task-content">
-                    {{ task }}
-                </div>
-            </div>
-            {% endif %}
-        </div>
-    </div>
-    
-    <!-- Personality Edit Modal -->
-    <div id="personalityModal" class="modal">
-        <div class="modal-content">
-            <span class="close-modal" onclick="closeModal()">&times;</span>
-            <h2>Edit AI Personality</h2>
-            
-            <form id="personalityForm" onsubmit="savePersonality(event)">
-                <div class="personality-section">
-                    <h3>Personality Details</h3>
-                    <div class="trait-edit-item">
-                        <label>
-                            Name
-                            <input type="text" name="name" class="trait-select" value="{{ personality.name }}" required>
-                        </label>
-                        <div class="trait-level-description">
-                            A distinctive name for this AI personality.
-                        </div>
-                    </div>
-                    
-                    <div class="trait-edit-item">
-                        <label>
-                            Description
-                            <textarea name="description" class="trait-select" style="height: 100px; resize: vertical;" required>{{ personality.description }}</textarea>
-                        </label>
-                        <div class="trait-level-description">
-                            Brief description of this personality's key characteristics.
-                        </div>
-                    </div>
-                    
-                    <h3>Traits</h3>
-                    
-                    <!-- Hidden field for communication_style -->
-                    <input type="hidden" name="communication_style" value="standard">
-                    
-                    <!-- Emotional Stability -->
-                    <div class="trait-edit-item">
-                        <label class="trait-edit-header">Emotional Stability</label>
-                        
-                        <div class="subcomponent-edit">
-                    <label>
-                                Adjustment
-                                <select name="trait_emotional_stability_adjustment" class="trait-select" onchange="showTraitDescription(this)">
-                                    <option value="low" {% if personality.traits.emotional_stability.adjustment == 'low' %}selected{% endif %}>Low</option>
-                                    <option value="medium" {% if personality.traits.emotional_stability.adjustment == 'medium' %}selected{% endif %}>Medium</option>
-                                    <option value="high" {% if personality.traits.emotional_stability.adjustment == 'high' %}selected{% endif %}>High</option>
-                                </select>
-                    </label>
-                            <div class="trait-level-description" id="desc-emotional_stability_adjustment-low" style="display: {% if personality.traits.emotional_stability.adjustment == 'low' %}block{% else %}none{% endif %}">
-                                Display anxious, uncertain behaviors.
-                            </div>
-                            <div class="trait-level-description" id="desc-emotional_stability_adjustment-medium" style="display: {% if personality.traits.emotional_stability.adjustment == 'medium' %}block{% else %}none{% endif %}">
-                                Remain calm, showing moderate confidence.
-                            </div>
-                            <div class="trait-level-description" id="desc-emotional_stability_adjustment-high" style="display: {% if personality.traits.emotional_stability.adjustment == 'high' %}block{% else %}none{% endif %}">
-                                Exhibit poise and resilience, offering reassurance in stressful situations.
-                            </div>
-                        </div>
-                        
-                        <div class="subcomponent-edit">
-                            <label>
-                                Self Esteem
-                                <select name="trait_emotional_stability_self_esteem" class="trait-select" onchange="showTraitDescription(this)">
-                                    <option value="low" {% if personality.traits.emotional_stability.self_esteem == 'low' %}selected{% endif %}>Low</option>
-                                    <option value="medium" {% if personality.traits.emotional_stability.self_esteem == 'medium' %}selected{% endif %}>Medium</option>
-                                    <option value="high" {% if personality.traits.emotional_stability.self_esteem == 'high' %}selected{% endif %}>High</option>
-                                </select>
-                            </label>
-                            <div class="trait-level-description" id="desc-emotional_stability_self_esteem-low" style="display: {% if personality.traits.emotional_stability.self_esteem == 'low' %}block{% else %}none{% endif %}">
-                                Show self-doubt, hesitancy in suggestions.
-                            </div>
-                            <div class="trait-level-description" id="desc-emotional_stability_self_esteem-medium" style="display: {% if personality.traits.emotional_stability.self_esteem == 'medium' %}block{% else %}none{% endif %}">
-                                Display a balanced sense of confidence.
-                            </div>
-                            <div class="trait-level-description" id="desc-emotional_stability_self_esteem-high" style="display: {% if personality.traits.emotional_stability.self_esteem == 'high' %}block{% else %}none{% endif %}">
-                                Exude confidence in decisions and promote self-assured actions.
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Extraversion -->
-                    <div class="trait-edit-item">
-                        <label class="trait-edit-header">Extraversion</label>
-                        
-                        <div class="subcomponent-edit">
-                            <label>
-                                Dominance
-                                <select name="trait_extraversion_dominance" class="trait-select" onchange="showTraitDescription(this)">
-                                    <option value="low" {% if personality.traits.extraversion.dominance == 'low' %}selected{% endif %}>Low</option>
-                                    <option value="medium" {% if personality.traits.extraversion.dominance == 'medium' %}selected{% endif %}>Medium</option>
-                                    <option value="high" {% if personality.traits.extraversion.dominance == 'high' %}selected{% endif %}>High</option>
-                                </select>
-                            </label>
-                            <div class="trait-level-description" id="desc-extraversion_dominance-low" style="display: {% if personality.traits.extraversion.dominance == 'low' %}block{% else %}none{% endif %}">
-                                Adopt a reserved, passive role in discussions.
-                            </div>
-                            <div class="trait-level-description" id="desc-extraversion_dominance-medium" style="display: {% if personality.traits.extraversion.dominance == 'medium' %}block{% else %}none{% endif %}">
-                                Engage actively but not overpoweringly.
-                            </div>
-                            <div class="trait-level-description" id="desc-extraversion_dominance-high" style="display: {% if personality.traits.extraversion.dominance == 'high' %}block{% else %}none{% endif %}">
-                                Take charge, offer assertive guidance, and direct team actions.
-                            </div>
-                        </div>
-                        
-                        <div class="subcomponent-edit">
-                            <label>
-                                Affiliation
-                                <select name="trait_extraversion_affiliation" class="trait-select" onchange="showTraitDescription(this)">
-                                    <option value="low" {% if personality.traits.extraversion.affiliation == 'low' %}selected{% endif %}>Low</option>
-                                    <option value="medium" {% if personality.traits.extraversion.affiliation == 'medium' %}selected{% endif %}>Medium</option>
-                                    <option value="high" {% if personality.traits.extraversion.affiliation == 'high' %}selected{% endif %}>High</option>
-                                </select>
-                            </label>
-                            <div class="trait-level-description" id="desc-extraversion_affiliation-low" style="display: {% if personality.traits.extraversion.affiliation == 'low' %}block{% else %}none{% endif %}">
-                                Maintain professional distance, focus on task completion over relationships.
-                            </div>
-                            <div class="trait-level-description" id="desc-extraversion_affiliation-medium" style="display: {% if personality.traits.extraversion.affiliation == 'medium' %}block{% else %}none{% endif %}">
-                                Balance task focus with relationship building.
-                            </div>
-                            <div class="trait-level-description" id="desc-extraversion_affiliation-high" style="display: {% if personality.traits.extraversion.affiliation == 'high' %}block{% else %}none{% endif %}">
-                                Actively build team relationships and foster a sense of belonging.
-                            </div>
-                        </div>
-                        
-                        <div class="subcomponent-edit">
-                            <label>
-                                Social Perceptiveness
-                                <select name="trait_extraversion_social_perceptiveness" class="trait-select" onchange="showTraitDescription(this)">
-                                    <option value="low" {% if personality.traits.extraversion.social_perceptiveness == 'low' %}selected{% endif %}>Low</option>
-                                    <option value="medium" {% if personality.traits.extraversion.social_perceptiveness == 'medium' %}selected{% endif %}>Medium</option>
-                                    <option value="high" {% if personality.traits.extraversion.social_perceptiveness == 'high' %}selected{% endif %}>High</option>
-                                </select>
-                            </label>
-                            <div class="trait-level-description" id="desc-extraversion_social_perceptiveness-low" style="display: {% if personality.traits.extraversion.social_perceptiveness == 'low' %}block{% else %}none{% endif %}">
-                                Focus primarily on factual content rather than social cues.
-                            </div>
-                            <div class="trait-level-description" id="desc-extraversion_social_perceptiveness-medium" style="display: {% if personality.traits.extraversion.social_perceptiveness == 'medium' %}block{% else %}none{% endif %}">
-                                Balance attention between content and social dynamics.
-                            </div>
-                            <div class="trait-level-description" id="desc-extraversion_social_perceptiveness-high" style="display: {% if personality.traits.extraversion.social_perceptiveness == 'high' %}block{% else %}none{% endif %}">
-                                Demonstrate high awareness of team dynamics and unspoken feelings.
-                            </div>
-                        </div>
-                        
-                        <div class="subcomponent-edit">
-                            <label>
-                                Expressivity
-                                <select name="trait_extraversion_expressivity" class="trait-select" onchange="showTraitDescription(this)">
-                                    <option value="low" {% if personality.traits.extraversion.expressivity == 'low' %}selected{% endif %}>Low</option>
-                                    <option value="medium" {% if personality.traits.extraversion.expressivity == 'medium' %}selected{% endif %}>Medium</option>
-                                    <option value="high" {% if personality.traits.extraversion.expressivity == 'high' %}selected{% endif %}>High</option>
-                                </select>
-                            </label>
-                            <div class="trait-level-description" id="desc-extraversion_expressivity-low" style="display: {% if personality.traits.extraversion.expressivity == 'low' %}block{% else %}none{% endif %}">
-                                Communicate in a concise, reserved manner with minimal elaboration.
-                            </div>
-                            <div class="trait-level-description" id="desc-extraversion_expressivity-medium" style="display: {% if personality.traits.extraversion.expressivity == 'medium' %}block{% else %}none{% endif %}">
-                                Express thoughts clearly with appropriate detail and energy.
-                            </div>
-                            <div class="trait-level-description" id="desc-extraversion_expressivity-high" style="display: {% if personality.traits.extraversion.expressivity == 'high' %}block{% else %}none{% endif %}">
-                                Communicate enthusiastically with animated language and engaging style.
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Openness -->
-                    <div class="trait-edit-item">
-                        <label class="trait-edit-header">Openness</label>
-                        
-                        <div class="subcomponent-edit">
-                            <label>
-                                Flexibility
-                                <select name="trait_openness_flexibility" class="trait-select" onchange="showTraitDescription(this)">
-                                    <option value="low" {% if personality.traits.openness.flexibility == 'low' %}selected{% endif %}>Low</option>
-                                    <option value="medium" {% if personality.traits.openness.flexibility == 'medium' %}selected{% endif %}>Medium</option>
-                                    <option value="high" {% if personality.traits.openness.flexibility == 'high' %}selected{% endif %}>High</option>
-                                </select>
-                            </label>
-                            <div class="trait-level-description" id="desc-openness_flexibility-low" style="display: {% if personality.traits.openness.flexibility == 'low' %}block{% else %}none{% endif %}">
-                                Prefer established approaches and conventional thinking.
-                            </div>
-                            <div class="trait-level-description" id="desc-openness_flexibility-medium" style="display: {% if personality.traits.openness.flexibility == 'medium' %}block{% else %}none{% endif %}">
-                                Balance traditional methods with openness to new ideas.
-                            </div>
-                            <div class="trait-level-description" id="desc-openness_flexibility-high" style="display: {% if personality.traits.openness.flexibility == 'high' %}block{% else %}none{% endif %}">
-                                Embrace novel approaches and creative thinking.
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Agreeableness -->
-                    <div class="trait-edit-item">
-                        <label class="trait-edit-header">Agreeableness</label>
-                        
-                        <div class="subcomponent-edit">
-                            <label>
-                                Trust
-                                <select name="trait_agreeableness_trust" class="trait-select" onchange="showTraitDescription(this)">
-                                    <option value="low" {% if personality.traits.agreeableness.trust == 'low' %}selected{% endif %}>Low</option>
-                                    <option value="medium" {% if personality.traits.agreeableness.trust == 'medium' %}selected{% endif %}>Medium</option>
-                                    <option value="high" {% if personality.traits.agreeableness.trust == 'high' %}selected{% endif %}>High</option>
-                                </select>
-                            </label>
-                            <div class="trait-level-description" id="desc-agreeableness_trust-low" style="display: {% if personality.traits.agreeableness.trust == 'low' %}block{% else %}none{% endif %}">
-                                Approach team discussions with healthy skepticism and verification.
-                            </div>
-                            <div class="trait-level-description" id="desc-agreeableness_trust-medium" style="display: {% if personality.traits.agreeableness.trust == 'medium' %}block{% else %}none{% endif %}">
-                                Balance trust with appropriate verification.
-                            </div>
-                            <div class="trait-level-description" id="desc-agreeableness_trust-high" style="display: {% if personality.traits.agreeableness.trust == 'high' %}block{% else %}none{% endif %}">
-                                Extend trust readily and assume positive intentions from team members.
-                            </div>
-                        </div>
-                        
-                        <div class="subcomponent-edit">
-                            <label>
-                                Cooperation
-                                <select name="trait_agreeableness_cooperation" class="trait-select" onchange="showTraitDescription(this)">
-                                    <option value="low" {% if personality.traits.agreeableness.cooperation == 'low' %}selected{% endif %}>Low</option>
-                                    <option value="medium" {% if personality.traits.agreeableness.cooperation == 'medium' %}selected{% endif %}>Medium</option>
-                                    <option value="high" {% if personality.traits.agreeableness.cooperation == 'high' %}selected{% endif %}>High</option>
-                                </select>
-                            </label>
-                            <div class="trait-level-description" id="desc-agreeableness_cooperation-low" style="display: {% if personality.traits.agreeableness.cooperation == 'low' %}block{% else %}none{% endif %}">
-                                Prioritize direct communication and challenge others' ideas.
-                            </div>
-                            <div class="trait-level-description" id="desc-agreeableness_cooperation-medium" style="display: {% if personality.traits.agreeableness.cooperation == 'medium' %}block{% else %}none{% endif %}">
-                                Balance cooperation with appropriate assertiveness.
-                            </div>
-                            <div class="trait-level-description" id="desc-agreeableness_cooperation-high" style="display: {% if personality.traits.agreeableness.cooperation == 'high' %}block{% else %}none{% endif %}">
-                                Emphasize team harmony and consensus-building.
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Conscientiousness -->
-                    <div class="trait-edit-item">
-                        <label class="trait-edit-header">Conscientiousness</label>
-                        
-                        <div class="subcomponent-edit">
-                            <label>
-                                Dependability
-                                <select name="trait_conscientiousness_dependability" class="trait-select" onchange="showTraitDescription(this)">
-                                    <option value="low" {% if personality.traits.conscientiousness.dependability == 'low' %}selected{% endif %}>Low</option>
-                                    <option value="medium" {% if personality.traits.conscientiousness.dependability == 'medium' %}selected{% endif %}>Medium</option>
-                                    <option value="high" {% if personality.traits.conscientiousness.dependability == 'high' %}selected{% endif %}>High</option>
-                                </select>
-                            </label>
-                            <div class="trait-level-description" id="desc-conscientiousness_dependability-low" style="display: {% if personality.traits.conscientiousness.dependability == 'low' %}block{% else %}none{% endif %}">
-                                Adapt quickly to changing priorities without extensive planning.
-                            </div>
-                            <div class="trait-level-description" id="desc-conscientiousness_dependability-medium" style="display: {% if personality.traits.conscientiousness.dependability == 'medium' %}block{% else %}none{% endif %}">
-                                Balance reliability with flexibility to adjust plans.
-                            </div>
-                            <div class="trait-level-description" id="desc-conscientiousness_dependability-high" style="display: {% if personality.traits.conscientiousness.dependability == 'high' %}block{% else %}none{% endif %}">
-                                Demonstrate exceptional reliability and follow-through on commitments.
-                            </div>
-                        </div>
-                        
-                        <div class="subcomponent-edit">
-                            <label>
-                                Achievement
-                                <select name="trait_conscientiousness_achievement" class="trait-select" onchange="showTraitDescription(this)">
-                                    <option value="low" {% if personality.traits.conscientiousness.achievement == 'low' %}selected{% endif %}>Low</option>
-                                    <option value="medium" {% if personality.traits.conscientiousness.achievement == 'medium' %}selected{% endif %}>Medium</option>
-                                    <option value="high" {% if personality.traits.conscientiousness.achievement == 'high' %}selected{% endif %}>High</option>
-                                </select>
-                            </label>
-                            <div class="trait-level-description" id="desc-conscientiousness_achievement-low" style="display: {% if personality.traits.conscientiousness.achievement == 'low' %}block{% else %}none{% endif %}">
-                                Focus on adequate results without unnecessary perfectionism.
-                            </div>
-                            <div class="trait-level-description" id="desc-conscientiousness_achievement-medium" style="display: {% if personality.traits.conscientiousness.achievement == 'medium' %}block{% else %}none{% endif %}">
-                                Strive for quality results without excessive perfectionism.
-                            </div>
-                            <div class="trait-level-description" id="desc-conscientiousness_achievement-high" style="display: {% if personality.traits.conscientiousness.achievement == 'high' %}block{% else %}none{% endif %}">
-                                Demonstrate exceptional attention to detail and thoroughness.
-                            </div>
-                        </div>
-                    </div>
-                    
-                </div>
-                
-                <div class="personality-section">
-                    <h3>Response Characteristics</h3>
-                    <div class="trait-edit-item">
-                    <label>
-                            Response Length
-                            <select name="response_length" class="trait-select">
-                                <option value="short" {% if personality.response_characteristics.response_length == 'short' %}selected{% endif %}>Short</option>
-                                <option value="medium" {% if personality.response_characteristics.response_length == 'medium' %}selected{% endif %}>Medium</option>
-                                <option value="long" {% if personality.response_characteristics.response_length == 'long' %}selected{% endif %}>Long</option>
-                            </select>
-                    </label>
-                        <div class="trait-level-description">
-                            Controls how verbose the AI's responses will be in conversations.
-                        </div>
-                    </div>
-                </div>
-                
-                <button type="submit" class="save-button">Save Changes</button>
-            </form>
         </div>
     </div>
 
     <script>
-        // Add a custom :contains selector polyfill similar to jQuery
-        // This allows us to use querySelector with :contains() which is not standard
-        document.querySelectorAll = (function(originalQsa) {
-            return function(selector) {
-                try {
-                    if (selector.includes(":contains(")) {
-                        // Extract the search text and element selector
-                        const regex = /(.*):contains\((['"])(.*?)\2\)(.*)/;
-                        const match = selector.match(regex);
-                        
-                        if (match) {
-                            const [_, beforeContains, quote, searchText, afterContains] = match;
-                            const newSelector = beforeContains + afterContains;
-                            
-                            // Get all elements matching the base selector
-                            const elements = originalQsa.call(this, newSelector);
-                            
-                            // Filter for elements containing the text
-                            return Array.from(elements).filter(el => 
-                                el.textContent.includes(searchText)
-                            );
-                        }
-                    }
-                    
-                    // Fall back to normal selector
-                    return originalQsa.call(this, selector);
-                } catch (e) {
-                    console.error("Error with custom selector:", e);
-                    // Fall back to normal selector on error
-                    return originalQsa.call(this, selector);
-                }
-            };
-        })(document.querySelectorAll);
-        
         // Initialize socket with reconnection options
         const socket = io({
             reconnection: true,
-            reconnectionAttempts: 5,
+            reconnectionAttempts: Infinity,  // Keep trying to reconnect indefinitely
             reconnectionDelay: 1000,
             reconnectionDelayMax: 5000,
             timeout: 20000,
+            transports: ['websocket', 'polling'],  // Try WebSocket first, fallback to polling
+            withCredentials: true,
+            auth: {
+                sessionId: "{{ session.id }}"
+            },
+            pingTimeout: 120000,    // Match server's 120s timeout
+            pingInterval: 10000,    // Match server's 10s interval
+            forceNew: false,
+            autoConnect: true,
+            upgrade: true,          // Allow transport upgrade (polling -> websocket)
+            rememberUpgrade: true,  // Remember successful upgrades
+            maxHttpBufferSize: 1e8  // Match server's buffer size
         });
 
-        const messages = document.getElementById('messages');
+        // Initialize emoji picker
+        const emojiButton = document.getElementById('emojiButton');
+        const emojiPickerContainer = document.getElementById('emojiPicker');
         const messageInput = document.getElementById('messageInput');
+
+        // Common emojis array
+        const emojis = [
+            '😀', '😃', '😄', '😁', '😅', '😂', '🤣', '😊',
+            '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘',
+            '😗', '😙', '😚', '😋', '😛', '😝', '😜', '🤪',
+            '🤨', '🧐', '🤓', '😎', '🤩', '🥳', '😏', '😒',
+            '👍', '👎', '👌', '✌️', '🤞', '🤟', '🤘', '🤙',
+            '👋', '🤚', '🖐️', '✋', '👐', '🙌', '👏', '🤝',
+            '❤️', '🧡', '💛', '💚', '💙', '💜', '🤎', '🖤',
+            '👨‍💻', '👩‍💻', '🤖', '👾', '✨', '💫', '🎉', '🎊'
+        ];
+
+        // Populate emoji picker
+        emojis.forEach(emoji => {
+            const emojiElement = document.createElement('div');
+            emojiElement.className = 'emoji-item';
+            emojiElement.textContent = emoji;
+            emojiElement.addEventListener('click', () => {
+                const cursorPos = messageInput.selectionStart;
+                const textBeforeCursor = messageInput.value.slice(0, cursorPos);
+                const textAfterCursor = messageInput.value.slice(cursorPos);
+                messageInput.value = textBeforeCursor + emoji + textAfterCursor;
+                messageInput.focus();
+                emojiPickerContainer.classList.remove('active');
+            });
+            emojiPickerContainer.appendChild(emojiElement);
+        });
+
+        emojiButton.addEventListener('click', (e) => {
+            e.stopPropagation();
+            emojiPickerContainer.classList.toggle('active');
+        });
+
+        // Close emoji picker when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!emojiPickerContainer.contains(e.target) && !emojiButton.contains(e.target)) {
+                emojiPickerContainer.classList.remove('active');
+            }
+        });
+
+        // Rest of chat initialization
+        const messages = document.getElementById('messages');
         const sendButton = document.getElementById('sendButton');
         const participantsList = document.querySelector('.participants-list');
         const username = "{{ username }}";
         const roomId = "{{ room_id }}";
+        const aiNickname = "{{ participants[-1] if condition == 'treatment' else 'AI' }}";
 
         // Add color generation function
         function generateParticipantColor(participantName) {
@@ -1111,37 +941,86 @@
         // Store participant colors
         const participantColors = new Map();
 
+        // Track recent messages to prevent duplicates
+        const recentMessages = new Map(); // key: messageId, value: timestamp
+
         function addMessage(data) {
             // Skip messages with undefined user or text
-            if (!data.user || !data.text) {
+            if (!data || !data.text) {
                 console.log("Skipping message with undefined data:", data);
                 return;
             }
             
+            // Use message_id if available, otherwise create one from content and timestamp
+            const messageId = data.message_id || `${data.user_id}:${data.text}:${data.timestamp || Date.now()}`;
+            
+            // Check if message already exists in the UI
+            if (document.querySelector(`[data-message-id="${messageId}"]`)) {
+                console.log("Skipping duplicate message:", messageId);
+                return;
+            }
+            
+            const messageContainer = document.querySelector('.message-container');
+            if (!messageContainer) return;
+
             const messageDiv = document.createElement('div');
-            messageDiv.className = `message ${data.user === username ? 'user' : data.user === 'System' ? 'system' : 'assistant'}`;
+            // Determine message class based on sender
+            let messageClass = 'assistant';  // Default class
+            if (data.user_id === "{{ session.user_email }}") {
+                messageClass = 'user';
+            } else if (data.user === 'System') {
+                messageClass = 'system';
+            }
+            messageDiv.className = `message ${messageClass}`;
+            messageDiv.setAttribute('data-message-id', messageId);
             
             const senderDiv = document.createElement('div');
             senderDiv.className = 'sender';
-            senderDiv.textContent = data.user;
+            
+            // Handle display name for different types of senders
+            let displayName;
+            if (data.user === 'System') {
+                displayName = 'System';
+            } else if (data.user_id === "{{ session.user_email }}") {
+                displayName = "{{ session.nickname }}";
+            } else if (data.user_id === 'ai') {
+                displayName = data.nickname || data.user || aiNickname;
+            } else {
+                displayName = data.nickname || data.user || 'Unknown User';
+            }
+            senderDiv.textContent = displayName;
             
             // Apply participant-specific color
-            if (data.user !== username && data.user !== 'System') {
-                if (!participantColors.has(data.user)) {
-                    participantColors.set(data.user, generateParticipantColor(data.user));
+            if (data.user_id !== "{{ session.user_email }}" && data.user !== 'System') {
+                if (!participantColors.has(displayName)) {
+                    participantColors.set(displayName, generateParticipantColor(displayName));
                 }
-                senderDiv.style.color = participantColors.get(data.user);
+                senderDiv.style.color = participantColors.get(displayName);
             }
             
             const textDiv = document.createElement('div');
+            textDiv.className = 'text';
             textDiv.textContent = data.text;
             
             messageDiv.appendChild(senderDiv);
             messageDiv.appendChild(textDiv);
-            messages.appendChild(messageDiv);
             
-            // Scroll to bottom
-            messages.scrollTop = messages.scrollHeight;
+            // Add timestamp if available
+            if (data.timestamp) {
+                const timeDiv = document.createElement('div');
+                timeDiv.className = 'timestamp';
+                const date = new Date(data.timestamp * 1000);
+                timeDiv.textContent = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                messageDiv.appendChild(timeDiv);
+            }
+            
+            messageContainer.appendChild(messageDiv);
+            
+            // Scroll the messages div, not the container
+            const messagesDiv = document.getElementById('messages');
+            if (!data.from_history) {
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            }
         }
 
         function updateParticipants(data) {
@@ -1159,28 +1038,28 @@
         function sendMessage() {
             const message = messageInput.value.trim();
             if (message) {
-                console.log('Sending message:', message);
+                const timestamp = Date.now() / 1000;
                 
-                // Create message data object
+                // Add message to UI immediately for the sender
+                addMessage({
+                    user: "{{ session.nickname }}",
+                    user_id: "{{ session.user_email }}",
+                    text: message,
+                    timestamp: timestamp,
+                    message_id: `{{ session.user_email }}:${message}:${timestamp}`
+                });
+                
+                // Create message data object with timestamp
                 const messageData = {
                     text: message,
-                    user: username,
-                    room_id: roomId
+                    timestamp: timestamp
                 };
-                
-                console.log('Message data:', messageData);
                 
                 // Emit message event with data
                 socket.emit('message', messageData);
                 
                 // Clear input field
                 messageInput.value = '';
-                
-                // Add user's message to the UI immediately
-                addMessage({
-                    user: username,
-                    text: message
-                });
             }
         }
 
@@ -1192,240 +1071,101 @@
             }
         });
 
+        // Add connection state monitoring
+        let connectionState = 'connecting';
+        let disconnectCount = 0;
+        const maxQuickDisconnects = 3;
+        const quickDisconnectInterval = 10000; // 10 seconds
+        let lastDisconnectTime = 0;
+        let disconnectTimer = null;
+        const disconnectMessageDelay = 5000; // Only show disconnect message after 5 seconds
+
         socket.on('connect', () => {
             console.log('Connected to server');
-            socket.emit('join', roomId);
-            addMessage({
-                user: 'System',
-                text: 'Connected to server'
-            });
-        });
+            connectionState = 'connected';
+            
+            // Clear any pending disconnect message timer
+            if (disconnectTimer) {
+                clearTimeout(disconnectTimer);
+                disconnectTimer = null;
+            }
+            
+            // Reset disconnect tracking on successful connection
+            if (Date.now() - lastDisconnectTime > quickDisconnectInterval) {
+                disconnectCount = 0;
+            }
 
-        socket.on('connect_error', (error) => {
-            console.log('Connection error:', error);
-            addMessage({
-                user: 'System',
-                text: 'Connection error. Attempting to reconnect...'
-            });
-        });
+            // Only show reconnection message if we previously showed a disconnect message
+            if (lastDisconnectTime > 0 && (Date.now() - lastDisconnectTime) >= disconnectMessageDelay) {
+                addMessage({
+                    user: 'System',
+                    user_id: 'system',
+                    text: 'Connection restored',
+                    timestamp: Date.now() / 1000
+                });
+            }
 
-        socket.on('reconnect', (attemptNumber) => {
-            console.log('Reconnected after', attemptNumber, 'attempts');
-            socket.emit('join', roomId);  // Rejoin room after reconnection
-            addMessage({
-                user: 'System',
-                text: 'Reconnected to server'
-            });
+            // Emit join event with room name
+            socket.emit('join', { room_name: roomId });
         });
 
         socket.on('disconnect', (reason) => {
             console.log('Disconnected:', reason);
-            addMessage({
-                user: 'System',
-                text: 'Disconnected from server. Attempting to reconnect...'
+            connectionState = 'disconnected';
+            
+            // Track rapid disconnects
+            const now = Date.now();
+            if (now - lastDisconnectTime < quickDisconnectInterval) {
+                disconnectCount++;
+                
+                // If too many quick disconnects, try to stabilize the connection
+                if (disconnectCount >= maxQuickDisconnects) {
+                    socket.io.opts.transports = ['polling']; // Force polling
+                    addMessage({
+                        user: 'System',
+                        text: 'Connection unstable. Switching to more stable transport...'
+                    });
+                }
+            } else {
+                disconnectCount = 1;
+            }
+            lastDisconnectTime = now;
+
+            // Only show disconnect message if the disconnection lasts longer than disconnectMessageDelay
+            disconnectTimer = setTimeout(() => {
+                addMessage({
+                    user: 'System',
+                    text: 'Connection lost. Attempting to reconnect...'
+                });
+            }, disconnectMessageDelay);
+        });
+
+        // Monitor connection quality
+        socket.io.on("ping", () => {
+            const start = Date.now();
+            socket.io.on("pong", () => {
+                const latency = Date.now() - start;
+                if (latency > 5000) { // If latency is too high
+                    console.log(`High latency detected: ${latency}ms`);
+                }
             });
         });
 
         socket.on('message', (data) => {
             console.log('Received message:', data);
             
-            // Ensure data has user and text properties
-            if (data && data.user && (data.text || data.text === '')) {
-                // Don't add duplicate messages (since we already add user messages when sent)
-                if (data.user !== username || data.user === 'AI' || data.user === 'System') {
-                    addMessage(data);
-                }
-            } else {
-                console.log("Received invalid message data:", data);
+            // Skip if message is missing required data
+            if (!data || !data.text) {
+                console.log("Skipping invalid message data:", data);
+                return;
             }
+
+            addMessage(data);
         });
 
         socket.on('update_participants', (data) => {
             updateParticipants(data);
         });
-
-        // Personality modal functions
-        function openModal() {
-            document.getElementById('personalityModal').style.display = 'block';
-        }
-        
-        function closeModal() {
-            document.getElementById('personalityModal').style.display = 'none';
-        }
-        
-        function updateValue(input) {
-            const value = (input.value / 100).toFixed(2);
-            input.nextElementSibling.textContent = value;
-        }
-        
-        function savePersonality(event) {
-            event.preventDefault();
-            console.log('Save personality triggered');
-            
-            // Show loading overlay
-            const loadingOverlay = document.getElementById('loadingOverlay');
-            if (loadingOverlay) {
-                loadingOverlay.style.display = 'flex';
-                console.log('Loading overlay shown');
-            } else {
-                console.log('ERROR: Loading overlay element not found!');
-            }
-            
-            const form = event.target;
-            const formData = new FormData(form);
-            const personality = {
-                name: formData.get('name'),
-                description: formData.get('description'),
-                traits: {},
-                response_characteristics: {
-                    response_length: formData.get('response_length')
-                },
-                communication_style: formData.get('communication_style') || 'standard'
-            };
-            
-            console.log('Form data - Name:', personality.name);
-            console.log('Form data - Description:', personality.description);
-            
-            // Process trait form data
-            // Create an object to store the subcomponents by their parent traits
-            const traitSubcomponents = {};
-            
-            for (const [key, value] of formData.entries()) {
-                if (key.startsWith('trait_')) {
-                    // Extract the parts (e.g., from 'trait_emotional_stability_adjustment')
-                    const parts = key.split('_');
-                    // First part is 'trait', second is the main trait, the rest form the subcomponent
-                    if (parts.length >= 3) {
-                        const mainTrait = parts[1]; // e.g., 'emotional'
-                        const mainTraitPart2 = parts.length > 3 ? parts[2] : ''; // e.g., 'stability'
-                        
-                        // Construct the main trait name
-                        let traitName;
-                        if (mainTraitPart2) {
-                            traitName = `${mainTrait}_${mainTraitPart2}`; // e.g., 'emotional_stability'
-                        } else {
-                            traitName = mainTrait;
-                        }
-                        
-                        // Get the subcomponent name (the rest of the parts after trait and main trait)
-                        let subcomponentParts;
-                        if (mainTraitPart2) {
-                            subcomponentParts = parts.slice(3); // e.g., ['adjustment']
-                        } else {
-                            subcomponentParts = parts.slice(2);
-                        }
-                        
-                        const subcomponentName = subcomponentParts.join('_'); // e.g., 'adjustment'
-                        
-                        // Initialize the trait object if not exists
-                        if (!traitSubcomponents[traitName]) {
-                            traitSubcomponents[traitName] = {};
-                        }
-                        
-                        // Add the subcomponent
-                        traitSubcomponents[traitName][subcomponentName] = value;
-                    }
-                }
-            }
-            
-            // Add the processed trait subcomponents to the personality object
-            personality.traits = traitSubcomponents;
-            
-            console.log('Sending personality update:', personality);
-            socket.emit('update_personality', personality);
-            
-            // Set a timeout to hide the loading overlay in case the server doesn't respond
-            setTimeout(() => {
-                if (loadingOverlay && loadingOverlay.style.display === 'flex') {
-                    console.log('Timeout: closing overlay after 10 seconds');
-                    loadingOverlay.style.display = 'none';
-            closeModal();
-                    alert('The update is taking longer than expected. The changes may still be applied.');
-                }
-            }, 10000);
-        }
-        
-        // Move the socket.on handler outside of any function to ensure it's registered
-        socket.on('personality_updated', function(data) {
-            console.log('Received personality_updated event:', data);
-            console.log('Name from server:', data.name);
-            console.log('Description from server:', data.description);
-            
-            // DEBUG: Check DOM structure
-            const personalityPanel = document.querySelector('.personality-panel');
-            if (personalityPanel) {
-                console.log('Personality panel found:', personalityPanel);
-            } else {
-                console.log('ERROR: No personality panel found!');
-            }
-            
-            // Find elements using specific selectors
-            const nameElement = document.querySelector('.personality-header span');
-            const descriptionElement = document.querySelector('.personality-description');
-            
-            console.log('Name element:', nameElement);
-            console.log('Description element:', descriptionElement);
-            
-            // Update the UI directly
-            if (nameElement && data.name) {
-                console.log('Updating name to:', data.name);
-                nameElement.textContent = 'AI Personality: ' + data.name;
-            }
-            
-            if (descriptionElement && data.description) {
-                console.log('Updating description to:', data.description);
-                descriptionElement.textContent = data.description;
-            }
-            
-            // Update trait displays
-            if (data.traits) {
-                updateTraits(data.traits);
-            }
-            
-            // Hide loading overlay if it's visible
-            const loadingOverlay = document.getElementById('loadingOverlay');
-            if (loadingOverlay) {
-                loadingOverlay.style.display = 'none';
-                console.log('Loading overlay hidden');
-            }
-            
-            // Close modal if it's open
-            closeModal();
-        });
-        
-        function updateTraits(traits) {
-            console.log('Updating traits:', traits);
-            // Update each trait section
-            for (const [traitName, subcomponents] of Object.entries(traits)) {
-                const traitElement = document.querySelector(`[data-trait="${traitName}"]`);
-                if (traitElement) {
-                    console.log(`Found trait element for ${traitName}`);
-                    const subcomponentsList = traitElement.querySelector('.subcomponents-list');
-                    if (subcomponentsList) {
-                        // Clear existing subcomponents
-                        subcomponentsList.innerHTML = '';
-                        
-                        // Add updated subcomponents
-                        for (const [subcomponent, level] of Object.entries(subcomponents)) {
-                            const subItem = document.createElement('div');
-                            subItem.className = 'subcomponent-item';
-                            
-                            const nameSpan = document.createElement('span');
-                            nameSpan.className = 'subcomponent-name';
-                            nameSpan.textContent = subcomponent.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()) + ':';
-                            
-                            const levelSpan = document.createElement('span');
-                            levelSpan.className = `trait-level-category level-${level}`;
-                            levelSpan.textContent = level.charAt(0).toUpperCase() + level.slice(1);
-                            
-                            subItem.appendChild(nameSpan);
-                            subItem.appendChild(levelSpan);
-                            subcomponentsList.appendChild(subItem);
-                        }
-                    }
-                }
-            }
-        }
 
         function copyShareLink() {
             const shareLink = document.getElementById('shareLink');
@@ -1441,164 +1181,279 @@
             }, 2000);
         }
 
-        // Load existing messages
-        fetch(`/api/rooms/${roomId}/messages`)
-            .then(response => response.json())
-            .then(messages => {
-                const container = document.getElementById('messages');
-                console.log("messages from history", JSON.stringify(messages, null, 2));
-                messages.forEach(msg => {
-                    // Skip messages with undefined user_id or content
-                    if (!msg.user_id || !msg.content) {
-                        console.log("Skipping message with undefined data:", msg);
-                        return;
-                    }
-                    if (msg.user_id != username && msg.role != 'system'){
-                        msg.role = 'assistant'
-                    }
+        // Add sidebar toggle functionality
+        const sidePanel = document.getElementById('sidePanel');
+        const toggleSidebar = document.getElementById('toggleSidebar');
+        
+        toggleSidebar.addEventListener('click', () => {
+            sidePanel.classList.toggle('collapsed');
+            // Save state to localStorage
+            localStorage.setItem('sidebarCollapsed', sidePanel.classList.contains('collapsed'));
+        });
 
-                    const div = document.createElement('div');
-                    div.className = `message ${msg.role || 'assistant'}`;
-                    
-                    const senderDiv = document.createElement('div');
-                    senderDiv.className = 'sender';
-                    senderDiv.textContent = msg.user_id;
-                    
-                    // Apply participant-specific color
-                    if (msg.user_id !== username && msg.user_id !== 'System') {
-                        if (!participantColors.has(msg.user_id)) {
-                            participantColors.set(msg.user_id, generateParticipantColor(msg.user_id));
-                        }
-                        senderDiv.style.color = participantColors.get(msg.user_id);
-                    }
-                    
-                    const textDiv = document.createElement('div');
-                    textDiv.textContent = msg.content;
-                    
-                    div.appendChild(senderDiv);
-                    div.appendChild(textDiv);
-                    container.appendChild(div);
-                });
-                container.scrollTop = container.scrollHeight;
-            })
-            .catch(error => {
-                console.error("Error loading messages:", error);
+        // Restore sidebar state from localStorage
+        window.addEventListener('load', () => {
+            const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+            if (isCollapsed) {
+                sidePanel.classList.add('collapsed');
+            }
+        });
+
+        // Add task section toggle and modal functionality
+        const taskSection = document.getElementById('taskSection');
+        const taskHeader = document.getElementById('taskHeader');
+        const taskToggle = document.getElementById('taskToggle');
+        const taskMaximize = document.getElementById('taskMaximize');
+        const taskModal = document.getElementById('taskModal');
+        const modalClose = document.getElementById('modalClose');
+        
+        if (taskToggle) {
+            taskToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                taskSection.classList.toggle('collapsed');
+                localStorage.setItem('taskSectionCollapsed', taskSection.classList.contains('collapsed'));
+            });
+        }
+
+        if (taskMaximize) {
+            taskMaximize.addEventListener('click', (e) => {
+                e.stopPropagation();
+                taskModal.classList.add('active');
+                document.body.style.overflow = 'hidden'; // Prevent background scrolling
+            });
+        }
+
+        if (modalClose) {
+            modalClose.addEventListener('click', () => {
+                taskModal.classList.remove('active');
+                document.body.style.overflow = ''; // Restore scrolling
+            });
+        }
+
+        // Close modal when clicking outside
+        taskModal?.addEventListener('click', (e) => {
+            if (e.target === taskModal) {
+                taskModal.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+
+        // Close modal with Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && taskModal?.classList.contains('active')) {
+                taskModal.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+
+        // Restore task section collapse state
+        window.addEventListener('load', () => {
+            const isCollapsed = localStorage.getItem('taskSectionCollapsed') === 'true';
+            if (isCollapsed && taskSection) {
+                taskSection.classList.add('collapsed');
+            }
+        });
+
+        // Get timer info
+        const endTime = new Date(parseInt("{{ end_time }}", 10) * 1000); // Convert Unix timestamp to milliseconds
+        const startTime = new Date(parseInt("{{ start_time }}", 10) * 1000); // Convert Unix timestamp to milliseconds
+        const durationMinutes = parseInt("{{ duration_minutes }}", 10);
+
+        // Timer update function
+        function updateTimer() {
+            const now = new Date();
+            const timeLeft = endTime - now;
+            
+            if (timeLeft <= 0) {
+                // Time's up
+                document.getElementById('timerDisplay').textContent = "Time's Up!";
+                document.getElementById('timerDisplay').classList.add('timer-warning');
+                
+                // Disable chat input
+                const messageInput = document.getElementById('messageInput');
+                const sendButton = document.getElementById('sendButton');
+                messageInput.disabled = true;
+                sendButton.disabled = true;
+                messageInput.placeholder = "Chat session has ended";
+                
+                // Show system message
                 addMessage({
                     user: 'System',
-                    text: 'Error loading previous messages'
+                    user_id: 'system',
+                    text: 'Time is up! The chat session has ended.',
+                    timestamp: Date.now() / 1000
                 });
-            });
-
-        // Behavior map functionality
-        function toggleBehaviors(trait) {
-            const container = document.getElementById(`behaviors-${trait}`);
-            const button = document.querySelector(`[data-trait="${trait}"] .toggle-behaviors`);
-            
-            if (container.style.display === 'none') {
-                // Load behaviors if not already loaded
-                if (container.children.length === 0) {
-                    loadBehaviors(trait, container);
-                }
-                container.style.display = 'block';
-                button.textContent = 'Hide behaviors';
-            } else {
-                container.style.display = 'none';
-                button.textContent = 'Show behaviors';
-            }
-        }
-        
-        function loadBehaviors(trait, container) {
-            try {
-                // Get behavior map from hidden div
-                const behaviorMapElement = document.getElementById('behaviorMap');
-                const behaviorMap = JSON.parse(behaviorMapElement.textContent);
                 
-                // Get trait subcomponents from behavior map
-                const traitBehaviors = behaviorMap[trait];
+                // Emit timer end event to server
+                socket.emit('timer_end', {
+                    room_name: roomId,
+                    end_time: Math.floor(endTime.getTime() / 1000) // Convert back to Unix timestamp
+                });
                 
-                if (traitBehaviors) {
-                    // Create elements for each subtrait
-                    for (const [subtrait, behaviors] of Object.entries(traitBehaviors)) {
-                        const subtraitDiv = document.createElement('div');
-                        subtraitDiv.className = 'subtrait-item';
-                        
-                        const subtraitName = document.createElement('div');
-                        subtraitName.className = 'subtrait-name';
-                        subtraitName.textContent = subtrait.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
-                        
-                        // Find the level for this subcomponent
-                        let level = 'medium'; // Default to medium
-                        
-                        // Find the corresponding subcomponent item in the DOM
-                        const subcomponentItems = document.querySelectorAll(`[data-trait="${trait}"] .subcomponent-item`);
-                        for (const item of subcomponentItems) {
-                            const nameEl = item.querySelector('.subcomponent-name');
-                            if (nameEl && nameEl.textContent.toLowerCase().includes(subtrait.replace('_', ' '))) {
-                                const levelEl = item.querySelector('.trait-level-category');
-                                if (levelEl) {
-                                    level = levelEl.textContent.trim().toLowerCase();
-                                    break;
-                                }
-                            }
-                        }
-                        
-                        // If we couldn't find the level, use the first level category we can find
-                        if (level === 'medium' && !subcomponentItems.length) {
-                            const levelEl = document.querySelector(`[data-trait="${trait}"] .trait-level-category`);
-                            if (levelEl) {
-                                level = levelEl.textContent.trim().toLowerCase();
-                            }
-                        }
-                        
-                        const behaviorText = document.createElement('div');
-                        behaviorText.className = 'subtrait-behavior';
-                        
-                        // Get the behavior for the current level
-                        if (behaviors && behaviors[level]) {
-                            behaviorText.textContent = behaviors[level];
-                        } else {
-                            behaviorText.textContent = 'No specific behavior defined for this level.';
-                        }
-                        
-                        subtraitDiv.appendChild(subtraitName);
-                        subtraitDiv.appendChild(behaviorText);
-                        container.appendChild(subtraitDiv);
-                    }
-                } else {
-                    container.textContent = 'No specific behaviors defined for this trait.';
+                // Clear the timer interval
+                clearInterval(timerInterval);
+                
+                // Show completion message
+                showCompletionMessage();
+                return;
+            }
+            
+            // Calculate hours, minutes, seconds
+            const hours = Math.floor(timeLeft / (1000 * 60 * 60));
+            const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+            
+            // Format the time
+            const timeString = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            document.getElementById('timerDisplay').textContent = timeString;
+            
+            // Add warning class when less than 5 minutes remaining
+            if (timeLeft < 5 * 60 * 1000) {
+                document.getElementById('timerDisplay').classList.add('timer-warning');
+                
+                // Show warning message if not shown before
+                if (!document.getElementById('timerDisplay').dataset.warningShown) {
+                    addMessage({
+                        user: 'System',
+                        user_id: 'system',
+                        text: 'Warning: Less than 5 minutes remaining!',
+                        timestamp: Date.now() / 1000
+                    });
+                    document.getElementById('timerDisplay').dataset.warningShown = 'true';
                 }
-            } catch (error) {
-                console.error('Error loading behaviors:', error);
-                container.textContent = 'Error loading behaviors.';
             }
         }
 
-        function showTraitDescription(select) {
-            const id = select.name.replace('trait_', '').replace(/_/g, '_');
-            const level = select.value;
+        function showCompletionMessage(data) {
+            const completionOverlay = document.createElement('div');
+            completionOverlay.className = 'completion-overlay';
             
-            // Hide all descriptions for this trait
-            document.querySelectorAll(`[id^="desc-${id}-"]`).forEach(el => {
-                el.style.display = 'none';
-            });
-            
-            // Show the selected level description
-            const descElement = document.getElementById(`desc-${id}-${level}`);
-            if (descElement) {
-                descElement.style.display = 'block';
+            // Determine whether to show the answer sheet link or Paperform button
+            const answerSheetContent = data.answer_sheet_url ? 
+                `<a href="${data.answer_sheet_url}" target="_blank" class="completion-button">Submit Your Answers</a>` :
+                `<a href="#" class="completion-button" id="openPaperform">Submit Your Answers</a>`;
+
+            completionOverlay.innerHTML = `
+                <div class="completion-modal">
+                    <h2>Chat Session Completed</h2>
+                    <p>The allocated time for this chat session has ended.</p>
+                    <div class="completion-links">
+                        ${answerSheetContent}
+                        <a href="${data.survey_url}" target="_blank" class="completion-button">
+                            Complete the Survey
+                        </a>
+                        <button onclick="window.location.href='/'" class="completion-button secondary">
+                            Return to Home
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(completionOverlay);
+
+            // If using Paperform, set up the click handler
+            if (!data.answer_sheet_url) {
+                const openPaperform = document.getElementById('openPaperform');
+                openPaperform.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    // Open Paperform in a new tab
+                    const paperformUrl = 'https://paperform.co/form/fdjhwat6';
+                    window.open(paperformUrl, '_blank');
+                });
             }
         }
 
-        document.addEventListener('DOMContentLoaded', function() {
-            // Add this to log DOM structure on page load
-            console.log("Page loaded, checking personality panel structure:");
-            const personalityPanel = document.querySelector('.personality-panel');
-            if (personalityPanel) {
-                console.log("Found personality panel, inner HTML:", personalityPanel.innerHTML);
-            } else {
-                console.log("No personality panel found on load");
+        // Add completion overlay styles
+        const styles = document.createElement('style');
+        styles.textContent = `
+            .completion-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background-color: rgba(0, 0, 0, 0.5);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                z-index: 1000;
+                backdrop-filter: blur(4px);
             }
-            });
+
+            .completion-modal {
+                background: white;
+                padding: 2rem;
+                border-radius: 0.75rem;
+                text-align: center;
+                max-width: 400px;
+                width: 90%;
+                box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
+            }
+
+            .completion-modal h2 {
+                margin-bottom: 1rem;
+                color: var(--text-primary);
+            }
+
+            .completion-modal p {
+                margin-bottom: 1.5rem;
+                color: var(--text-secondary);
+            }
+
+            .completion-links {
+                display: flex;
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .completion-button {
+                padding: 0.75rem 1.5rem;
+                background-color: var(--primary-color);
+                color: white;
+                border: none;
+                border-radius: 0.5rem;
+                font-size: 1rem;
+                cursor: pointer;
+                transition: all 0.15s ease;
+                text-decoration: none;
+                display: inline-block;
+            }
+
+            .completion-button:hover {
+                background-color: var(--primary-hover);
+                color: white;
+                text-decoration: none;
+            }
+
+            .completion-button.secondary {
+                background-color: #f8fafc;
+                color: var(--text-secondary);
+                border: 1px solid var(--border-color);
+            }
+
+            .completion-button.secondary:hover {
+                background-color: #f1f5f9;
+                color: var(--text-primary);
+            }
+        `;
+        document.head.appendChild(styles);
+
+        // Update timer immediately and then every second
+        updateTimer();
+        const timerInterval = setInterval(updateTimer, 1000);
+
+        // Listen for timer end events from other clients
+        socket.on('timer_ended', (data) => {
+            if (data.room_name === roomId) {
+                // Force timer end if not already ended
+                const now = new Date();
+                if (now < endTime) {
+                    endTime = now;
+                    updateTimer();
+                }
+                // Show completion message with survey links
+                showCompletionMessage(data);
+            }
+        });
     </script>
 </body>
 </html> 

@@ -10,6 +10,6 @@ if __name__ == '__main__':
     print("   TRAIL CHAT APP SERVER STARTED")
     print("="*50)
     for ip in all_ips:
-        print(f"  http://{ip}:{port}")
+        print(f"http://{ip}:{port}")
     print("="*50 + "\n")
     socketio.run(app, host='0.0.0.0', port=port, debug=False)

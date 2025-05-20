@@ -1,0 +1,170 @@
+from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for, current_app
+from ..services.experiment_manager import ExperimentManager
+from ..models.web_config import WebBotConfig
+import time
+import os
+from functools import wraps
+
+experiment_bp = Blueprint('experiment', __name__)
+
+# Create a singleton instance of experiment manager
+_experiment_manager = None
+
+def check_setup_auth(username, password):
+    """Check if the provided credentials match the environment variables"""
+    expected_username = os.environ.get('SETUP_USERNAME')
+    expected_password = os.environ.get('SETUP_PASSWORD')
+    return username == expected_username and password == expected_password
+
+def setup_auth_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not session.get('setup_authenticated'):
+            return redirect(url_for('experiment.setup_login'))
+        return f(*args, **kwargs)
+    return decorated_function
+
+def get_experiment_manager():
+    """Get or create the experiment manager instance"""
+    global _experiment_manager
+    if _experiment_manager is None:
+        config = WebBotConfig(
+            openai_api_key=current_app.config['OPENAI_API_KEY'],
+            chatgpt_model=current_app.config.get('CHATGPT_MODEL', 'gpt-3.5-turbo'),
+            sqlite_db_name='chat_history.db'  # Ensure database name is set
+        )
+        # Initialize database manager
+        from ..services.database_manager import DatabaseManager
+        config.db_manager = DatabaseManager(config)
+        _experiment_manager = ExperimentManager(config)
+    return _experiment_manager
+
+@experiment_bp.route('/setup_login', methods=['GET', 'POST'])
+def setup_login():
+    """Handle setup authentication"""
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        
+        if check_setup_auth(username, password):
+            session['setup_authenticated'] = True
+            return redirect(url_for('experiment.setup_experiment'))
+        else:
+            return render_template('experiment/setup_login.html', error="Invalid credentials")
+    
+    return render_template('experiment/setup_login.html')
+
+@experiment_bp.route('/setup', methods=['GET', 'POST'])
+@setup_auth_required
+def setup_experiment():
+    """Set up a new experiment"""
+    if request.method == 'POST':
+        form_url = request.form.get('form_url')
+        team_size = int(request.form.get('team_size', 3))
+        task = request.form.get('task')
+        timer = int(request.form.get('timer', 30))
+        answer_sheet_url = request.form.get('answer_sheet_url')
+        control_survey_url = request.form.get('control_survey_url')
+        treatment_survey_url = request.form.get('treatment_survey_url')
+        
+        try:
+            experiment_manager = get_experiment_manager()
+            experiment_info = experiment_manager.setup_experiment(
+                form_url=form_url,
+                team_size=team_size,
+                task=task,
+                timer=timer,
+                answer_sheet_url=answer_sheet_url,
+                control_survey_url=control_survey_url,
+                treatment_survey_url=treatment_survey_url
+            )
+            
+            # Format team information for display
+            formatted_teams = {}
+            for team_id, team_data in experiment_info['teams'].items():
+                team_name = f"Team {team_id}"
+                formatted_teams[team_name] = {
+                    'condition': team_data['condition'],
+                    'members': team_data['members'],
+                    'nicknames': team_data['nicknames']
+                }
+            
+            return jsonify({
+                'success': True,
+                'experiment_id': experiment_info['experiment_id'],
+                'teams': formatted_teams,
+                'start_time': experiment_info['start_time'],  # Send raw timestamp
+                'end_time': experiment_info['end_time'],      # Send raw timestamp
+                'duration_minutes': experiment_info['duration_minutes']
+            })
+        except Exception as e:
+            current_app.logger.error(f"Error setting up experiment: {str(e)}")
+            return jsonify({
+                'success': False,
+                'error': str(e)
+            }), 500
+    
+    return render_template('experiment/setup.html')
+
+@experiment_bp.route('/login', methods=['GET', 'POST'])
+def login():
+    """Handle user login and room assignment"""
+    if request.method == 'POST':
+        email = request.form.get('email')
+        current_app.logger.info(f"Login attempt for email: {email}")
+        
+        # Get user's room information
+        experiment_manager = get_experiment_manager()
+        room_info = experiment_manager.get_user_room(email)
+        
+        if room_info:
+            current_app.logger.info(f"Found room info for {email}: {room_info}")
+            
+            # Store user info in database
+            try:
+                if not hasattr(experiment_manager.config, 'db_manager'):
+                    # Initialize database manager if not present
+                    from ..services.database_manager import DatabaseManager
+                    experiment_manager.config.db_manager = DatabaseManager(experiment_manager.config)
+                    current_app.logger.info("Initialized database manager")
+                
+                # Update user's last active timestamp
+                experiment_manager.config.db_manager.update_user_activity(email)
+                current_app.logger.info(f"Updated activity timestamp for user {email}")
+                
+                # Store user info in session
+                session['user_email'] = email
+                session['nickname'] = room_info['nickname']
+                session['room_name'] = room_info['room_name']
+                session['team_id'] = room_info['team_id']
+                session['condition'] = room_info['condition']
+                session['task'] = room_info['task']
+                
+                # Redirect to chat room
+                return redirect(url_for('chat.room', room_name=room_info['room_name']))
+                
+            except Exception as e:
+                current_app.logger.error(f"Error saving user info to database: {str(e)}", exc_info=True)
+                # Even if database save fails, try to proceed with session
+                session['user_email'] = email
+                session['nickname'] = room_info['nickname']
+                session['room_name'] = room_info['room_name']
+                session['team_id'] = room_info['team_id']
+                session['condition'] = room_info['condition']
+                session['task'] = room_info['task']
+                return redirect(url_for('chat.room', room_name=room_info['room_name']))
+        
+        current_app.logger.warning(f"No room found for email: {email}")
+        return render_template('experiment/login.html', error="Email not found in experiment")
+    
+    return render_template('experiment/login.html')
+
+@experiment_bp.route('/team/<team_id>')
+def team_info(team_id):
+    """Get information about a team"""
+    experiment_manager = get_experiment_manager()
+    members = experiment_manager.get_team_members(team_id)
+    return jsonify({
+        'team_id': team_id,
+        'members': members
+    }) 
