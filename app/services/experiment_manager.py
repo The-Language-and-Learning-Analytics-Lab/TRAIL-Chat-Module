@@ -25,15 +25,18 @@ class ExperimentManager:
             config (WebBotConfig): Configuration for the web bot
         """
         self.config = config
-        self.consent_processor = ConsentProcessor()
+        
+        # Generate AI nickname that will be consistent across all treatment rooms
+        self.ai_nickname = generate_name(style='capital')
+        
+        # Initialize consent processor with consistent AI nickname
+        self.consent_processor = ConsentProcessor(ai_nickname=self.ai_nickname)
+        
         self.experiment_data_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'experiments')
         os.makedirs(self.experiment_data_dir, exist_ok=True)
         
         # Initialize active_pipelines dictionary
         self.active_pipelines = {}
-        
-        # Generate AI nickname that will be consistent across all treatment rooms
-        self.ai_nickname = generate_name(style='capital')
         
         # Load existing experiment data if available
         self.experiment_data = self._load_experiment_data()
@@ -257,27 +260,30 @@ class ExperimentManager:
                 
                 # Add AI member for treatment teams
                 if condition == 'treatment':
-                    ai_nickname = team_data['nickname'].iloc[-1]  # Last nickname is for AI
-                    members.append({
-                        'email': 'assistant',
-                        'nickname': ai_nickname,
-                        'role': 'ai'
-                    })
-                    
-                    # Save AI user to database
-                    try:
-                        pipeline.db_manager.save_user({
-                            'user_id': 'assistant',
+                    # Get AI nickname from assignments DataFrame
+                    ai_row = team_data[team_data['respondent_email'] == 'assistant']
+                    if not ai_row.empty:
+                        ai_nickname = ai_row['nickname'].iloc[0]
+                        members.append({
                             'email': 'assistant',
                             'nickname': ai_nickname,
-                            'room_id': room_name,
-                            'team_id': team_id,
-                            'condition': condition,
-                            'timestamp': current_time
+                            'role': 'ai'
                         })
-                        logger.info(f"Added AI user {ai_nickname} to users table for room {room_name}")
-                    except Exception as e:
-                        logger.error(f"Error adding AI user to database: {str(e)}")
+                        
+                        # Save AI user to database
+                        try:
+                            pipeline.db_manager.save_user({
+                                'user_id': 'assistant',
+                                'email': 'assistant',
+                                'nickname': ai_nickname,
+                                'room_id': room_name,
+                                'team_id': team_id,
+                                'condition': condition,
+                                'timestamp': current_time
+                            })
+                            logger.info(f"Added AI user {ai_nickname} to users table for room {room_name}")
+                        except Exception as e:
+                            logger.error(f"Error adding AI user to database: {str(e)}")
                 
                 # Save team to database
                 team_db_data = {
@@ -310,10 +316,14 @@ class ExperimentManager:
                 
                 # Add AI teammate to treatment teams' information
                 if condition == 'treatment':
-                    ai_nickname = team_data['nickname'].iloc[-1]  # Last nickname is for AI
-                    # Add AI to team members and nicknames lists
-                    self.experiment_data['teams'][team_id]['members'].append('assistant')
-                    self.experiment_data['teams'][team_id]['nicknames'].append(ai_nickname)
+                    # Get AI nickname from assignments DataFrame
+                    ai_row = team_data[team_data['respondent_email'] == 'assistant']
+                    if not ai_row.empty:
+                        ai_nickname = ai_row['nickname'].iloc[0]
+                        # Only add AI if not already in the lists
+                        if 'assistant' not in self.experiment_data['teams'][team_id]['members']:
+                            self.experiment_data['teams'][team_id]['members'].append('assistant')
+                            self.experiment_data['teams'][team_id]['nicknames'].append(ai_nickname)
                 
                 self.experiment_data['rooms'][room_name] = {
                     'team_id': team_id,
@@ -395,7 +405,8 @@ class ExperimentManager:
                 'nickname': assignment['nickname'],
                 'team_id': assignment['team_id'],
                 'condition': assignment['condition'],
-                'task': room_info['task']
+                'task': room_info['task'],
+                'duration_minutes': room_info['duration_minutes']
             }
         return None
     

@@ -755,7 +755,7 @@
             <div class="chat-header">
                 <div class="header-info">
                     <div class="header-main">
-                        <h2>{{ room_name }}</h2>
+                        <h2>Team {{ room_id.split('_')[1].replace('Team', '').strip() }}</h2>
                         <span class="username">Joined as {{ username }}</span>
                     </div>
                 </div>
@@ -1078,7 +1078,7 @@
         const quickDisconnectInterval = 10000; // 10 seconds
         let lastDisconnectTime = 0;
         let disconnectTimer = null;
-        const disconnectMessageDelay = 3000; // Only show disconnect message after 3 seconds
+        const disconnectMessageDelay = 5000; // Only show disconnect message after 5 seconds
 
         socket.on('connect', () => {
             console.log('Connected to server');
@@ -1327,14 +1327,18 @@
         function showCompletionMessage(data) {
             const completionOverlay = document.createElement('div');
             completionOverlay.className = 'completion-overlay';
+            
+            // Determine whether to show the answer sheet link or Paperform button
+            const answerSheetContent = data.answer_sheet_url ? 
+                `<a href="${data.answer_sheet_url}" target="_blank" class="completion-button">Submit Your Answers</a>` :
+                `<a href="#" class="completion-button" id="openPaperform">Submit Your Answers</a>`;
+
             completionOverlay.innerHTML = `
                 <div class="completion-modal">
                     <h2>Chat Session Completed</h2>
                     <p>The allocated time for this chat session has ended.</p>
                     <div class="completion-links">
-                        <a href="${data.answer_sheet_url}" target="_blank" class="completion-button">
-                            Submit Your Answers
-                        </a>
+                        ${answerSheetContent}
                         <a href="${data.survey_url}" target="_blank" class="completion-button">
                             Complete the Survey
                         </a>
@@ -1345,6 +1349,17 @@
                 </div>
             `;
             document.body.appendChild(completionOverlay);
+
+            // If using Paperform, set up the click handler
+            if (!data.answer_sheet_url) {
+                const openPaperform = document.getElementById('openPaperform');
+                openPaperform.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    // Open Paperform in a new tab
+                    const paperformUrl = 'https://paperform.co/form/fdjhwat6';
+                    window.open(paperformUrl, '_blank');
+                });
+            }
         }
 
         // Add completion overlay styles

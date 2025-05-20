@@ -9,15 +9,17 @@ from names_generator import generate_name
 class ConsentProcessor:
     """Handles processing of consent form responses and team assignments."""
     
-    def __init__(self, forms_api: Optional[GoogleFormsAPI] = None):
+    def __init__(self, forms_api: Optional[GoogleFormsAPI] = None, ai_nickname: Optional[str] = None):
         """
         Initialize the consent processor.
         
         Args:
             forms_api (GoogleFormsAPI, optional): Instance of GoogleFormsAPI. If None, a new one will be created.
+            ai_nickname (str, optional): Consistent nickname for the AI across all teams
         """
         self.forms_api = forms_api or GoogleFormsAPI()
         self._used_nicknames = set()
+        self.ai_nickname = ai_nickname
         
         # Create team assignment data directory if it doesn't exist
         self.data_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'team_assignment')
@@ -29,6 +31,19 @@ class ConsentProcessor:
         
         Returns:
             str: A unique nickname
+        """
+        while True:
+            nickname = generate_name(style='capital')
+            if nickname not in self._used_nicknames:
+                self._used_nicknames.add(nickname)
+                return nickname
+    
+    def _generate_unique_ai_nickname(self) -> str:
+        """
+        Generate a unique nickname for AI that hasn't been used before.
+        
+        Returns:
+            str: A unique AI nickname
         """
         while True:
             nickname = generate_name(style='capital')
@@ -105,6 +120,23 @@ class ConsentProcessor:
             'team_id': [team_assignments[email] for email in participant_emails],
             'condition': [condition_assignments[team_assignments[email]] for email in participant_emails]
         })
+        
+        # Add AI to treatment teams with consistent nickname
+        for team_id in assignments_df['team_id'].unique():
+            if condition_assignments[team_id] == 'treatment':
+                # Use the consistent AI nickname
+                ai_nickname = self.ai_nickname or 'AI Teammate'
+                # Check if AI is already added to this team
+                team_data = assignments_df[assignments_df['team_id'] == team_id]
+                if not any((team_data['respondent_email'] == 'assistant').values):
+                    # Add a new row for the AI
+                    ai_row = pd.DataFrame({
+                        'respondent_email': ['assistant'],
+                        'nickname': [ai_nickname],
+                        'team_id': [team_id],
+                        'condition': ['treatment']
+                    })
+                    assignments_df = pd.concat([assignments_df, ai_row], ignore_index=True)
         
         # Print team assignment summary
         print("\nTeam Assignment Summary:")

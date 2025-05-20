@@ -45,7 +45,7 @@ def randomized_team_assignment(participants: Union[pd.DataFrame, List[str]], tea
     # Assign conditions to teams
     team_conditions = {}
     for i in range(num_teams):
-        team_id = f"Team {i+1}"
+        team_id = str(i + 1)  # Just use the number as team_id
         # Alternate between control and treatment
         condition = conditions[i % len(conditions)]
         team_conditions[team_id] = condition
