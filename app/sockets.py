@@ -348,6 +348,23 @@ def register_socket_handlers(socketio):
             
             logger.info(f"Received message from {nickname} ({user_email}) with SID {current_sid}: {message_content}")
             
+            # Create message object with user_email for identification
+            message = Message(
+                content=message_content,
+                user_id=user_email,  # Use email for identification
+                channel_name=room_name,
+                ts=timestamp,
+                type='chat',
+                role='user'
+            )
+            
+            # Create user profile dict for the pipeline
+            user_profile_dict = {
+                'user_id': user_email,
+                'name': nickname,
+                'room_id': room_name
+            }
+            
             # Immediately broadcast the user message to all clients in the room
             emit_msg = {
                 'user': nickname,  # Use nickname for display
@@ -361,60 +378,59 @@ def register_socket_handlers(socketio):
             
             # Process message through pipeline for AI response if appropriate
             if room['pipeline']:
-                # Create message object with user_email for identification
-                message = Message(
-                    content=message_content,
-                    user_id=user_email,  # Use email for identification
-                    channel_name=room_name,
-                    ts=timestamp,
-                    type='chat',
-                    role='user'
+                # Start background task for AI processing
+                socketio.start_background_task(
+                    target=process_ai_response,
+                    room_name=room_name,
+                    pipeline=room['pipeline'],
+                    message=message,
+                    user_profile_dict=user_profile_dict
                 )
-                
-                # Create user profile dict for the pipeline
-                user_profile_dict = {
-                    'user_id': user_email,
-                    'name': nickname,
-                    'room_id': room_name
-                }
-                
-                # Get room condition from experiment data
-                experiment_manager = get_experiment_manager()
-                room_info = experiment_manager.experiment_data['rooms'].get(room_name)
-                
-                # Process message through pipeline for both conditions
-                response = room['pipeline'].process_message(message, user_profile_dict)
-                
-                # Only handle AI responses for treatment condition
-                if room_info and room_info['condition'] == 'treatment' and response:
-                    # Get AI nickname from database
-                    ai_nickname = room['pipeline'].db_manager.get_user_nickname('assistant')
-                    if not ai_nickname:
-                        # Fallback to experiment data
-                        try:
-                            team_id = session.get('team_id')
-                            if team_id in experiment_manager.experiment_data['teams']:
-                                team_data = experiment_manager.experiment_data['teams'][team_id]
-                                if 'nicknames' in team_data and len(team_data['nicknames']) > 0:
-                                    ai_nickname = team_data['nicknames'][-1]
-                        except Exception as e:
-                            logger.error(f"Error getting AI nickname: {str(e)}")
-                            ai_nickname = 'AI Assistant'  # Consistent fallback
-                    
-                    # Broadcast AI message to room using the same socket connection
-                    ai_timestamp = time.time()
-                    emit('message', {
-                        'user': ai_nickname,
-                        'user_id': 'assistant',  # Consistent AI user ID
-                        'text': response,
-                        'timestamp': ai_timestamp,
-                        'message_id': f"assistant:{response}:{ai_timestamp}",
-                        'nickname': ai_nickname
-                    }, room=room_name)
                     
         except Exception as e:
             logger.error(f"Error in handle_message: {str(e)}")
             emit('error', {'message': 'Error processing message'})
+
+    def process_ai_response(room_name, pipeline, message, user_profile_dict):
+        """Process AI response in background"""
+        try:
+            # Get room condition from experiment data
+            experiment_manager = get_experiment_manager()
+            room_info = experiment_manager.experiment_data['rooms'].get(room_name)
+            
+            # Process message through pipeline
+            response = pipeline.process_message(message, user_profile_dict)
+            
+            # Only handle AI responses for treatment condition
+            if room_info and room_info['condition'] == 'treatment' and response:
+                # Get AI nickname from database
+                logger.info('Starting AI bg processing')
+                ai_nickname = pipeline.db_manager.get_user_nickname('assistant')
+                if not ai_nickname:
+                    # Fallback to experiment data
+                    try:
+                        team_id = session.get('team_id')
+                        if team_id in experiment_manager.experiment_data['teams']:
+                            team_data = experiment_manager.experiment_data['teams'][team_id]
+                            if 'nicknames' in team_data and len(team_data['nicknames']) > 0:
+                                ai_nickname = team_data['nicknames'][-1]
+                    except Exception as e:
+                        logger.error(f"Error getting AI nickname: {str(e)}")
+                        ai_nickname = 'AI Assistant'  # Consistent fallback
+                
+                # Broadcast AI message to room
+                ai_timestamp = time.time()
+                socketio.emit('message', {
+                    'user': ai_nickname,
+                    'user_id': 'assistant',  # Consistent AI user ID
+                    'text': response,
+                    'timestamp': ai_timestamp,
+                    'message_id': f"assistant:{response}:{ai_timestamp}",
+                    'nickname': ai_nickname
+                }, room=room_name)
+                
+        except Exception as e:
+            logger.error(f"Error in AI background task: {str(e)}")
 
     @socketio.on('update_personality')
     def handle_personality_update(data):

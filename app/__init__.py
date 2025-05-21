@@ -1,3 +1,9 @@
+import os
+os.environ["EVENTLET_NO_GREENDNS"] = "yes"
+
+import eventlet
+eventlet.monkey_patch()
+
 from flask import Flask
 from flask_socketio import SocketIO
 from .config import configure_app
@@ -33,7 +39,7 @@ def create_app():
                      ping_timeout=120,     # Increase timeout to 120s to be more tolerant of network issues
                      ping_interval=10,     # More frequent pings (every 10s) to detect issues earlier
                      max_http_buffer_size=1e8,  # Larger buffer size for more stable connections
-                     async_mode='gevent')  # Use gevent for better performance
+                     async_mode='eventlet')  # Use gevent for better performance
     register_socket_handlers(socketio)
     
     # Add socketio to app context

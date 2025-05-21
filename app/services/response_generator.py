@@ -203,11 +203,11 @@ When responding:
                 temperature=temperature
             )
             
-            if response:
-                # Add a natural typing delay
-                delay = self._calculate_typing_delay(response)
-                logger.info(f"Adding typing delay of {delay:.1f} seconds")
-                time.sleep(delay)
+            # if response:
+            #     # Add a natural typing delay
+            #     delay = self._calculate_typing_delay(response)
+            #     logger.info(f"Adding typing delay of {delay:.1f} seconds")
+            #     time.sleep(delay)
             
             return response
             
