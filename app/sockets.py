@@ -530,6 +530,12 @@ def register_socket_handlers(socketio):
             if not room_info:
                 return
             
+            # Force write any buffered messages to database
+            room = active_rooms[room_name]
+            if room['pipeline']:
+                if hasattr(room['pipeline'], 'memory_manager'):
+                    room['pipeline'].memory_manager.force_write_to_db(room_name)
+            
             # Mark room as completed but don't delete it
             room_info['completed'] = True
             room_info['end_time'] = end_time

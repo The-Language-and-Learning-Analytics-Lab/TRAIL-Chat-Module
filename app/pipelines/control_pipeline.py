@@ -4,6 +4,7 @@ from ..models.models import Message
 from ..models.web_config import WebBotConfig
 from ..pipelines.pipeline_base import BasePipeline
 from ..services.database_manager import DatabaseManager
+from ..services.memory_manager import MemoryManager
 import time
 
 logger = logging.getLogger(__name__)
@@ -22,8 +23,9 @@ class ControlPipeline(BasePipeline):
         self.config = config  # Store config directly
         self.room_name = room_name
         
-        # Initialize database manager
+        # Initialize managers
         self.db_manager = DatabaseManager(config)
+        self.memory_manager = MemoryManager(config)
         
         # Load task for this room
         if room_name:
@@ -72,13 +74,13 @@ class ControlPipeline(BasePipeline):
                 logger.info(f"Updating message channel from {message.channel_name} to {channel_name}")
                 message.channel_name = channel_name
             
-            # Save message to database
+            # Add message to memory manager (which handles DB operations in batches)
             try:
-                logger.info(f"Saving message to database - Channel: {message.channel_name}, User: {message.user_id}, Content: {message.content[:50]}...")
-                self.db_manager.save_message(message)
-                logger.info("Message saved successfully")
+                logger.info(f"Adding message to memory manager - Channel: {message.channel_name}, User: {message.user_id}")
+                self.memory_manager.add_message(message, user_profile_dict)
+                logger.info("Message added successfully")
             except Exception as e:
-                logger.error(f"Error saving message to database: {str(e)}")
+                logger.error(f"Error adding message to memory: {str(e)}")
                 raise
             
             return None  # Control condition has no AI responses

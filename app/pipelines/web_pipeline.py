@@ -108,12 +108,8 @@ class WebPipeline(BasePipeline):
                 logger.info(f"Updating message channel from {message.channel_name} to {channel_name}")
                 message.channel_name = channel_name
             
-            # Step 3: Save message to database
-            logger.info(f"Step 3: Saving message to database - Channel: {message.channel_name}, User: {message.user_id}")
-            self.db_manager.save_message(message)
-            
-            # Step 4: Add message to memory manager
-            logger.info(f"Step 4: Adding message to memory manager")
+            # Step 3-4: Add message to memory manager (which now handles DB operations in batches)
+            logger.info(f"Step 3-4: Adding message to memory manager")
             self.memory_manager.add_message(message, user_profile_dict)
             
             # Step 5: Decide whether to respond
@@ -133,8 +129,8 @@ class WebPipeline(BasePipeline):
                 )
                 
                 if response:
-                    # Step 7: Create and save AI response message
-                    logger.info("Step 7: Saving AI response")
+                    # Step 7: Create and add AI response message to memory
+                    logger.info("Step 7: Adding AI response to memory")
                     ai_message = Message(
                         content=response,
                         user_id='assistant',  # Use consistent ID for AI
@@ -143,7 +139,6 @@ class WebPipeline(BasePipeline):
                         type='chat',
                         role='assistant'
                     )
-                    self.db_manager.save_message(ai_message)
                     self.memory_manager.add_message(ai_message, user_profile_dict)
             
             return response
