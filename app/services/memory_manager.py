@@ -7,48 +7,180 @@ from ..models.memory_models import LongTermMemory, ConversationMemory
 from ..utils.llm_cache import LLMCache
 from ..services.database_manager import DatabaseManager
 import sqlite3
+import threading
 
 logger = logging.getLogger(__name__)
 
 class MemoryManager:
     def __init__(self, config: BotConfig):
         self.config = config
-        self.db_manager = DatabaseManager(config)
+        self.channel_queues = {}  # channel_name -> {"message_queue": [], "memory_queue": []}
+        self.queue_locks = {}  # channel_name -> threading.Lock()
+        self.db_manager = config.db_manager if hasattr(config, 'db_manager') else None
         self.conversations = {}
         self.short_term_limit = 20  # Keep last 20 messages
         self.memory_threshold = 10   # Generate long-term memory every 10 messages
         self.llm_cache = LLMCache(cache_dir="cache/memory")
         
-    def add_message(self, message: Message, user_profile_dict: Dict[str, str]) -> None:
-        """Add a new message to memory"""
-        channel = message.channel_name
-        
-        # Initialize conversation memory if needed
-        if channel not in self.conversations:
-            # Load previous messages from the database
-            self.conversations[channel] = self._load_conversation(channel)
-            logger.info(f"Initialized conversation for channel {channel} with {len(self.conversations[channel]['messages'])} messages")
-        
-        conv_memory = self.conversations[channel]
-        
-        # Add message to short-term memory
-        msg_dict = {
-            "role": message.role,
-            "content": message.content,
-            "user_id": message.user_id,
-            "ts": message.ts,
-            "name": user_profile_dict.get(message.user_id, message.user_id)
-        }
-        conv_memory["messages"].append(msg_dict)
-        
-        # Trim short-term memory if needed
-        if len(conv_memory["messages"]) > self.short_term_limit:
-            conv_memory["messages"] = conv_memory["messages"][-self.short_term_limit:]
-        
-        # Generate long-term memory if threshold reached and we have messages
-        if len(conv_memory["messages"]) >= self.memory_threshold:
-            if self._generate_long_term_memory(conv_memory, channel):
-                conv_memory["messages"] = []  # Only clear if memory was generated successfully
+    def _get_or_create_channel_queues(self, channel_name: str) -> Dict:
+        """Get or create message and memory queues for a channel"""
+        if channel_name not in self.channel_queues:
+            self.channel_queues[channel_name] = {
+                "message_queue": [],
+                "memory_queue": []
+            }
+            self.queue_locks[channel_name] = threading.Lock()
+        return self.channel_queues[channel_name]
+
+    def get_recent_context(self, channel_name: str, limit: int = 10) -> List[Dict]:
+        """Get recent conversation context for a channel"""
+        try:
+            # Get messages from memory queues
+            conv_data = self._get_or_create_channel_queues(channel_name)
+            recent_messages = []
+            
+            with self.queue_locks[channel_name]:
+                # Get recent messages from queue
+                recent_messages = list(conv_data["message_queue"])[-limit:]
+            
+            # Get additional messages from database if needed
+            if len(recent_messages) < limit and self.db_manager:
+                try:
+                    # Get messages from history table
+                    history_messages = self._get_messages_from_history_table(channel_name)
+                    # Get messages from messages table
+                    options = {
+                        "channel_name": channel_name,
+                        "limit": limit - len(recent_messages)
+                    }
+                    db_messages = self.db_manager.get_history(options)
+                    
+                    # Combine and sort all messages
+                    all_messages = recent_messages + history_messages + db_messages
+                    all_messages.sort(key=lambda x: x['ts'])
+                    recent_messages = all_messages[-limit:]
+                except Exception as e:
+                    logger.error(f"Error getting messages from database: {str(e)}")
+            
+            return recent_messages
+            
+        except Exception as e:
+            logger.error(f"Error getting recent context: {str(e)}")
+            return []
+
+    def _get_messages_from_history_table(self, channel_name: str) -> List[Dict]:
+        """Get messages from the history table"""
+        if not self.db_manager:
+            return []
+        try:
+            return self.db_manager.get_channel_history(channel_name)
+        except Exception as e:
+            logger.error(f"Error getting messages from history table: {str(e)}")
+            return []
+
+    def get_context(self, channel_name: str) -> Dict:
+        """Get full context for a channel including messages and memories"""
+        try:
+            # Get recent messages
+            recent_messages = self.get_recent_context(channel_name)
+            
+            # Get memories
+            conv_data = self._get_or_create_channel_queues(channel_name)
+            memories = []
+            with self.queue_locks[channel_name]:
+                memories = list(conv_data["memory_queue"])
+            
+            return {
+                "messages": recent_messages,
+                "memories": memories
+            }
+        except Exception as e:
+            logger.error(f"Error getting context: {str(e)}")
+            return {"messages": [], "memories": []}
+
+    def add_message(self, room_name: str, message: Message) -> Dict:
+        """Add a message to the room's memory"""
+        try:
+            # Convert Message object to dictionary if needed
+            if hasattr(message, 'to_dict'):
+                message_dict = message.to_dict()
+            elif hasattr(message, '__dict__'):
+                message_dict = {
+                    'role': str(getattr(message, 'role', 'user')),
+                    'content': str(getattr(message, 'content', '')),
+                    'user_id': str(getattr(message, 'user_id', '')),
+                    'ts': float(getattr(message, 'ts', time.time())),
+                    'type': str(getattr(message, 'type', 'message')),
+                    'name': str(getattr(message, 'user_id', ''))
+                }
+            elif isinstance(message, dict):
+                message_dict = {
+                    'role': str(message.get('role', 'user')),
+                    'content': str(message.get('content', '')),
+                    'user_id': str(message.get('user_id', '')),
+                    'ts': float(message.get('ts', time.time())),
+                    'type': str(message.get('type', 'message')),
+                    'name': str(message.get('name', message.get('user_id', '')))
+                }
+            else:
+                raise ValueError(f"Unsupported message type: {type(message)}")
+
+            # Ensure all values are hashable
+            for key, value in message_dict.items():
+                if not isinstance(value, (str, float, int)):
+                    message_dict[key] = str(value)
+
+            # Add to message queue using channel_queues
+            conv_data = self._get_or_create_channel_queues(room_name)
+            with self.queue_locks[room_name]:
+                conv_data["message_queue"].append(message_dict)
+                # Keep only last 100 messages
+                if len(conv_data["message_queue"]) > 100:
+                    conv_data["message_queue"] = conv_data["message_queue"][-100:]
+            
+            return message_dict
+            
+        except Exception as e:
+            logger.error(f"Error adding message: {str(e)}")
+            logger.error(f"Message type: {type(message)}")
+            logger.error(f"Message content: {message}")
+            # Return a safe default message
+            return {
+                'role': 'user',
+                'content': '',
+                'user_id': '',
+                'ts': time.time(),
+                'type': 'message',
+                'name': ''
+            }
+
+    def add_memory(self, channel_name: str, memory: Dict) -> None:
+        """Add a memory to the channel's queue"""
+        try:
+            conv_data = self._get_or_create_channel_queues(channel_name)
+            with self.queue_locks[channel_name]:
+                conv_data["memory_queue"].append(memory)
+                # Keep only the last 50 memories
+                if len(conv_data["memory_queue"]) > 50:
+                    conv_data["memory_queue"] = conv_data["memory_queue"][-50:]
+        except Exception as e:
+            logger.error(f"Error adding memory: {str(e)}")
+
+    def save_all_queues(self, channel_name: str) -> None:
+        """Save all queues to the database"""
+        if not self.db_manager:
+            return
+        try:
+            conv_data = self._get_or_create_channel_queues(channel_name)
+            with self.queue_locks[channel_name]:
+                # Save messages
+                for message in conv_data["message_queue"]:
+                    self.db_manager.save_message(message)
+                # Save memories
+                for memory in conv_data["memory_queue"]:
+                    self.db_manager.save_memory(memory)
+        except Exception as e:
+            logger.error(f"Error saving queues: {str(e)}")
     
     def _load_conversation(self, channel_name: str) -> Dict:
         """Load conversation history for a channel from both history and messages tables"""
@@ -144,79 +276,6 @@ class MemoryManager:
         # Convert participants set to list before returning
         conversation["participants"] = list(conversation["participants"])
         return conversation
-    
-    def _get_messages_from_history_table(self, channel_name: str) -> List[Dict]:
-        """Query messages directly from the history table
-        
-        Args:
-            channel_name (str): Channel/room name to query
-            
-        Returns:
-            List[Dict]: Messages from the history table
-        """
-        messages = []
-        try:
-            db_path = self.db_manager._get_db_path()
-            conn = sqlite3.connect(db_path)
-            cursor = conn.cursor()
-            
-            # Query the most recent messages directly from the database
-            cursor.execute('''
-                SELECT user_id, channel_name, content, ts, role 
-                FROM history 
-                WHERE channel_name = ? 
-                ORDER BY ts DESC 
-                LIMIT ?
-            ''', (channel_name, self.short_term_limit))
-            
-            rows = cursor.fetchall()
-            
-            for row in rows:
-                messages.append({
-                    'user_id': row[0],
-                    'channel_name': row[1],
-                    'content': row[2],
-                    'ts': row[3],
-                    'role': row[4]
-                })
-            
-            cursor.close()
-            conn.close()
-        except Exception as e:
-            logger.error(f"Error querying history table: {str(e)}")
-        
-        return messages
-    
-    def get_context(self, channel: str) -> List[Dict]:
-        """Get the current context for a channel, including messages and memories"""
-        try:
-            # Load conversation memory
-            conv_memory = self._load_conversation(channel)
-            context = []
-            
-            # Add long-term memories if available
-            if conv_memory.get("long_term_memories"):
-                for memory in conv_memory["long_term_memories"]:
-                    # memory is already a formatted string from _format_long_term_memory
-                    context.append({
-                        "role": "system",
-                        "content": memory,  # memory is already a string
-                        "ts": conv_memory.get("last_memory_ts", time.time())
-                    })
-            
-            # Add recent messages
-            if conv_memory.get("messages"):
-                context.extend(conv_memory["messages"])
-            
-            # Sort all context by timestamp
-            context.sort(key=lambda x: x.get("ts", 0))
-            
-            return context
-            
-        except Exception as e:
-            logger.error(f"Error getting context for channel {channel}: {str(e)}")
-            # Return empty context on error - response generator will handle system prompt
-            return []
     
     def _generate_long_term_memory(self, conv_memory: Dict, channel_name: str) -> Optional[int]:
         """Generate a long-term memory from the conversation memory"""

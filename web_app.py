@@ -12,4 +12,4 @@ if __name__ == '__main__':
     for ip in all_ips:
         print(f"http://{ip}:{port}")
     print("="*50 + "\n")
-    socketio.run(app, host='0.0.0.0', port=port, debug=False)
+    socketio.run(app, host='0.0.0.0', port=port, debug=True)

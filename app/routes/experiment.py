@@ -3,7 +3,7 @@ from ..services.experiment_manager import ExperimentManager
 from ..models.web_config import WebBotConfig
 import time
 import os
-from functools import wraps
+from functools import wraps, lru_cache
 
 experiment_bp = Blueprint('experiment', __name__)
 
@@ -24,20 +24,29 @@ def setup_auth_required(f):
         return f(*args, **kwargs)
     return decorated_function
 
+@lru_cache(maxsize=1)
 def get_experiment_manager():
     """Get or create the experiment manager instance"""
-    global _experiment_manager
-    if _experiment_manager is None:
-        config = WebBotConfig(
-            openai_api_key=current_app.config['OPENAI_API_KEY'],
-            chatgpt_model=current_app.config.get('CHATGPT_MODEL', 'gpt-3.5-turbo'),
-            sqlite_db_name='chat_history.db'  # Ensure database name is set
-        )
-        # Initialize database manager
-        from ..services.database_manager import DatabaseManager
-        config.db_manager = DatabaseManager(config)
-        _experiment_manager = ExperimentManager(config)
-    return _experiment_manager
+    from ..services.experiment_manager import ExperimentManager
+    from ..models.web_config import WebBotConfig
+    
+    # Create config object
+    config = WebBotConfig(
+        openai_api_key=current_app.config['OPENAI_API_KEY'],
+        chatgpt_model=current_app.config.get('CHATGPT_MODEL', 'gpt-3.5-turbo'),
+        sqlite_db_name='chat_history.db'
+    )
+    
+    # Initialize database manager
+    from ..services.database_manager import DatabaseManager
+    config.db_manager = DatabaseManager(config)
+    
+    # Create experiment manager with config
+    return ExperimentManager(config)
+
+def clear_experiment_manager():
+    """Clear the cached experiment manager instance"""
+    get_experiment_manager.cache_clear()
 
 @experiment_bp.route('/setup_login', methods=['GET', 'POST'])
 def setup_login():
