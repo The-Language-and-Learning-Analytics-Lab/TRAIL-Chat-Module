@@ -67,6 +67,31 @@ def room(room_name):
             flash('Error: Room not found.', 'error')
             return redirect(url_for('experiment.login'))
     
+    # Check if experiment has ended
+    try:
+        current_time = time.time()
+        end_time = float(room_info['end_time'])
+        
+        if current_time >= end_time:
+            current_app.logger.info(f"Experiment has ended for room {room_name} (end_time: {end_time}, current: {current_time})")
+            # Clean up room resources
+            if room_name in experiment_manager.active_pipelines:
+                try:
+                    pipeline = experiment_manager.active_pipelines[room_name]
+                    if pipeline:
+                        pipeline.stop()
+                    experiment_manager.active_pipelines.pop(room_name, None)
+                    active_rooms.pop(room_name, None)
+                    current_app.logger.info(f"Cleaned up resources for ended room {room_name}")
+                except Exception as e:
+                    current_app.logger.error(f"Error cleaning up room resources: {str(e)}")
+            
+            flash('This experiment has ended. Thank you for your participation.', 'info')
+            return redirect(url_for('experiment.login'))
+            
+    except (ValueError, KeyError) as e:
+        current_app.logger.error(f"Error checking experiment end time: {str(e)}")
+    
     # Get or create pipeline
     pipeline = experiment_manager.get_pipeline(room_name)
     if not pipeline:

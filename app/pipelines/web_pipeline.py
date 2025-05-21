@@ -1,10 +1,10 @@
 import gevent.monkey
-# Patch everything before other imports
-gevent.monkey.patch_all(thread=True, socket=True)
+# Patch everything EXCEPT threading to avoid conflicts with fork handling
+gevent.monkey.patch_all(thread=False, socket=True)
 
 import logging
 import time
-from typing import Dict, Optional, Union
+from typing import Dict, Optional, Union, Tuple
 from ..models.models import Message
 from ..models.web_config import WebBotConfig
 from ..pipelines.pipeline_base import BasePipeline
@@ -16,34 +16,206 @@ from ..services.memory_manager import MemoryManager
 from ..sample_info.tasks import desert_survival_task
 import socket
 import gevent
-from gevent.event import Event
+from gevent.event import Event, AsyncResult
 from gevent.queue import Queue, Empty
 from gevent.greenlet import Greenlet
+from gevent.lock import BoundedSemaphore
 import os
+import atexit
+import threading
+import signal
 
 logger = logging.getLogger(__name__)
 
+def cleanup_gevent_threads():
+    """Clean up gevent threads on process exit"""
+    try:
+        hub = gevent.get_hub()
+        if hub is not None:
+            hub.destroy(destroy_loop=True)
+            hub.threadpool = None
+            logger.info("Cleaned up gevent hub and threads")
+    except Exception as e:
+        logger.error(f"Error cleaning up gevent threads: {str(e)}")
+
+# Register cleanup function
+atexit.register(cleanup_gevent_threads)
+
 def handle_fork():
     """Handle forking by reinitializing gevent"""
-    if hasattr(os, 'fork'):
-        # Re-initialize gevent after fork
-        gevent.reinit()
-        # Reset any thread-local storage
-        gevent.get_hub().threadpool = None
-        logger.info("Reinitialized gevent after fork")
+    try:
+        if hasattr(os, 'fork'):
+            # Stop any running greenlets
+            for greenlet in list(gevent.greenlet.Greenlet.getall()):
+                try:
+                    if not greenlet.dead:
+                        greenlet.kill(block=False)
+                except Exception:
+                    pass
+                    
+            # Reinitialize gevent
+            gevent.reinit()
+            gevent.get_hub()
+            logger.info("Successfully reinitialized gevent after fork")
+    except Exception as e:
+        logger.error(f"Error handling fork: {str(e)}")
+
+# Handle SIGCHLD to prevent zombie processes
+def handle_sigchld(signum, frame):
+    try:
+        while True:
+            pid, status = os.waitpid(-1, os.WNOHANG)
+            if pid == 0:
+                break
+    except ChildProcessError:
+        pass
+
+signal.signal(signal.SIGCHLD, handle_sigchld)
+
+class MessageProcessor:
+    """Dedicated message processor class"""
+    
+    def __init__(self, pipeline):
+        self.pipeline = pipeline
+        self.processing_lock = BoundedSemaphore(1)
+        self.message_queue = Queue(maxsize=1)
+        self.response_queue = Queue(maxsize=1)
+        self.stop_event = Event()
+        self.processor_greenlet = None
+        self.last_process_time = 0
+        self.consecutive_errors = 0
+        
+    def start(self):
+        """Start the message processor"""
+        if self.processor_greenlet is not None:
+            self.stop()
+        self.stop_event.clear()
+        self.processor_greenlet = gevent.spawn(self._process_loop)
+        logger.info("Message processor started")
+        
+    def stop(self):
+        """Stop the message processor"""
+        self.stop_event.set()
+        if self.processor_greenlet is not None:
+            try:
+                self.processor_greenlet.kill(block=False, timeout=2)
+            except Exception as e:
+                logger.error(f"Error killing processor greenlet: {str(e)}")
+            finally:
+                self.processor_greenlet = None
+        self._clear_queues()
+        logger.info("Message processor stopped")
+        
+    def _clear_queues(self):
+        """Clear message and response queues"""
+        while not self.message_queue.empty():
+            try:
+                self.message_queue.get_nowait()
+            except Empty:
+                pass
+        while not self.response_queue.empty():
+            try:
+                self.response_queue.get_nowait()
+            except Empty:
+                pass
+                
+    def submit_message(self, message: Message, user_profile: Dict[str, str]) -> AsyncResult:
+        """Submit a message for processing and return an AsyncResult"""
+        result = AsyncResult()
+        if self.stop_event.is_set():
+            result.set(None)
+            return result
+            
+        try:
+            self.message_queue.put((message, user_profile, result), timeout=self.pipeline.QUEUE_TIMEOUT)
+            logger.info(f"Submitted message for processing: {message.content[:50]}...")
+        except gevent.queue.Full:
+            logger.warning("Message queue full, message rejected")
+            result.set(None)
+        return result
+        
+    def _check_experiment_time(self) -> bool:
+        """Check if experiment time has ended"""
+        if not self.pipeline._end_time:
+            return False
+            
+        current_time = time.time()
+        if current_time >= self.pipeline._end_time:
+            # Double check with database
+            try:
+                if self.pipeline.room_name:
+                    room_info = self.pipeline.db_manager.get_room_info(self.pipeline.room_name)
+                    if room_info and 'end_time' in room_info:
+                        self.pipeline._end_time = float(room_info['end_time'])
+                        # Recheck with updated end time
+                        return current_time >= self.pipeline._end_time
+            except Exception as e:
+                logger.error(f"Error checking experiment end time: {str(e)}")
+                return False
+                
+        return current_time >= self.pipeline._end_time
+        
+    def _process_loop(self):
+        """Main processing loop"""
+        while not self.stop_event.is_set():
+            try:
+                # Check experiment end time
+                if self._check_experiment_time():
+                    logger.info(f"Experiment time ended (end_time: {self.pipeline._end_time}, current: {time.time()})")
+                    self.stop()
+                    break
+                    
+                # Get next message
+                try:
+                    message, user_profile, result = self.message_queue.get(timeout=self.pipeline.QUEUE_TIMEOUT)
+                except Empty:
+                    gevent.sleep(self.pipeline.RESPONSE_CHECK_INTERVAL)
+                    continue
+                    
+                # Process message with lock
+                with self.processing_lock:
+                    try:
+                        # Ensure minimum time between responses
+                        time_since_last = time.time() - self.last_process_time
+                        if time_since_last < self.pipeline.MIN_TIME_BETWEEN_RESPONSES:
+                            gevent.sleep(self.pipeline.MIN_TIME_BETWEEN_RESPONSES - time_since_last)
+                        
+                        # Process message
+                        response = self.pipeline._process_message_internal(message, user_profile)
+                        self.last_process_time = time.time()
+                        self.consecutive_errors = 0
+                        
+                        # Set result
+                        result.set(response)
+                        logger.info(f"Processed message successfully: {message.content[:50]}...")
+                        
+                    except Exception as e:
+                        logger.error(f"Error processing message: {str(e)}", exc_info=True)
+                        self.consecutive_errors += 1
+                        result.set_exception(e)
+                        
+                        if self.consecutive_errors >= 3:
+                            logger.error("Too many consecutive errors, resetting processor")
+                            self.stop()
+                            self.start()
+                            break
+                            
+            except Exception as e:
+                logger.error(f"Error in process loop: {str(e)}", exc_info=True)
+                gevent.sleep(1)  # Prevent tight error loop
 
 class WebPipeline(BasePipeline):
     # Class-level constants for timing and interruption control
-    MAX_PROCESS_TIMEOUT = 15.0  # Maximum seconds to wait for a response (reduced from 30)
-    INTERRUPT_WAIT_TIMEOUT = 0.5  # Seconds to wait for interruption (reduced from 1.0)
+    MAX_PROCESS_TIMEOUT = 60.0  # Maximum seconds to wait for a response
+    INTERRUPT_WAIT_TIMEOUT = 0.5  # Seconds to wait for interruption
     MAX_CONSECUTIVE_INTERRUPTS = 3  # Maximum number of consecutive interruptions
-    MIN_TIME_BETWEEN_RESPONSES = 0.5  # Minimum seconds between responses (reduced from 1.0)
-    QUEUE_TIMEOUT = 2.0  # Seconds to wait for queue operations
+    MIN_TIME_BETWEEN_RESPONSES = 0.5  # Minimum seconds between responses
+    QUEUE_TIMEOUT = 5.0  # Seconds to wait for queue operations
     RESPONSE_CHECK_INTERVAL = 0.1  # Seconds between response checks
     
     def __init__(self, config: WebBotConfig, room_name: str = None, task: str = None, personality: Optional[Personality] = None):
         """Initialize the web pipeline with config and optional room name and task"""
-        # Handle potential forking
+        # Handle forking first
         handle_fork()
         
         self.config = config
@@ -54,9 +226,14 @@ class WebPipeline(BasePipeline):
         self._last_response_time = 0
         self._consecutive_interrupts = 0
         self._running = True  # Flag to control the processing loop
+        self._end_time = None  # Store experiment end time
+        self._stop_event = Event()  # Event for stopping the processing loop
         
         # Initialize managers
         self.db_manager = DatabaseManager(config)
+        
+        # Initialize message processor
+        self.processor = MessageProcessor(self)
         
         # Try to load saved task for this room, or use provided/default task
         if room_name:
@@ -65,6 +242,19 @@ class WebPipeline(BasePipeline):
             # Save task if it's new or different
             if task and task != saved_task:
                 self.db_manager.save_task(room_name, task)
+                
+            # Load experiment end time if available
+            try:
+                room_info = self.db_manager.get_room_info(room_name)
+                if room_info and 'end_time' in room_info:
+                    self._end_time = float(room_info['end_time'])
+                    logger.info(f"Loaded experiment end time: {self._end_time}")
+                    # Check if experiment has already ended
+                    if time.time() >= self._end_time:
+                        logger.info(f"Experiment already ended (end_time: {self._end_time})")
+                        self._running = False
+            except Exception as e:
+                logger.error(f"Error loading experiment end time: {str(e)}")
         else:
             self.task = task if task is not None else desert_survival_task
             
@@ -88,9 +278,12 @@ class WebPipeline(BasePipeline):
         # Initialize response generator with personality and task
         self.response_generator = ResponseGenerator(config, self.personality, self.task)
         
-        # Start message processing loop
-        self._start_processing_loop()
-        logger.info(f"Pipeline initialized for room {room_name}")
+        # Start processor only if experiment hasn't ended
+        if self._running:
+            self.processor.start()
+            logger.info(f"Pipeline initialized for room {room_name}")
+        else:
+            logger.info(f"Pipeline not started - experiment already ended for room {room_name}")
 
     def _start_processing_loop(self):
         """Start the message processing loop in a new greenlet"""
@@ -98,27 +291,63 @@ class WebPipeline(BasePipeline):
             logger.info("Starting message processing loop")
             consecutive_errors = 0
             last_successful_process = time.time()
+            idle_time = 0  # Track how long we've been idle
             
-            while self._running:
+            while not self._stop_event.is_set():
                 try:
+                    # Check if experiment has ended
+                    if self._end_time:
+                        current_time = time.time()
+                        if current_time >= self._end_time:
+                            # Double check with database before stopping
+                            try:
+                                if self.room_name:
+                                    room_info = self.db_manager.get_room_info(self.room_name)
+                                    if room_info and 'end_time' in room_info:
+                                        self._end_time = float(room_info['end_time'])
+                                        # Only stop if still ended after refresh
+                                        if current_time >= self._end_time:
+                                            logger.info(f"Experiment time has ended (end_time: {self._end_time}, current: {current_time}), stopping processor")
+                                            self.stop()
+                                            break
+                            except Exception as e:
+                                logger.error(f"Error checking experiment end time: {str(e)}")
+                    
                     # Get message from queue with timeout
                     try:
                         message, user_profile_dict = self._message_queue.get(timeout=self.QUEUE_TIMEOUT)
                         logger.info(f"Processing message: {message.content[:50]}...")
+                        idle_time = 0  # Reset idle time when we get a message
                     except Empty:
-                        # Check health of processing loop
-                        if time.time() - last_successful_process > self.MAX_PROCESS_TIMEOUT * 2:
-                            logger.warning("Processing loop appears stalled, resetting...")
-                            self._reset_processing_state()
-                            last_successful_process = time.time()
+                        if self._stop_event.is_set():
+                            break
+                        idle_time += self.QUEUE_TIMEOUT
+                        # Only check health if we've been idle for a while
+                        if idle_time >= self.MAX_PROCESS_TIMEOUT:
+                            logger.info(f"Processing loop idle for {idle_time} seconds, checking room info...")
+                            try:
+                                # Refresh end time from database
+                                if self.room_name:
+                                    room_info = self.db_manager.get_room_info(self.room_name)
+                                    if room_info and 'end_time' in room_info:
+                                        self._end_time = float(room_info['end_time'])
+                                        logger.info(f"Refreshed experiment end time: {self._end_time}")
+                            except Exception as e:
+                                logger.error(f"Error refreshing room info: {str(e)}")
+                            
+                            # Only reset if we've had errors
+                            if consecutive_errors > 0:
+                                self._reset_processing_state()
+                                consecutive_errors = 0
+                            idle_time = 0
                         gevent.sleep(self.RESPONSE_CHECK_INTERVAL)
                         continue
-
+                        
                     # Process message and get response
                     response = self._process_message_internal(message, user_profile_dict)
                     
                     # Put response in response queue if we got one
-                    if response:
+                    if response and not self._stop_event.is_set():
                         try:
                             self._response_queue.put(response, timeout=self.QUEUE_TIMEOUT)
                             self._last_response_time = time.time()
@@ -130,23 +359,34 @@ class WebPipeline(BasePipeline):
                             logger.warning("Response queue full, discarding response")
                             
                 except Exception as e:
-                    consecutive_errors += 1
-                    logger.error(f"Error in processing loop: {str(e)}", exc_info=True)
-                    
-                    # If we've had too many consecutive errors, reset the processing state
-                    if consecutive_errors >= 3:
-                        logger.error("Too many consecutive errors, resetting processing state...")
-                        self._reset_processing_state()
-                        consecutive_errors = 0
+                    if not self._stop_event.is_set():
+                        consecutive_errors += 1
+                        logger.error(f"Error in processing loop: {str(e)}", exc_info=True)
+                        
+                        # If we've had too many consecutive errors, reset the processing state
+                        if consecutive_errors >= 3:
+                            logger.error("Too many consecutive errors, resetting processing state...")
+                            self._reset_processing_state()
+                            consecutive_errors = 0
                 finally:
-                    gevent.sleep(0)  # Always yield to other greenlets
-                
+                    # Ensure we yield control back to the event loop
+                    if not self._stop_event.is_set():
+                        gevent.idle()
+                    
+            logger.info("Processing loop stopped")
+                    
         # Kill existing greenlet if it exists
-        if self._current_greenlet:
-            self._current_greenlet.kill()
+        if self._current_greenlet and not self._current_greenlet.dead:
+            try:
+                self._current_greenlet.kill(block=False, timeout=2)
+            except Exception as e:
+                logger.error(f"Error killing existing greenlet: {str(e)}")
             
-        # Start new processing loop
+        # Reset state before starting new loop
+        self._stop_event.clear()
         self._running = True
+        self._last_response_time = 0  # Reset response timer
+        self._consecutive_interrupts = 0  # Reset interrupt counter
         self._current_greenlet = gevent.spawn(processing_loop)
         logger.info("Message processing loop started")
 
@@ -169,9 +409,17 @@ class WebPipeline(BasePipeline):
             self._consecutive_interrupts = 0
             self._last_response_time = 0
             
-            # Ensure memory manager queues are saved
-            if hasattr(self, 'memory_manager'):
-                self.memory_manager.save_all_queues(self.room_name)
+            # Only try to save queues if memory manager exists and channel exists
+            if hasattr(self, 'memory_manager') and self._running and self.room_name:
+                logger.info(f"Attempting to save queues for {self.room_name} during reset (running={self._running})")
+                # Check if channel still exists in memory manager
+                if self.room_name in self.memory_manager.conversations:
+                    # Don't clean up since this is just a reset
+                    self.memory_manager.save_all_queues(self.room_name, cleanup=False)
+                else:
+                    # Try to recreate the channel if it doesn't exist
+                    logger.info(f"Recreating channel {self.room_name} during reset")
+                    self.memory_manager._get_or_create_channel_queues(self.room_name)
                 
             logger.info("Processing state reset completed")
         except Exception as e:
@@ -181,6 +429,11 @@ class WebPipeline(BasePipeline):
         """Process a message and return a response"""
         try:
             current_time = time.time()
+            
+            # Check if experiment has ended
+            if self._end_time and current_time >= self._end_time:
+                logger.info(f"Not processing message - experiment has ended (end_time: {self._end_time})")
+                return None
             
             # Convert message_data to Message object if needed
             if isinstance(message_data, Message):
@@ -216,21 +469,30 @@ class WebPipeline(BasePipeline):
                 return None
 
             # Wait for response with periodic checks
-            start_time = time.time()
-            while time.time() - start_time < self.MAX_PROCESS_TIMEOUT:
+            while True:
+                # Check experiment end time again
+                if self._end_time and time.time() >= self._end_time:
+                    logger.info(f"Stopping response wait - experiment has ended (end_time: {self._end_time})")
+                    return None
+                    
                 try:
                     response = self._response_queue.get(timeout=self.RESPONSE_CHECK_INTERVAL)
-                    logger.info("Got response from queue")
-                    return response
+                    if response:
+                        logger.info("Got response from queue")
+                        self._last_response_time = time.time()
+                        self._consecutive_interrupts = 0
+                        return response
                 except Empty:
                     # Check if the processing loop is still running
                     if not self._running or (self._current_greenlet and self._current_greenlet.dead):
-                        logger.error("Processing loop not running or dead, restarting...")
-                        self._start_processing_loop()
+                        # Only restart if experiment hasn't ended
+                        if not self._end_time or time.time() < self._end_time:
+                            logger.error("Processing loop not running or dead, restarting...")
+                            self._start_processing_loop()
+                        else:
+                            logger.info(f"Not restarting processing loop - experiment has ended (end_time: {self._end_time})")
+                            return None
                     continue
-
-            logger.warning("Timeout waiting for response")
-            return None
 
         except Exception as e:
             logger.error(f"Error in process_message: {str(e)}")
@@ -250,17 +512,49 @@ class WebPipeline(BasePipeline):
             # Step 3: Decide whether to respond
             logger.info("Step 3: Deciding whether to respond")
             should_respond = self.action_manager.should_respond(context)
-            if not should_respond:
-                return None
-
-            # Step 4: Generate response
-            logger.info("Step 4: Generating response")
-            response = self.response_generator.generate_response(context, message)
-
-            # Step 5: Save response if generated
-            if response:
-                logger.info("Step 5: Saving response")
-                self._save_response(response, message, user_profile_dict)
+            
+            # Step 4: Generate response if needed
+            response = None
+            if should_respond:
+                logger.info("Step 4: Generating response")
+                response = self.response_generator.generate_response(context, message)
+                
+                # Step 5: Save response if generated
+                if response:
+                    logger.info("Step 5: Saving response")
+                    try:
+                        # Create response message
+                        response_msg = Message(
+                            user_id='assistant',
+                            channel_name=message.channel_name,
+                            content=response,
+                            ts=time.time(),
+                            role='assistant'
+                        )
+                        
+                        # Add to memory manager without triggering immediate save
+                        with self.memory_manager.queue_locks[message.channel_name]:
+                            conv_data = self.memory_manager._get_or_create_channel_queues(message.channel_name)
+                            msg_dict = {
+                                "role": response_msg.role,
+                                "content": response_msg.content,
+                                "user_id": response_msg.user_id,
+                                "ts": response_msg.ts,
+                                "name": user_profile_dict.get('name', 'AI Assistant')
+                            }
+                            
+                            # Check for duplicates before adding
+                            msg_key = (msg_dict["user_id"], msg_dict["content"], msg_dict["ts"])
+                            existing_keys = {(m["user_id"], m["content"], m["ts"]) for m in conv_data["message_queue"]}
+                            
+                            if msg_key not in existing_keys:
+                                conv_data["message_queue"].append(msg_dict)
+                                conv_data["participants"].add(msg_dict["name"])
+                                logger.info(f"Added assistant response to memory: {response[:50]}...")
+                    
+                    except Exception as e:
+                        logger.error(f"Error saving response: {str(e)}", exc_info=True)
+                        return None
 
             return response
 
@@ -282,10 +576,7 @@ class WebPipeline(BasePipeline):
             
             logger.info(f"Saving assistant response to channel: {response_msg.channel_name}")
             
-            # Save to database
-            self.db_manager.save_message(response_msg)
-            
-            # Add to memory
+            # Add to memory manager which handles database writes
             self.memory_manager.add_message(response_msg, user_profile_dict)
             
         except Exception as e:
@@ -322,13 +613,18 @@ class WebPipeline(BasePipeline):
 
     def stop(self):
         """Stop the pipeline"""
-        logger.info("Stopping pipeline")
+        logger.info(f"Stopping pipeline for room {self.room_name}")
         self._running = False
+        self._stop_event.set()
+        
+        # Reset timers and counters
+        self._last_response_time = 0
+        self._consecutive_interrupts = 0
         
         # Kill the greenlet if it exists and isn't already dead
         if self._current_greenlet and not self._current_greenlet.dead:
             try:
-                self._current_greenlet.kill()
+                self._current_greenlet.kill(block=False, timeout=2)
             except Exception as e:
                 logger.error(f"Error killing greenlet: {str(e)}")
             finally:
@@ -347,8 +643,14 @@ class WebPipeline(BasePipeline):
             except Empty:
                 pass
         
-        # Stop memory manager
-        if hasattr(self, 'memory_manager'):
-            self.memory_manager.stop()
+        # Stop memory manager and clean up channel
+        if hasattr(self, 'memory_manager') and self.room_name:
+            try:
+                logger.info(f"Saving final queues for room {self.room_name} before stopping")
+                # Only clean up if we're really stopping (not just resetting)
+                cleanup = not self._running and not self._current_greenlet
+                self.memory_manager.save_all_queues(self.room_name, cleanup=cleanup)
+            except Exception as e:
+                logger.error(f"Error stopping memory manager: {str(e)}")
             
-        logger.info("Pipeline stopped") 
+        logger.info(f"Pipeline stopped for room {self.room_name}") 

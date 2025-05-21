@@ -25,6 +25,7 @@ class ExperimentManager:
             config (WebBotConfig): Configuration for the web bot
         """
         self.config = config
+        self.db_manager = config.db_manager  # Store db_manager reference
         
         # Generate AI nickname that will be consistent across all treatment rooms
         self.ai_nickname = generate_name(style='capital')
@@ -41,8 +42,32 @@ class ExperimentManager:
         # Load existing experiment data if available
         self.experiment_data = self._load_experiment_data()
         
+        # Clean up any existing pipelines before restoring
+        self._cleanup_existing_pipelines()
+        
         # Restore pipelines from experiment data
         self._restore_pipelines(self.experiment_data)
+    
+    def _cleanup_existing_pipelines(self):
+        """Clean up any existing pipelines before restoration"""
+        try:
+            # Stop all existing pipelines
+            for room_name, pipeline in list(self.active_pipelines.items()):
+                try:
+                    if pipeline:
+                        pipeline.stop()
+                    self.active_pipelines.pop(room_name, None)
+                    active_rooms.pop(room_name, None)
+                except Exception as e:
+                    logger.error(f"Error cleaning up pipeline for room {room_name}: {str(e)}")
+            
+            # Clear dictionaries
+            self.active_pipelines.clear()
+            active_rooms.clear()
+            
+            logger.info("Cleaned up existing pipelines")
+        except Exception as e:
+            logger.error(f"Error during pipeline cleanup: {str(e)}")
     
     def _load_experiment_data(self) -> Dict:
         """Load experiment data from JSON file"""
@@ -185,16 +210,20 @@ class ExperimentManager:
         """
         try:
             logger.info("Starting experiment setup")
-            # Clear existing pipelines and rooms
+            
+            # Clear all previous experiment data
+            self.experiment_data = {}
             self.active_pipelines.clear()
             active_rooms.clear()
             
-            # Clear existing user entries from database
+            # Clear database tables
             try:
                 self.config.db_manager.execute_query("DELETE FROM users")
-                logger.info("Cleared existing user entries from database")
+                self.config.db_manager.execute_query("DELETE FROM teams")
+                self.config.db_manager.execute_query("DELETE FROM experiments")
+                logger.info("Cleared existing data from database tables")
             except Exception as e:
-                logger.error(f"Error clearing user entries: {str(e)}")
+                logger.error(f"Error clearing database tables: {str(e)}")
             
             # Process consent form and create team assignments
             assignments_df = self.consent_processor.process_consent_form(form_url, team_size)

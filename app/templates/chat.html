@@ -868,6 +868,22 @@
             maxHttpBufferSize: 1e8  // Match server's buffer size
         });
 
+        // Message deduplication setup
+        const receivedMessageIds = new Set();
+        const MAX_TRACKED_MESSAGES = 100; // Only track last 100 messages
+        const MESSAGE_TRACKING_WINDOW = 5 * 60 * 1000; // 5 minutes in milliseconds
+
+        // Clean up old message IDs periodically
+        setInterval(() => {
+            const now = Date.now();
+            receivedMessageIds.forEach(messageId => {
+                const messageTimestamp = parseInt(messageId.split(':')[2], 10) * 1000;
+                if (now - messageTimestamp > MESSAGE_TRACKING_WINDOW) {
+                    receivedMessageIds.delete(messageId);
+                }
+            });
+        }, 60000); // Clean up every minute
+
         // Initialize emoji picker
         const emojiButton = document.getElementById('emojiButton');
         const emojiPickerContainer = document.getElementById('emojiPicker');
@@ -1160,6 +1176,34 @@
                 return;
             }
 
+            const now = Date.now();
+            
+            // Clean up old message IDs (older than 5 minutes)
+            if (data.message_id) {
+                const messageTimestamp = parseInt(data.message_id.split(':')[2], 10) * 1000;
+                if (now - messageTimestamp > MESSAGE_TRACKING_WINDOW) {
+                    // Message is too old, don't track it
+                    return;
+                }
+            }
+
+            // Skip if we've already received this message recently
+            if (data.message_id && receivedMessageIds.has(data.message_id)) {
+                console.log("Skipping duplicate message:", data.message_id);
+                return;
+            }
+            
+            // Add new message ID and maintain size limit
+            if (data.message_id) {
+                if (receivedMessageIds.size >= MAX_TRACKED_MESSAGES) {
+                    // Convert to array, remove oldest entries
+                    const ids = Array.from(receivedMessageIds);
+                    receivedMessageIds.clear();
+                    ids.slice(-MAX_TRACKED_MESSAGES + 1).forEach(id => receivedMessageIds.add(id));
+                }
+                receivedMessageIds.add(data.message_id);
+            }
+
             addMessage(data);
         });
 
@@ -1293,8 +1337,7 @@
                 // Clear the timer interval
                 clearInterval(timerInterval);
                 
-                // Show completion message
-                showCompletionMessage();
+                // Don't show completion message here - it will be shown when server responds
                 return;
             }
             
@@ -1331,7 +1374,7 @@
             // Determine whether to show the answer sheet link or Paperform button
             const answerSheetContent = data.answer_sheet_url ? 
                 `<a href="${data.answer_sheet_url}" target="_blank" class="completion-button">Submit Your Answers</a>` :
-                `<a href="#" class="completion-button" id="openPaperform">Submit Your Answers</a>`;
+                `<a href="https://paperform.co/form/fdjhwat6" target="_blank" class="completion-button">Submit Your Answers</a>`;
 
             completionOverlay.innerHTML = `
                 <div class="completion-modal">
@@ -1349,17 +1392,6 @@
                 </div>
             `;
             document.body.appendChild(completionOverlay);
-
-            // If using Paperform, set up the click handler
-            if (!data.answer_sheet_url) {
-                const openPaperform = document.getElementById('openPaperform');
-                openPaperform.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    // Open Paperform in a new tab
-                    const paperformUrl = 'https://paperform.co/form/fdjhwat6';
-                    window.open(paperformUrl, '_blank');
-                });
-            }
         }
 
         // Add completion overlay styles
@@ -1450,8 +1482,19 @@
                     endTime = now;
                     updateTimer();
                 }
+                
+                // Disable chat input if not already disabled
+                const messageInput = document.getElementById('messageInput');
+                const sendButton = document.getElementById('sendButton');
+                messageInput.disabled = true;
+                sendButton.disabled = true;
+                messageInput.placeholder = "Chat session has ended";
+                
                 // Show completion message with survey links
-                showCompletionMessage(data);
+                showCompletionMessage({
+                    answer_sheet_url: data.answer_sheet_url,
+                    survey_url: data.survey_url
+                });
             }
         });
     </script>

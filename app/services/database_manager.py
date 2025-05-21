@@ -1192,3 +1192,49 @@ class DatabaseManager:
             finally:
                 cursor.close()
                 conn.close()
+
+    def get_room_info(self, room_name: str) -> Optional[Dict]:
+        """Get room information including experiment end time
+        
+        Args:
+            room_name (str): Name of the room to get info for
+            
+        Returns:
+            Optional[Dict]: Room information including end_time if found, None otherwise
+        """
+        try:
+            db_path = self._get_db_path()
+            conn = sqlite3.connect(db_path)
+            cursor = conn.cursor()
+            
+            # First get team info from teams table
+            cursor.execute('''
+                SELECT experiment_id FROM teams WHERE room_name = ?
+            ''', (room_name,))
+            row = cursor.fetchone()
+            
+            if not row:
+                return None
+                
+            experiment_id = row[0]
+            
+            # Then get experiment info
+            cursor.execute('''
+                SELECT end_time, timer FROM experiments WHERE id = ?
+            ''', (experiment_id,))
+            row = cursor.fetchone()
+            
+            if not row:
+                return None
+                
+            return {
+                'end_time': row[0],
+                'duration_minutes': row[1]
+            }
+                
+        except Exception as e:
+            logger.error(f"Error getting room info for {room_name}: {str(e)}")
+            return None
+        finally:
+            cursor.close()
+            conn.close()

@@ -19,16 +19,18 @@ class MemoryManager:
     def __init__(self, config: BotConfig):
         self.config = config
         self.db_manager = DatabaseManager(config)
-        self.message_queue_size = 20  # Keep 20 messages in memory
-        self.active_queue_size = 10   # Size for loading historical messages
-        self.flush_threshold = 10     # Flush oldest 10 messages when queue is full
+        self.message_queue_size = 50  # Maximum queue size
+        self.active_queue_size = 20   # Size for keeping recent messages in memory
+        self.flush_threshold = 30     # Total desired queue size (should be > active_queue_size)
+        self.critical_threshold = 40  # When queue reaches this size, force a flush
         self.memory_queue_size = 2    # Keep last 2 long-term memories in memory
         self.memory_generation_threshold = self.flush_threshold  # Generate memory when flushing
         self.llm_cache = LLMCache(cache_dir="cache/memory")
         
-        # Initialize queues
+        # Initialize queues and locks
         self.conversations = {}  # Keep for compatibility, but use as queue storage
         self.queue_locks = {}  # Lock per channel
+        self.lock = BoundedSemaphore(1)  # Global lock for creating new channel locks
         
         # Background task for periodic DB writes
         self.db_write_interval = 150  # 2.5 minutes
@@ -51,22 +53,36 @@ class MemoryManager:
         gevent.spawn(periodic_task)
 
     def _get_or_create_channel_queues(self, channel: str) -> Dict:
-        """Get or create queues for a channel"""
+        """Get or create queues for a channel
+        
+        Args:
+            channel (str): The channel name to get or create queues for
+            
+        Returns:
+            Dict: The conversation data for the channel
+        """
+        # Check if channel exists
         if channel not in self.conversations:
-            self.queue_locks[channel] = BoundedSemaphore(1)  # Use BoundedSemaphore instead of Lock
-            self.last_db_writes[channel] = time.time()
+            logger.info(f"Creating new channel queues for {channel}")
+            # Initialize channel data
             self.conversations[channel] = {
                 "message_queue": deque(maxlen=self.message_queue_size),
                 "memory_queue": deque(maxlen=self.memory_queue_size),  # Queue for recent memories
                 "last_memory_ts": time.time(),
                 "participants": set()
             }
+            self.last_db_writes[channel] = time.time()
             
             # Load initial messages and memories from DB
             try:
                 # Load initial messages
                 initial_messages = self._get_messages_from_history_table(channel)
-                for msg in initial_messages:
+                logger.info(f"Loaded {len(initial_messages)} initial messages for {channel}")
+                
+                # Sort messages by timestamp to maintain order
+                initial_messages.sort(key=lambda x: x['ts'])
+                
+                for msg in initial_messages[-self.message_queue_size:]:  # Only keep most recent messages up to queue size
                     # Get user info from room cache if available
                     from ..state import active_rooms
                     room = active_rooms.get(channel)
@@ -83,23 +99,35 @@ class MemoryManager:
                         "ts": msg['ts'],
                         "name": name
                     })
+                    self.conversations[channel]["participants"].add(name)
                     
                 # Load recent memories
                 recent_memories = self._get_recent_memories(channel)
                 self.conversations[channel]["memory_queue"].extend(recent_memories)
+                logger.info(f"Initialized channel {channel} with {len(initial_messages)} messages and {len(recent_memories)} memories")
                 
             except Exception as e:
                 logger.error(f"Error loading initial data for channel {channel}: {str(e)}")
+        else:
+            logger.debug(f"Using existing channel queues for {channel} with {len(self.conversations[channel]['message_queue'])} messages")
         
         return self.conversations[channel]
         
     def add_message(self, message: Message, user_profile_dict: Dict[str, str]) -> None:
         """Add a new message to memory"""
         channel = message.channel_name
-        conv_data = self._get_or_create_channel_queues(channel)
         
+        # First acquire a lock to ensure thread-safe channel initialization
+        if channel not in self.queue_locks:
+            with self.lock:  # Global lock for creating new channel locks
+                if channel not in self.queue_locks:
+                    self.queue_locks[channel] = BoundedSemaphore(1)
+        
+        # Now get or create the channel queues
         try:
             with self.queue_locks[channel]:
+                conv_data = self._get_or_create_channel_queues(channel)
+                
                 # Get user info from room cache if available
                 from ..state import active_rooms
                 room = active_rooms.get(channel)
@@ -118,56 +146,102 @@ class MemoryManager:
                     "name": name
                 }
                 
-                # Add to message queue
-                conv_data["message_queue"].append(msg_dict)
-                conv_data["participants"].add(name)
+                # Check for duplicates before adding
+                msg_key = (msg_dict["user_id"], msg_dict["content"], msg_dict["ts"])
+                existing_keys = {(m["user_id"], m["content"], m["ts"]) for m in conv_data["message_queue"]}
                 
-                # If queue is full or enough time has passed, flush messages
-                should_flush = (
-                    len(conv_data["message_queue"]) >= self.message_queue_size or
-                    time.time() - self.last_db_writes.get(channel, 0) > self.db_write_interval
-                )
-                
-                if should_flush:
-                    self._flush_messages(channel, conv_data)
+                if msg_key not in existing_keys:
+                    # Add to message queue only if not a duplicate
+                    conv_data["message_queue"].append(msg_dict)
+                    conv_data["participants"].add(name)
                     
+                    queue_size = len(conv_data["message_queue"])
+                    
+                    # Determine if we should flush based on different conditions
+                    should_flush = (
+                        queue_size >= self.flush_threshold or  # Normal flush threshold
+                        queue_size >= self.critical_threshold or  # Critical size reached
+                        time.time() - self.last_db_writes.get(channel, 0) > self.db_write_interval  # Time threshold
+                    )
+                    
+                    if should_flush:
+                        # If we're at critical threshold, try to flush everything
+                        force_all = queue_size >= self.critical_threshold
+                        self._flush_messages(channel, conv_data, force_all=force_all)
+                else:
+                    logger.debug(f"Skipped duplicate message from {message.user_id} at {message.ts}")
+            
         except Exception as e:
             logger.error(f"Error adding message to memory for channel {channel}: {str(e)}", exc_info=True)
             # Ensure lock is released in case of error
             if channel in self.queue_locks and self.queue_locks[channel].locked():
                 self.queue_locks[channel].release()
 
-    def _flush_messages(self, channel: str, conv_data: Dict) -> None:
-        """Flush messages from queue to database"""
+    def _flush_messages(self, channel: str, conv_data: Dict, force_all: bool = False) -> None:
+        """Flush messages from queue to database
+        
+        Args:
+            channel: The channel to flush messages for
+            conv_data: The conversation data containing the queue
+            force_all: If True, attempt to flush all messages except active_queue_size
+        """
         try:
-            messages_to_flush = list(conv_data["message_queue"])[:self.flush_threshold]
+            # Determine how many messages to flush
+            queue_size = len(conv_data["message_queue"])
+            
+            # If queue size is less than flush threshold, no need to flush
+            if not force_all and queue_size <= self.flush_threshold:
+                return
+                
+            # Always keep active_queue_size most recent messages
+            num_to_keep = self.active_queue_size
+            num_to_flush = queue_size - num_to_keep
+            
+            if num_to_flush <= 0:
+                return
+                
+            # Get the messages to flush (older messages first)
+            messages_to_flush = []
+            for _ in range(num_to_flush):
+                if len(conv_data["message_queue"]) > num_to_keep:
+                    messages_to_flush.append(conv_data["message_queue"].popleft())
+                
             if not messages_to_flush:
                 return
                 
             # Generate memory from flushed messages
             self._generate_and_store_memory(messages_to_flush, channel)
-            
+                
             # Convert to Message objects and save to DB
             db_messages = []
+            seen_messages = set()  # Track unique messages
+            
             for msg in messages_to_flush:
-                db_messages.append(Message(
-                    user_id=msg["user_id"],
-                    channel_name=channel,
-                    content=msg["content"],
-                    ts=msg["ts"],
-                    role=msg.get("role", "user")
-                ))
+                # Create a unique key for the message
+                msg_key = (msg["user_id"], msg["content"], msg["ts"])
+                if msg_key not in seen_messages:
+                    seen_messages.add(msg_key)
+                    db_messages.append(Message(
+                        user_id=msg["user_id"],
+                        channel_name=channel,
+                        content=msg["content"],
+                        ts=msg["ts"],
+                        role=msg.get("role", "user")
+                    ))
             
             # Batch save to DB
             if db_messages:
-                self._batch_save_messages(db_messages)
-                logger.info(f"Flushed {len(db_messages)} messages for channel {channel}")
-                
-                # Remove flushed messages from queue
-                for _ in range(min(self.flush_threshold, len(conv_data["message_queue"]))):
-                    conv_data["message_queue"].popleft()
+                try:
+                    self._batch_save_messages(db_messages)
+                    logger.info(f"Flushed {len(db_messages)} messages for channel {channel}, keeping {len(conv_data['message_queue'])} recent messages")
+                    self.last_db_writes[channel] = time.time()
+                except Exception as db_error:
+                    logger.error(f"Database write failed for channel {channel}: {str(db_error)}")
+                    # Messages are already removed from queue, can't recover them
                     
-                self.last_db_writes[channel] = time.time()
+                    # If queue is getting too full, log a warning
+                    if queue_size >= self.critical_threshold:
+                        logger.warning(f"Message queue for channel {channel} is at {queue_size}/{self.message_queue_size} capacity")
                 
         except Exception as e:
             logger.error(f"Error flushing messages for channel {channel}: {str(e)}", exc_info=True)
@@ -366,18 +440,33 @@ Using this previous context, {system_prompt}"""
                 cursor.execute('BEGIN IMMEDIATE')
                 
                 for message in messages:
+                    # Check if message already exists
                     cursor.execute('''
-                        INSERT INTO history (
-                            user_id, channel_name, content, ts, type, role
-                        ) VALUES (?, ?, ?, ?, ?, ?)
+                        SELECT COUNT(*) FROM history 
+                        WHERE user_id = ? AND channel_name = ? AND content = ? AND ts = ?
                     ''', (
                         message.user_id,
                         message.channel_name,
                         message.content,
-                        message.ts,
-                        getattr(message, 'type', 'chat'),
-                        message.role
+                        message.ts
                     ))
+                    
+                    if cursor.fetchone()[0] == 0:  # Message doesn't exist
+                        cursor.execute('''
+                            INSERT INTO history (
+                                user_id, channel_name, content, ts, type, role
+                            ) VALUES (?, ?, ?, ?, ?, ?)
+                        ''', (
+                            message.user_id,
+                            message.channel_name,
+                            message.content,
+                            message.ts,
+                            getattr(message, 'type', 'chat'),
+                            message.role
+                        ))
+                        logger.debug(f"Inserted new message from {message.user_id} at {message.ts}")
+                    else:
+                        logger.debug(f"Skipped duplicate message from {message.user_id} at {message.ts}")
                 
                 conn.commit()
                 
@@ -497,22 +586,98 @@ Participants: {', '.join(memory.participants)}"""
         except Exception as e:
             logger.error(f"Error in force_write_to_db: {str(e)}")
 
-    def save_all_queues(self, channel: str) -> None:
-        """Save all queued messages for a channel to database"""
+    def save_all_queues(self, channel: str, cleanup: bool = False) -> None:
+        """Save all queued messages for a channel to database
+        
+        Args:
+            channel: The channel to save queues for
+            cleanup: If True, remove the channel data after saving. Default False.
+        """
+        # First check if we have any data to save
         if channel not in self.conversations:
+            logger.warning(f"Channel {channel} not found in conversations during save_all_queues (cleanup={cleanup})")
+            logger.debug(f"Available channels: {list(self.conversations.keys())}")
             return
             
+        # Ensure we have a lock for this channel
+        if channel not in self.queue_locks:
+            with self.lock:  # Global lock for creating new channel locks
+                if channel not in self.queue_locks:
+                    self.queue_locks[channel] = BoundedSemaphore(1)
+                    logger.debug(f"Created new lock for channel {channel}")
+        
         try:
             with self.queue_locks[channel]:
-                conv_data = self.conversations[channel]
-                if len(conv_data["message_queue"]) > 0:
-                    self._flush_messages(channel, conv_data)
+                # Double-check the channel still exists after acquiring lock
+                if channel not in self.conversations:
+                    logger.warning(f"Channel {channel} disappeared while waiting for lock in save_all_queues")
+                    return
                     
-            # Clean up channel data after saving
-            self.conversations.pop(channel, None)
-            self.queue_locks.pop(channel, None)
-            self.last_db_writes.pop(channel, None)
-            logger.info(f"Cleaned up channel {channel} after saving all queues")
+                conv_data = self.conversations[channel]
+                queue_size = len(conv_data["message_queue"])
+                logger.info(f"Saving queues for channel {channel}: {queue_size} messages (cleanup={cleanup})")
+                
+                if queue_size > 0:
+                    try:
+                        # Convert to Message objects and save to DB
+                        db_messages = []
+                        seen_messages = set()  # Track unique messages
+                        
+                        # Create a copy of the queue to avoid modifying while iterating
+                        messages_to_process = list(conv_data["message_queue"])
+                        
+                        for msg in messages_to_process:
+                            # Create a unique key for the message
+                            msg_key = (msg["user_id"], msg["content"], msg["ts"])
+                            if msg_key not in seen_messages:
+                                seen_messages.add(msg_key)
+                                db_messages.append(Message(
+                                    user_id=msg["user_id"],
+                                    channel_name=channel,
+                                    content=msg["content"],
+                                    ts=msg["ts"],
+                                    role=msg.get("role", "user")
+                                ))
+                        
+                        # Batch save to DB
+                        if db_messages:
+                            self._batch_save_messages(db_messages)
+                            logger.info(f"Saved {len(db_messages)} messages for channel {channel}")
+                            
+                            # Only clear queue after successful save AND if cleanup is requested
+                            if cleanup:
+                                conv_data["message_queue"].clear()
+                                logger.info(f"Cleared message queue for channel {channel}")
+                        
+                    except Exception as e:
+                        logger.error(f"Error saving messages for channel {channel}: {str(e)}")
+                        # Don't clear queue if save failed
+                        return
+                    
+                # Clean up channel data if requested and save was successful
+                if cleanup:
+                    try:
+                        # Remove channel data
+                        self.conversations.pop(channel, None)
+                        self.last_db_writes.pop(channel, None)
+                        logger.info(f"Cleaned up channel {channel} data")
+                        
+                        # Remove lock last
+                        with self.lock:
+                            self.queue_locks.pop(channel, None)
+                            logger.info(f"Removed lock for channel {channel}")
+                    except Exception as e:
+                        logger.error(f"Error cleaning up channel {channel}: {str(e)}")
             
         except Exception as e:
-            logger.error(f"Error saving all queues for channel {channel}: {str(e)}", exc_info=True) 
+            logger.error(f"Error in save_all_queues for channel {channel}: {str(e)}", exc_info=True)
+            # Ensure cleanup still happens if requested
+            if cleanup:
+                try:
+                    with self.lock:
+                        self.conversations.pop(channel, None)
+                        self.last_db_writes.pop(channel, None)
+                        self.queue_locks.pop(channel, None)
+                        logger.info(f"Forced cleanup of channel {channel} after error")
+                except Exception as cleanup_error:
+                    logger.error(f"Error during forced cleanup of channel {channel}: {str(cleanup_error)}") 

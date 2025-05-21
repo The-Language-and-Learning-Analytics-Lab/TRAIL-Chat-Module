@@ -33,9 +33,7 @@ def get_experiment_manager():
             chatgpt_model=current_app.config.get('CHATGPT_MODEL', 'gpt-3.5-turbo'),
             sqlite_db_name='chat_history.db'  # Ensure database name is set
         )
-        # Initialize database manager
-        from ..services.database_manager import DatabaseManager
-        config.db_manager = DatabaseManager(config)
+        # Database manager will be initialized in WebBotConfig.__post_init__
         _experiment_manager = ExperimentManager(config)
     return _experiment_manager
 
@@ -119,6 +117,23 @@ def login():
         
         if room_info:
             current_app.logger.info(f"Found room info for {email}: {room_info}")
+            
+            # Check if experiment has ended
+            try:
+                room_name = room_info['room_name']
+                room_data = experiment_manager.db_manager.get_room_info(room_name)
+                
+                if room_data and 'end_time' in room_data:
+                    end_time = float(room_data['end_time'])
+                    current_time = time.time()
+                    
+                    if current_time >= end_time:
+                        current_app.logger.info(f"Experiment has ended for room {room_name} (end_time: {end_time}, current: {current_time})")
+                        return render_template('experiment/login.html', 
+                                            error="This experiment has ended. Thank you for your participation.")
+                
+            except Exception as e:
+                current_app.logger.error(f"Error checking experiment end time: {str(e)}")
             
             # Store user info in database
             try:
