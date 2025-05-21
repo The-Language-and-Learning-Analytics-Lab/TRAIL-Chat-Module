@@ -6,7 +6,7 @@ from datetime import datetime
 from ..models.models import Message, BotConfig
 from ..models.memory_models import LongTermMemory
 from ..services.personality import Personality
-import threading
+from gevent.lock import BoundedSemaphore
 import json
 from pathlib import Path
 import time
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 class DatabaseManager:
     def __init__(self, config: BotConfig):
         self.config = config
-        self.lock = threading.Lock()
+        self.lock = BoundedSemaphore(1)
         self._init_databases()
         
     def _init_databases(self):
@@ -281,15 +281,16 @@ class DatabaseManager:
                 # Save to history table with all necessary fields
                 cursor.execute('''
                     INSERT INTO history (
-                        user_id, channel_name, content, ts, type, role
-                    ) VALUES (?, ?, ?, ?, ?, ?)
+                        user_id, channel_name, content, ts, type, role, nickname
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
                 ''', (
                     message.user_id,
                     channel_name,
                     message.content,
                     message.ts,
                     getattr(message, 'type', 'chat'),
-                    getattr(message, 'role', 'user')
+                    getattr(message, 'role', 'user'),
+                    self.get_user_nickname(message.user_id) or message.user_id
                 ))
                 
                 # Get the auto-generated id if needed
@@ -376,14 +377,15 @@ class DatabaseManager:
                 cursor.execute('BEGIN IMMEDIATE')
                 
                 cursor.execute('''
-                    INSERT INTO history (user_id, channel_name, content, ts, role)
-                    VALUES (?, ?, ?, ?, ?)
+                    INSERT INTO history (user_id, channel_name, content, ts, role, nickname)
+                    VALUES (?, ?, ?, ?, ?, ?)
                 ''', (
                     message_dict['user_id'],
                     message_dict['channel_name'],
                     message_dict['content'],
                     message_dict['ts'],
-                    message_dict.get('role', 'user')
+                    message_dict.get('role', 'user'),
+                    self.get_user_nickname(message_dict['user_id']) or message_dict['user_id']
                 ))
                 
                 # Explicitly commit the transaction
@@ -1030,7 +1032,8 @@ class DatabaseManager:
                 content TEXT NOT NULL,
                 ts REAL NOT NULL,
                 type TEXT DEFAULT 'chat',
-                role TEXT DEFAULT 'user'
+                role TEXT DEFAULT 'user',
+                nickname TEXT
             )
             ''')
             

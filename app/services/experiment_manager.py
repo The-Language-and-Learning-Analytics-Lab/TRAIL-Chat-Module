@@ -207,6 +207,11 @@ class ExperimentManager:
             start_time = time.time()
             end_time = start_time + (timer * 60)
             
+            # Ensure URLs are not None
+            answer_sheet_url = answer_sheet_url or ''
+            control_survey_url = control_survey_url or ''
+            treatment_survey_url = treatment_survey_url or ''
+            
             # Save experiment to database
             experiment_data = {
                 'id': experiment_id,

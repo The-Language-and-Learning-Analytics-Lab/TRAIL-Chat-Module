@@ -22,21 +22,11 @@ def create_app():
     app.register_blueprint(experiment_bp, url_prefix='/experiment')
     app.register_blueprint(chat_bp, url_prefix='/chat')
     
+    # Initialize Swagger
     Swagger(app)
-
-    # Initialize Socket.IO
-    socketio.init_app(app, 
-                     cors_allowed_origins="*", 
-                     always_connect=True,
-                     cors_credentials=True,
-                     manage_session=True,
-                     ping_timeout=120,     # Increase timeout to 120s to be more tolerant of network issues
-                     ping_interval=10,     # More frequent pings (every 10s) to detect issues earlier
-                     max_http_buffer_size=1e8,  # Larger buffer size for more stable connections
-                     async_mode='gevent')  # Use gevent for better performance
-    register_socket_handlers(socketio)
     
-    # Add socketio to app context
-    app.socketio = socketio
+    # Initialize SocketIO
+    socketio.init_app(app, cors_allowed_origins="*", async_mode='gevent')
+    register_socket_handlers(socketio)
     
     return app

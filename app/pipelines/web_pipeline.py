@@ -115,8 +115,7 @@ class WebPipeline(BasePipeline):
             # Step 5: Decide whether to respond
             logger.info("Step 5: Deciding whether to respond")
             should_respond = self.action_manager.should_respond(
-                self.memory_manager.get_context(channel_name), 
-                message
+                self.memory_manager.get_context(channel_name)
             )
             
             response = None

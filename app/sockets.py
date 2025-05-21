@@ -7,6 +7,7 @@ from .routes.experiment import get_experiment_manager
 from .pipelines.web_pipeline import WebPipeline
 from .pipelines.control_pipeline import ControlPipeline
 from .utils.room_utils import create_room_dict
+from .utils.user_cache import update_user_info, get_user_info, set_ai_nickname, get_ai_nickname
 import logging
 import time
 import json
@@ -85,6 +86,16 @@ def register_socket_handlers(socketio):
                             pipeline = ControlPipeline(experiment_manager.config, room_name, room_info['task'])
                         
                         active_rooms[room_name] = create_room_dict(room_name, pipeline)
+                        
+                        # Set AI nickname for treatment rooms
+                        if room_info['condition'] == 'treatment':
+                            team_id = room_info.get('team_id')
+                            if team_id:
+                                team_data = experiment_manager.experiment_data['teams'].get(team_id)
+                                if team_data and 'nicknames' in team_data and len(team_data['nicknames']) > 0:
+                                    ai_nickname = team_data['nicknames'][-1]
+                                    set_ai_nickname(active_rooms[room_name], ai_nickname)
+                        
                         logger.info(f"Restored room {room_name} from experiment data")
                     else:
                         emit('error', {'message': 'Room not found'})
@@ -94,10 +105,12 @@ def register_socket_handlers(socketio):
                     emit('error', {'message': 'Error initializing chat room'})
                     return
 
-            # Add user to room participants
+            # Add user to room participants and update user info cache
             room = active_rooms[room_name]
             if user_email not in room['participants']:
                 room['participants'].add(user_email)
+                # Update user info cache
+                update_user_info(room, user_email, nickname, user_email)
                 # Notify others that user has joined
                 join_message = {
                     'user': 'System',
@@ -113,41 +126,37 @@ def register_socket_handlers(socketio):
 
             # Load and send message history
             try:
-                all_messages = []
-                message_ids = set()  # Track unique message IDs
-                
-                # Get messages from database manager
-                if room['pipeline'] and hasattr(room['pipeline'].db_manager, 'get_messages'):
-                    try:
-                        db_messages = room['pipeline'].db_manager.get_messages(room_name)
-                        for msg in db_messages:
-                            msg_id = f"{msg.user_id}:{msg.content}:{msg.ts}"
-                            if msg_id not in message_ids:
-                                # Get nickname for the user
-                                nickname = room['pipeline'].db_manager.get_user_nickname(msg.user_id)
-                                if not nickname:
-                                    nickname = msg.user_id
-                                message_ids.add(msg_id)
-                                all_messages.append({
-                                    'user': nickname,  # Use nickname for display
-                                    'user_id': msg.user_id,  # Keep original user_id
-                                    'text': msg.content,
-                                    'timestamp': msg.ts,
-                                    'message_id': msg_id,
-                                    'nickname': nickname  # Explicitly include nickname
-                                })
-                    except Exception as e:
-                        logger.error(f"Error loading message history: {str(e)}")
-                        emit('error', {'message': 'Error loading message history'})
+                # Get messages from memory manager's queues
+                if room['pipeline'] and hasattr(room['pipeline'], 'memory_manager'):
+                    memory_manager = room['pipeline'].memory_manager
+                    
+                    # Initialize queues for this channel if not already done
+                    conv_data = memory_manager._get_or_create_channel_queues(room_name)
+                    
+                    with memory_manager.queue_locks[room_name]:
+                        # Convert message queue to message format
+                        all_messages = []
+                        for msg in list(conv_data["message_queue"]):
+                            # Get user info from cache
+                            user_info = get_user_info(room, msg['user_id'])
+                            all_messages.append({
+                                'user': user_info['nickname'],
+                                'user_id': msg['user_id'],
+                                'text': msg['content'],
+                                'timestamp': msg['ts'],
+                                'message_id': f"{msg['user_id']}:{msg['content']}:{msg['ts']}",
+                                'name': user_info['nickname'],
+                                'nickname': user_info['nickname']
+                            })
 
-                # Sort messages by timestamp
-                all_messages.sort(key=lambda x: x['timestamp'])
+                    # Sort messages by timestamp
+                    all_messages.sort(key=lambda x: x['timestamp'])
 
-                # Send messages to client
-                for message in all_messages:
-                    emit('message', message)
+                    # Send messages to client
+                    for message in all_messages:
+                        emit('message', message)
 
-                logger.info(f"Sent {len(all_messages)} messages from history to user {nickname}")
+                    logger.info(f"Sent {len(all_messages)} messages from memory queues to user {nickname}")
 
             except Exception as e:
                 logger.error(f"Error loading message history: {str(e)}")
@@ -230,6 +239,10 @@ def register_socket_handlers(socketio):
                     if room_name and room_name in active_rooms:
                         room = active_rooms[room_name]
                         room['participants'].discard(user_email)
+
+                        # Save all queues to database if this is the last user
+                        if room['pipeline'] and hasattr(room['pipeline'], 'memory_manager'):
+                            room['pipeline'].memory_manager.save_all_queues(room_name)
 
                         # Notify others that user has left
                         leave_message = {
@@ -348,16 +361,34 @@ def register_socket_handlers(socketio):
             
             logger.info(f"Received message from {nickname} ({user_email}) with SID {current_sid}: {message_content}")
             
+            # Get user info from cache
+            user_info = get_user_info(room, user_email)
+            
             # Immediately broadcast the user message to all clients in the room
             emit_msg = {
-                'user': nickname,  # Use nickname for display
+                'user': user_info['nickname'],  # Use nickname for display
                 'user_id': user_email,  # Include email for identification
                 'text': message_content,
                 'timestamp': timestamp,
                 'message_id': f"{user_email}:{message_content}:{timestamp}",  # Consistent message ID format
-                'nickname': nickname  # Explicitly include nickname
+                'name': user_info['nickname'],  # Add name field for consistency
+                'nickname': user_info['nickname']  # Keep nickname field for backward compatibility
             }
-            emit('message', emit_msg, room=room_name, include_self=False)  # Don't include sender
+            
+            # Add retry logic for message emission
+            max_retries = 3
+            retry_delay = 1  # seconds
+            
+            for attempt in range(max_retries):
+                try:
+                    emit('message', emit_msg, room=room_name, include_self=False)  # Don't include sender
+                    break
+                except Exception as e:
+                    if attempt == max_retries - 1:
+                        logger.error(f"Failed to emit user message after {max_retries} attempts: {str(e)}")
+                        emit('error', {'message': 'Failed to send message'})
+                        return
+                    time.sleep(retry_delay)
             
             # Process message through pipeline for AI response if appropriate
             if room['pipeline']:
@@ -374,7 +405,7 @@ def register_socket_handlers(socketio):
                 # Create user profile dict for the pipeline
                 user_profile_dict = {
                     'user_id': user_email,
-                    'name': nickname,
+                    'name': user_info['nickname'],  # Use nickname from cache
                     'room_id': room_name
                 }
                 
@@ -383,12 +414,18 @@ def register_socket_handlers(socketio):
                 room_info = experiment_manager.experiment_data['rooms'].get(room_name)
                 
                 # Process message through pipeline for both conditions
-                response = room['pipeline'].process_message(message, user_profile_dict)
+                response = None
+                try:
+                    response = room['pipeline'].process_message(message, user_profile_dict)
+                except Exception as e:
+                    logger.error(f"Error processing message through pipeline: {str(e)}")
+                    emit('error', {'message': 'Error processing message'})
+                    return
                 
                 # Only handle AI responses for treatment condition
                 if room_info and room_info['condition'] == 'treatment' and response:
-                    # Get AI nickname from database
-                    ai_nickname = room['pipeline'].db_manager.get_user_nickname('assistant')
+                    # Get AI nickname from room cache
+                    ai_nickname = get_ai_nickname(room)
                     if not ai_nickname:
                         # Fallback to experiment data
                         try:
@@ -397,21 +434,36 @@ def register_socket_handlers(socketio):
                                 team_data = experiment_manager.experiment_data['teams'][team_id]
                                 if 'nicknames' in team_data and len(team_data['nicknames']) > 0:
                                     ai_nickname = team_data['nicknames'][-1]
+                                    set_ai_nickname(room, ai_nickname)
                         except Exception as e:
                             logger.error(f"Error getting AI nickname: {str(e)}")
                             ai_nickname = 'AI Assistant'  # Consistent fallback
                     
-                    # Broadcast AI message to room using the same socket connection
+                    # Prepare AI message
                     ai_timestamp = time.time()
-                    emit('message', {
+                    ai_message = {
                         'user': ai_nickname,
                         'user_id': 'assistant',  # Consistent AI user ID
                         'text': response,
                         'timestamp': ai_timestamp,
                         'message_id': f"assistant:{response}:{ai_timestamp}",
-                        'nickname': ai_nickname
-                    }, room=room_name)
+                        'name': ai_nickname,  # Add name field for consistency
+                        'nickname': ai_nickname  # Keep nickname field for backward compatibility
+                    }
                     
+                    # Add retry logic for AI message emission
+                    for attempt in range(max_retries):
+                        try:
+                            emit('message', ai_message, room=room_name)
+                            logger.info(f"Successfully emitted AI response: {response}")
+                            break
+                        except Exception as e:
+                            if attempt == max_retries - 1:
+                                logger.error(f"Failed to emit AI response after {max_retries} attempts: {str(e)}")
+                                emit('error', {'message': 'Failed to send AI response'})
+                                return
+                            time.sleep(retry_delay)
+                
         except Exception as e:
             logger.error(f"Error in handle_message: {str(e)}")
             emit('error', {'message': 'Error processing message'})
@@ -530,11 +582,10 @@ def register_socket_handlers(socketio):
             if not room_info:
                 return
             
-            # Force write any buffered messages to database
+            # Save all queues to database
             room = active_rooms[room_name]
-            if room['pipeline']:
-                if hasattr(room['pipeline'], 'memory_manager'):
-                    room['pipeline'].memory_manager.force_write_to_db(room_name)
+            if room['pipeline'] and hasattr(room['pipeline'], 'memory_manager'):
+                room['pipeline'].memory_manager.save_all_queues(room_name)
             
             # Mark room as completed but don't delete it
             room_info['completed'] = True

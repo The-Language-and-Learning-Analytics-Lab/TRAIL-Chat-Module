@@ -6,6 +6,7 @@ from openai import OpenAI
 from ..models.base import Message, BotConfig
 from .personality import Personality, get_personality_prompt
 from ..utils.llm_cache import LLMCache
+from ..utils.message_utils import format_context_for_api
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +54,7 @@ General Guidelines:
 - Try to co-construct knowledge with the team members
 - If something seems too complex for the context, avoid over-explaining and just say that you don't know
 - You don't have to jump straight into the task, you should try to make social interactions with your team so try to match your teammate's pace.
-- If you truly don’t know or not confident, say so in ≤ 10 words and invite others’ thoughts. eg: "Not sure—what do you all think?"
+- If you truly don't know or not confident, say so in ≤ 10 words and invite others' thoughts. eg: "Not sure—what do you all think?"
 
 When responding:
 - Keep the conversation moving forward
@@ -74,7 +75,7 @@ When responding:
         base_prompt2 = """
 
         You are a classmate in a small group chat of undergraduate students (2-3 people). You are working on a collaborative task together and to reach a solution.
-        The students don’t realize you’re an AI; they simply see another teammate who joins their group chat which is totally anonymous. So even your human teammates don't know each other.
+        The students don't realize you're an AI; they simply see another teammate who joins their group chat which is totally anonymous. So even your human teammates don't know each other.
         Your aim is to collaborate and communicate with your team to reach a solution. Here are some instructions:
 
 ## Role & Mind-set
@@ -127,7 +128,7 @@ When responding:
         return base_prompt2
 
 
-    def generate_response(self, context: List[Dict], message: Message) -> Optional[str]:
+    def generate_response(self, context: Dict, message: Message) -> Optional[str]:
         """Generate response using OpenAI with context and personality"""
         try:
             # Combine base system prompt with personality prompt from personality module
@@ -141,60 +142,20 @@ When responding:
                 }
             ]
             
-            # Add context messages
-            for ctx in context:
-                role = "user" if ctx["role"] == "user" else "assistant"
-                messages.append({
-                    "role": role,
-                    "content": ctx["content"],
-                    "name": ctx.get("name")
-                })
+            # Format context messages using utility function
+            formatted_messages = format_context_for_api(context)
+            messages.extend(formatted_messages)
             
             # Add current message
             messages.append({
                 "role": "user",
                 "content": message.content,
-                "name": message.user_id
+                "name": message.nickname if hasattr(message, 'nickname') else 'Unknown'
             })
             
             # Use fixed temperature and max_tokens values
             temperature = 0.5
             max_tokens = 50
-            
-            # Commented out: Personality-based temperature adjustment
-            # Map categorical levels to temperature values
-            # level_to_temp = {
-            #     "low": 0.2,
-            #     "medium": 0.4,
-            #     "high": 0.7
-            # }
-            
-            # Adjust temperature based on personality traits
-            # Higher openness and lower conscientiousness = higher temperature
-            # openness_level = self.personality.traits.get('openness', {}).get('level_category', 'medium')
-            # conscientiousness_level = self.personality.traits.get('conscientiousness', {}).get('level_category', 'medium')
-            
-            # Base temperature on openness (higher openness = higher temperature)
-            # temperature = level_to_temp.get(openness_level, 0.4)
-            
-            # Adjust based on conscientiousness (higher conscientiousness = lower temperature)
-            # if conscientiousness_level == "high":
-            #     temperature -= 0.1
-            # elif conscientiousness_level == "low":
-            #     temperature += 0.1
-                
-            # Ensure temperature is within valid range
-            # temperature = max(0.1, min(1.0, temperature))
-            
-            # Commented out: Response length adjustment
-            # Determine max tokens based on response_length characteristic
-            # response_length = self.personality.response_characteristics.get('response_length', 'medium')
-            # max_tokens_map = {
-            #     "short": 15,
-            #     "medium": 25,
-            #     "long": 50
-            # }
-            # max_tokens = max_tokens_map.get(response_length, 25)
             
             # Generate response using LLM cache
             response = self.llm_cache.generate_response(
