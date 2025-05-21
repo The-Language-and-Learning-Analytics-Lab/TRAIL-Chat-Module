@@ -1,5 +1,6 @@
-import gevent.monkey
-gevent.monkey.patch_all(thread=False, subprocess=True)  # Disable thread patching but keep subprocess
+from gevent import monkey
+# Patch before any other imports
+monkey.patch_all(thread=True, subprocess=True, select=True)
 
 from app import create_app, socketio
 import os

@@ -98,82 +98,79 @@ class MemoryManager:
         channel = message.channel_name
         conv_data = self._get_or_create_channel_queues(channel)
         
-        with self.queue_locks[channel]:
-            # Get user info from room cache if available
-            from ..state import active_rooms
-            room = active_rooms.get(channel)
-            if room:
-                user_info = get_user_info(room, message.user_id)
-                name = user_info['nickname']
-            else:
-                name = user_profile_dict.get('name') or self.db_manager.get_user_nickname(message.user_id) or message.user_id
-            
-            # Create message dict
-            msg_dict = {
-                "role": message.role,
-                "content": message.content,
-                "user_id": message.user_id,
-                "ts": message.ts,
-                "name": name
-            }
-            
-            # Add to message queue
-            conv_data["message_queue"].append(msg_dict)
-            conv_data["participants"].add(name)
-            
-            # If queue is full, flush older messages
-            if len(conv_data["message_queue"]) >= self.message_queue_size:
-                messages_to_flush = list(conv_data["message_queue"])[:self.flush_threshold]
+        try:
+            with self.queue_locks[channel]:
+                # Get user info from room cache if available
+                from ..state import active_rooms
+                room = active_rooms.get(channel)
+                if room:
+                    user_info = get_user_info(room, message.user_id)
+                    name = user_info['nickname']
+                else:
+                    name = user_profile_dict.get('name') or self.db_manager.get_user_nickname(message.user_id) or message.user_id
                 
-                # Generate memory from flushed messages
-                self._generate_and_store_memory(messages_to_flush, channel)
+                # Create message dict
+                msg_dict = {
+                    "role": message.role,
+                    "content": message.content,
+                    "user_id": message.user_id,
+                    "ts": message.ts,
+                    "name": name
+                }
                 
-                # Convert to Message objects and save to DB
-                db_messages = []
-                for msg in messages_to_flush:
-                    db_messages.append(Message(
-                        user_id=msg["user_id"],
-                        channel_name=channel,
-                        content=msg["content"],
-                        ts=msg["ts"],
-                        role=msg.get("role", "user")
-                    ))
+                # Add to message queue
+                conv_data["message_queue"].append(msg_dict)
+                conv_data["participants"].add(name)
                 
-                # Batch save to DB
-                if db_messages:
-                    self._batch_save_messages(db_messages)
-                    logger.info(f"Flushed {len(db_messages)} messages for channel {channel}")
+                # If queue is full or enough time has passed, flush messages
+                should_flush = (
+                    len(conv_data["message_queue"]) >= self.message_queue_size or
+                    time.time() - self.last_db_writes.get(channel, 0) > self.db_write_interval
+                )
+                
+                if should_flush:
+                    self._flush_messages(channel, conv_data)
                     
+        except Exception as e:
+            logger.error(f"Error adding message to memory for channel {channel}: {str(e)}", exc_info=True)
+            # Ensure lock is released in case of error
+            if channel in self.queue_locks and self.queue_locks[channel].locked():
+                self.queue_locks[channel].release()
+
+    def _flush_messages(self, channel: str, conv_data: Dict) -> None:
+        """Flush messages from queue to database"""
+        try:
+            messages_to_flush = list(conv_data["message_queue"])[:self.flush_threshold]
+            if not messages_to_flush:
+                return
+                
+            # Generate memory from flushed messages
+            self._generate_and_store_memory(messages_to_flush, channel)
+            
+            # Convert to Message objects and save to DB
+            db_messages = []
+            for msg in messages_to_flush:
+                db_messages.append(Message(
+                    user_id=msg["user_id"],
+                    channel_name=channel,
+                    content=msg["content"],
+                    ts=msg["ts"],
+                    role=msg.get("role", "user")
+                ))
+            
+            # Batch save to DB
+            if db_messages:
+                self._batch_save_messages(db_messages)
+                logger.info(f"Flushed {len(db_messages)} messages for channel {channel}")
+                
                 # Remove flushed messages from queue
-                for _ in range(self.flush_threshold):
+                for _ in range(min(self.flush_threshold, len(conv_data["message_queue"]))):
                     conv_data["message_queue"].popleft()
                     
                 self.last_db_writes[channel] = time.time()
-            
-            # If enough time passed, flush messages without waiting for queue to fill
-            elif time.time() - self.last_db_writes[channel] > self.db_write_interval:
-                messages_to_flush = list(conv_data["message_queue"])[:self.flush_threshold]
-                if messages_to_flush:
-                    # Convert to Message objects and save to DB
-                    db_messages = []
-                    for msg in messages_to_flush:
-                        db_messages.append(Message(
-                            user_id=msg["user_id"],
-                            channel_name=channel,
-                            content=msg["content"],
-                            ts=msg["ts"],
-                            role=msg.get("role", "user")
-                        ))
-                    
-                    # Batch save to DB
-                    self._batch_save_messages(db_messages)
-                    logger.info(f"Time-based flush of {len(db_messages)} messages for channel {channel}")
-                    
-                    # Remove flushed messages from queue
-                    for _ in range(min(self.flush_threshold, len(conv_data["message_queue"]))):
-                        conv_data["message_queue"].popleft()
-                        
-                    self.last_db_writes[channel] = time.time()
+                
+        except Exception as e:
+            logger.error(f"Error flushing messages for channel {channel}: {str(e)}", exc_info=True)
 
     def get_context(self, channel: str) -> Dict:
         """Get the current context for a channel
@@ -397,36 +394,24 @@ Using this previous context, {system_prompt}"""
 
     def _periodic_batch_write(self) -> None:
         """Background task for periodic DB writes"""
-        for channel in list(self.conversations.keys()):
-            if channel in self.queue_locks:
-                with self.queue_locks[channel]:
-                    try:
-                        conv_data = self.conversations[channel]
-                        if len(conv_data["message_queue"]) > 0:
-                            messages_to_flush = list(conv_data["message_queue"])[:self.flush_threshold]
-                            if messages_to_flush:
-                                # Convert to Message objects
-                                db_messages = []
-                                for msg in messages_to_flush:
-                                    db_messages.append(Message(
-                                        user_id=msg["user_id"],
-                                        channel_name=channel,
-                                        content=msg["content"],
-                                        ts=msg["ts"],
-                                        role=msg.get("role", "user")
-                                    ))
-                                
-                                # Batch save to DB
-                                self._batch_save_messages(db_messages)
-                                logger.info(f"Periodic flush of {len(db_messages)} messages for channel {channel}")
-                                
-                                # Remove flushed messages from queue
-                                for _ in range(min(self.flush_threshold, len(conv_data["message_queue"]))):
-                                    conv_data["message_queue"].popleft()
-                                    
-                                self.last_db_writes[channel] = time.time()
-                    except Exception as e:
-                        logger.error(f"Error in periodic write for channel {channel}: {str(e)}")
+        channels_to_process = list(self.conversations.keys())
+        for channel in channels_to_process:
+            if channel not in self.queue_locks:
+                continue
+                
+            lock = self.queue_locks[channel]
+            if not lock.acquire(blocking=False):  # Non-blocking to prevent deadlocks
+                logger.warning(f"Skipping periodic write for channel {channel} - lock busy")
+                continue
+                
+            try:
+                conv_data = self.conversations[channel]
+                if len(conv_data["message_queue"]) > 0:
+                    self._flush_messages(channel, conv_data)
+            except Exception as e:
+                logger.error(f"Error in periodic write for channel {channel}: {str(e)}", exc_info=True)
+            finally:
+                lock.release()
 
     def stop(self):
         """Stop the background task gracefully"""
@@ -513,38 +498,21 @@ Participants: {', '.join(memory.participants)}"""
             logger.error(f"Error in force_write_to_db: {str(e)}")
 
     def save_all_queues(self, channel: str) -> None:
-        """Save all queues for a channel to the database
-        
-        Args:
-            channel (str): Channel name to save queues for
-        """
+        """Save all queued messages for a channel to database"""
+        if channel not in self.conversations:
+            return
+            
         try:
-            if channel not in self.conversations:
-                return
-                
             with self.queue_locks[channel]:
-                # Get all messages from the queue
                 conv_data = self.conversations[channel]
-                all_messages = []
-                
-                # Convert all messages to Message objects
-                for msg in list(conv_data["message_queue"]):
-                    all_messages.append(Message(
-                        user_id=msg["user_id"],
-                        channel_name=channel,
-                        content=msg["content"],
-                        ts=msg["ts"],
-                        role=msg.get("role", "user")
-                    ))
-                
-                # Batch save all messages
-                if all_messages:
-                    self._batch_save_messages(all_messages)
-                    logger.info(f"Saved {len(all_messages)} messages for channel {channel}")
+                if len(conv_data["message_queue"]) > 0:
+                    self._flush_messages(channel, conv_data)
                     
-                # Clear queue after successful save
-                conv_data["message_queue"].clear()
-                self.last_db_writes[channel] = time.time()
-                
+            # Clean up channel data after saving
+            self.conversations.pop(channel, None)
+            self.queue_locks.pop(channel, None)
+            self.last_db_writes.pop(channel, None)
+            logger.info(f"Cleaned up channel {channel} after saving all queues")
+            
         except Exception as e:
-            logger.error(f"Error saving queues for channel {channel}: {str(e)}") 
+            logger.error(f"Error saving all queues for channel {channel}: {str(e)}", exc_info=True) 

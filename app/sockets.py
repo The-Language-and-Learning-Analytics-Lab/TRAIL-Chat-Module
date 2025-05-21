@@ -133,12 +133,38 @@ def register_socket_handlers(socketio):
                     # Initialize queues for this channel if not already done
                     conv_data = memory_manager._get_or_create_channel_queues(room_name)
                     
+                    # First ensure all user info is restored
+                    experiment_manager = get_experiment_manager()
+                    room_info = experiment_manager.experiment_data['rooms'].get(room_name)
+                    if room_info:
+                        team_id = room_info.get('team_id')
+                        if team_id:
+                            team_data = experiment_manager.experiment_data['teams'].get(team_id)
+                            if team_data and 'nicknames' in team_data:
+                                # Restore all user nicknames from team data
+                                for i, email in enumerate(team_data.get('members', [])):
+                                    if i < len(team_data['nicknames']) - 1:  # -1 because last nickname is for AI
+                                        update_user_info(room, email, team_data['nicknames'][i], email)
+                                # Restore AI nickname
+                                if len(team_data['nicknames']) > 0:
+                                    ai_nickname = team_data['nicknames'][-1]
+                                    update_user_info(room, 'assistant', ai_nickname, 'assistant')
+                    
                     with memory_manager.queue_locks[room_name]:
                         # Convert message queue to message format
                         all_messages = []
                         for msg in list(conv_data["message_queue"]):
                             # Get user info from cache
                             user_info = get_user_info(room, msg['user_id'])
+                            # If user info not in cache, try to get from active_users
+                            if user_info['nickname'] == msg['user_id'] and msg['user_id'] in active_users:
+                                user_info = {
+                                    'nickname': active_users[msg['user_id']]['name'],
+                                    'email': msg['user_id']
+                                }
+                                # Update cache for future use
+                                update_user_info(room, msg['user_id'], user_info['nickname'], user_info['email'])
+                            
                             all_messages.append({
                                 'user': user_info['nickname'],
                                 'user_id': msg['user_id'],
@@ -416,6 +442,10 @@ def register_socket_handlers(socketio):
                 # Process message through pipeline for both conditions
                 response = None
                 try:
+                    # Stop any ongoing message processing before starting new one
+                    if hasattr(room['pipeline'], 'stop'):
+                        room['pipeline'].stop()
+                    
                     response = room['pipeline'].process_message(message, user_profile_dict)
                 except Exception as e:
                     logger.error(f"Error processing message through pipeline: {str(e)}")
