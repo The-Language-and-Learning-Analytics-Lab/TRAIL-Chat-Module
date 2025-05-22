@@ -55,6 +55,14 @@ class MemoryManager:
                     }
                     db_messages = self.db_manager.get_history(options)
                     
+                    # Process messages to ensure AI responses are properly formatted
+                    for msg in history_messages + db_messages:
+                        # Check if this is an AI response
+                        if msg.get('user_id') == 'assistant' or msg.get('role') == 'assistant':
+                            msg['user'] = 'AI'  # Ensure user field is set for AI
+                            msg['name'] = 'AI'  # Ensure name field is set for AI
+                            msg['role'] = 'assistant'  # Ensure role is set correctly
+                    
                     # Combine and sort all messages
                     all_messages = recent_messages + history_messages + db_messages
                     all_messages.sort(key=lambda x: x['ts'])

@@ -18,45 +18,72 @@ class ActionManager:
     def should_respond(self, context: List[Dict], message: Message) -> Tuple[bool, str]:
         """Determine if the AI should respond based on context and message"""
         try:
+            logger.info(f"Checking if AI should respond to message: {message.content}")
+            logger.info(f"Context: {context}")
+
             # Always respond to direct questions or when asked for input
             if "?" in message.content or "what do you" in message.content.lower():
+                logger.info("Responding to direct question or request for input")
                 return True, "direct question or request for input"
-                
+
+            # Respond to open-ended questions like 'so what do we do now' or 'any ideas?'
+            open_ended_phrases = ["so what do we do now", "any ideas", "what's next", "what should we do", "what do you think"]
+            if any(phrase in message.content.lower() for phrase in open_ended_phrases):
+                logger.info("Responding to open-ended question")
+                return True, "open-ended question detected"
+
             # Respond when team is actively discussing
             if len(context) >= 2:
-                # Convert context to list if it's not already
                 context_list = list(context)
-                last_messages = context_list[-2:]
-                if all(isinstance(m, dict) for m in last_messages):
-                    # Check if there's an active discussion
-                    if any("think" in m.get("content", "").lower() for m in last_messages):
-                        return True, "active team discussion"
-                    if any("?" in m.get("content", "") for m in last_messages):
-                        return True, "question in discussion"
-                    if any("agree" in m.get("content", "").lower() for m in last_messages):
-                        return True, "seeking agreement"
-                        
+                last_messages = context_list[-3:]  # Look at last 3 for consensus/agreement
+                logger.info(f"Last messages: {last_messages}")
+                # Check for consensus/agreement/decision
+                agreement_words = ["agree", "yes", "sounds good", "let's go", "i'm in", "sure", "okay", "ok"]
+                decision_words = ["decide", "choose", "pick", "select", "let's go", "let's do", "let's pick", "let's choose"]
+                # If two or more recent messages show agreement or decision, respond
+                agreement_count = sum(any(word in m.get("content", "").lower() for word in agreement_words) for m in last_messages if isinstance(m, dict))
+                decision_count = sum(any(word in m.get("content", "").lower() for word in decision_words) for m in last_messages if isinstance(m, dict))
+                logger.info(f"Agreement count: {agreement_count}, Decision count: {decision_count}")
+                if agreement_count >= 2 or decision_count >= 1:
+                    logger.info("Responding to group consensus/agreement/decision")
+                    return True, "group consensus/agreement/decision detected"
+                # Check if there's an active discussion
+                if any("think" in m.get("content", "").lower() for m in last_messages if isinstance(m, dict)):
+                    logger.info("Responding to active team discussion")
+                    return True, "active team discussion"
+                if any("?" in m.get("content", "") for m in last_messages if isinstance(m, dict)):
+                    logger.info("Responding to question in discussion")
+                    return True, "question in discussion"
+                if any("agree" in m.get("content", "").lower() for m in last_messages if isinstance(m, dict)):
+                    logger.info("Responding to seeking agreement")
+                    return True, "seeking agreement"
+
             # Respond when team is brainstorming or sharing ideas
             context_list = list(context)
             if any(isinstance(m, dict) and "think" in m.get("content", "").lower() for m in context_list[-3:]):
+                logger.info("Responding to team brainstorming")
                 return True, "team brainstorming"
-                
+
             # Respond when team is making decisions
             if any(isinstance(m, dict) and any(word in m.get("content", "").lower() 
                   for word in ["decide", "choose", "pick", "select"]) for m in context_list[-3:]):
+                logger.info("Responding to team decision making")
                 return True, "team decision making"
-                
+
             # Respond when team is sharing opinions
             if any(isinstance(m, dict) and any(word in m.get("content", "").lower() 
                   for word in ["like", "prefer", "want", "suggest"]) for m in context_list[-3:]):
+                logger.info("Responding to team sharing opinions")
                 return True, "team sharing opinions"
-                
+
             # Default to responding in team discussions
             if len(context) > 0:
+                logger.info("Responding to participating in team discussion")
                 return True, "participating in team discussion"
-                
+
+            logger.info("No clear context for response")
             return False, "no clear context for response"
-            
+
         except Exception as e:
             logger.error(f"Error in should_respond: {str(e)}", exc_info=True)
             return False, f"error: {str(e)}"
@@ -106,32 +133,32 @@ class ActionManager:
         """Check if the message is a direct mention or question to the AI"""
         if not context:
             return False
-            
+        
         # Get AI's name from context
         ai_name = None
         for msg in context:
             if msg.get("role") == "assistant" and msg.get("name"):
                 ai_name = msg.get("name")
                 break
-                    
+        
         content = message.content.lower()
         
         # Check for direct mentions
         if ai_name and ai_name.lower() in content:
             return True
-            
+        
         # Check for questions
         if "?" in content:
             # Check if it's a rhetorical question
             rhetorical_indicators = ["right?", "isn't it?", "don't you think?", "you know?"]
             if not any(indicator in content for indicator in rhetorical_indicators):
                 return True
-                
+        
         # Check for explicit requests
         request_indicators = ["please", "can you", "could you", "would you", "help me", "need your"]
         if any(indicator in content for indicator in request_indicators):
             return True
-            
+        
         return False
     
     def _extract_topics(self, context: List[Dict]) -> List[str]:
@@ -257,7 +284,7 @@ class ActionManager:
         """Determine the type of conversation based on context"""
         if not context:
             return "unknown"
-            
+        
         # Analyze message patterns
         formal_indicators = ["meeting", "agenda", "minutes", "report", "presentation"]
         informal_indicators = ["hey", "thanks", "cool", "awesome", "lol"]
@@ -364,7 +391,7 @@ class ActionManager:
         """Analyze the cultural context of the conversation"""
         if not context:
             return "unknown"
-            
+        
         # Analyze communication style
         formal_count = 0
         informal_count = 0
@@ -387,7 +414,7 @@ class ActionManager:
         """Analyze the overall mood of the conversation"""
         if not context:
             return "neutral"
-            
+        
         # Analyze emotional indicators
         positive_indicators = ["great", "awesome", "excellent", "happy", "excited"]
         negative_indicators = ["bad", "terrible", "angry", "sad", "frustrated"]
@@ -411,7 +438,7 @@ class ActionManager:
         """Analyze the emotional intensity of the conversation"""
         if not context:
             return "low"
-            
+        
         # Analyze emotional markers
         intensity_markers = {
             "high": ["!", "urgent", "critical", "important", "must"],

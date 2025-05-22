@@ -5,8 +5,8 @@ import logging
 from eventlet.queue import Queue, Empty
 from .action_manager import ActionManager
 from ..models.models import Message, BotConfig
-from sentence_transformers import SentenceTransformer, util
 import numpy as np
+from ..utils.openai_utils import get_embedding
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +18,6 @@ class BackgroundTaskManager:
         self.queues: Dict[str, List[Tuple[Message, Dict]]] = {}  # room_name -> list of (message, user_profile)
         self.timers: Dict[str, eventlet.Timeout] = {}  # room_name -> timer
         self.debounce = 1.5  # seconds to wait for "pause"
-        self.sim_model = SentenceTransformer('all-MiniLM-L6-v2')
         self.responded_intents = {}  # room_name -> List[Tuple[np.ndarray, float]]
         self.lock = eventlet.semaphore.Semaphore()
         self.room_tasks = {}  # room_name -> task info
@@ -75,12 +74,12 @@ class BackgroundTaskManager:
                 
                 # Wait for first message
                 logger.info(f"Waiting for first message in room {room_name}")
-                first_msg = self.message_queues[room_name].get(timeout=2.0)  # Increased initial wait
+                first_msg = self.message_queues[room_name].get(timeout=3.0)  # Increased from 2.0 to 3.0 seconds
                 messages.append(first_msg)
                 logger.info(f"Received first message at {time.time() - start_time:.2f}s")
                 
-                # Try to get more messages for 3.0 seconds
-                collection_end_time = time.time() + 3.0
+                # Try to get more messages for 4.0 seconds
+                collection_end_time = time.time() + 4.0  # Increased from 3.0 to 4.0 seconds
                 while time.time() < collection_end_time:
                     try:
                         # Use a shorter timeout for each message to be more responsive
@@ -89,8 +88,8 @@ class BackgroundTaskManager:
                         logger.info(f"Added message to batch at {time.time() - start_time:.2f}s. Batch size: {len(messages)}")
                         
                         # If we got a message quickly, extend the collection window
-                        if time.time() - start_time < 2.0:
-                            collection_end_time = time.time() + 3.0  # Reset the window
+                        if time.time() - start_time < 3.0:  # Increased from 2.0 to 3.0 seconds
+                            collection_end_time = time.time() + 4.0  # Reset the window to 4.0 seconds
                             logger.info(f"Extended collection window due to quick message. New end time: {collection_end_time - time.time():.2f}s remaining")
                     except Empty:
                         # If no message received, check if we should continue waiting
@@ -166,6 +165,20 @@ class BackgroundTaskManager:
                         
                         # Cache the response intent
                         self._cache_response_intent(room_name, latest_message.content)
+                        
+                        # Create AI message object for storage
+                        ai_message = Message(
+                            content=response,
+                            user_id='assistant',
+                            channel_name=room_name,
+                            ts=current_time + typing_delay,
+                            type='chat',
+                            role='assistant'
+                        )
+                        
+                        # Save AI response to memory manager
+                        if hasattr(pipeline, 'memory_manager'):
+                            pipeline.memory_manager.add_message(room_name, ai_message)
                         
                         # Emit typing indicator
                         self.socketio.emit('typing', {
@@ -250,29 +263,36 @@ class BackgroundTaskManager:
         return True
 
     def _is_similar_to_recent_responses(self, room_name: str, content: str) -> bool:
-        """Check if content is similar to recent responses"""
-        # Get message embedding
-        content_embedding = self.sim_model.encode(content)
-        
-        # Clean old responses (older than 5 minutes)
-        current_time = time.time()
-        self.responded_intents[room_name] = [
-            (emb, ts) for emb, ts in self.responded_intents[room_name]
-            if current_time - ts < 300
-        ]
-        
-        # Check similarity with recent responses
-        for emb, _ in self.responded_intents[room_name]:
-            similarity = np.dot(content_embedding, emb) / (
-                np.linalg.norm(content_embedding) * np.linalg.norm(emb)
-            )
-            if similarity > 0.8:  # High similarity threshold
-                return True
-        return False
+        """Check if content is similar to recent responses using OpenAI embeddings"""
+        try:
+            # Get message embedding
+            content_embedding = get_embedding(content)
+            
+            # Clean old responses (older than 5 minutes)
+            current_time = time.time()
+            self.responded_intents[room_name] = [
+                (emb, ts) for emb, ts in self.responded_intents[room_name]
+                if current_time - ts < 300
+            ]
+            
+            # Check similarity with recent responses
+            for emb, _ in self.responded_intents[room_name]:
+                similarity = np.dot(content_embedding, emb) / (
+                    np.linalg.norm(content_embedding) * np.linalg.norm(emb)
+                )
+                if similarity > 0.8:  # High similarity threshold
+                    return True
+            return False
+        except Exception as e:
+            logger.error(f"Error checking response similarity: {str(e)}")
+            return False
 
     def _cache_response_intent(self, room_name: str, content: str) -> None:
-        """Cache the intent of a response"""
-        embedding = self.sim_model.encode(content)
-        self.responded_intents[room_name].append((embedding, time.time()))
-        # Keep only last 10 responses
-        self.responded_intents[room_name] = self.responded_intents[room_name][-10:] 
+        """Cache the intent of a response using OpenAI embeddings"""
+        try:
+            embedding = get_embedding(content)
+            self.responded_intents[room_name].append((embedding, time.time()))
+            # Keep only last 10 responses
+            self.responded_intents[room_name] = self.responded_intents[room_name][-10:]
+        except Exception as e:
+            logger.error(f"Error caching response intent: {str(e)}") 
