@@ -58,6 +58,26 @@ def download_env_file(output_file: str, prefix: str = '/flask-app'):
     except Exception as e:
         print(f"Error downloading parameters: {str(e)}")
 
+def upload_json_file(json_file: str, param_name: str):
+    """Upload a JSON file as a single string parameter to Parameter Store"""
+    ssm = get_ssm_client()
+    
+    try:
+        # Read JSON file
+        with open(json_file, 'r') as f:
+            json_content = f.read()
+        
+        # Upload to Parameter Store
+        ssm.put_parameter(
+            Name=param_name,
+            Value=json_content,
+            Type='SecureString',
+            Overwrite=True
+        )
+        print(f"Uploaded {json_file} to {param_name}")
+    except Exception as e:
+        print(f"Error uploading {json_file}: {str(e)}")
+
 def main():
     parser = argparse.ArgumentParser(description='Manage environment variables in AWS Parameter Store')
     subparsers = parser.add_subparsers(dest='command', help='Command to execute')
@@ -72,12 +92,19 @@ def main():
     download_parser.add_argument('output_file', help='Path to output .env file')
     download_parser.add_argument('--prefix', default='/flask-app', help='Parameter Store prefix')
     
+    # Upload JSON command
+    upload_json_parser = subparsers.add_parser('upload-json', help='Upload JSON file as single parameter')
+    upload_json_parser.add_argument('json_file', help='Path to JSON file')
+    upload_json_parser.add_argument('--param-name', required=True, help='Parameter name in SSM')
+    
     args = parser.parse_args()
     
     if args.command == 'upload':
         upload_env_file(args.env_file, args.prefix)
     elif args.command == 'download':
         download_env_file(args.output_file, args.prefix)
+    elif args.command == 'upload-json':
+        upload_json_file(args.json_file, args.param_name)
     else:
         parser.print_help()
 
