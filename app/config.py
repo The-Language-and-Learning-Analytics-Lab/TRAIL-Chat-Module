@@ -5,7 +5,6 @@ import json
 from .utils.ssm_config import load_ssm_parameters
 
 def configure_app(app):
-<<<<<<< HEAD
     """Configure the Flask application"""
     # Load environment variables from .env file
     load_dotenv()
@@ -27,7 +26,6 @@ def configure_app(app):
     # Database configuration
     app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL', 'sqlite:///app.db')
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-=======
     """Configure application settings"""
     # Load environment variables from SSM
     load_ssm_parameters()
@@ -37,7 +35,6 @@ def configure_app(app):
     app.config['SESSION_COOKIE_SECURE'] = os.environ.get('SESSION_COOKIE_SECURE', 'False').lower() == 'true'
     app.config['SESSION_COOKIE_HTTPONLY'] = os.environ.get('SESSION_COOKIE_HTTPONLY', 'False').lower() == 'true'
     app.config['PERMANENT_SESSION_LIFETIME'] = int(os.environ.get('PERMANENT_SESSION_LIFETIME', 3600))
->>>>>>> cicd
     
     # Ensure required directories
     current_dir = Path(__file__).parent
