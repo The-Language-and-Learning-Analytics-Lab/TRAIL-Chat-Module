@@ -1,0 +1,12 @@
+__pycache__/
+node_modules/
+.env
+.venv/
+*.pyc
+*.log
+.git/
+tests/
+infrastructure/
+.github/
+*.json
+examples/

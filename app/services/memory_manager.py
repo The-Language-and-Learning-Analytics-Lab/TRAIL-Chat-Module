@@ -452,17 +452,21 @@ Using this previous context, {system_prompt}"""
                     ))
                     
                     if cursor.fetchone()[0] == 0:  # Message doesn't exist
+                        # Get nickname for the user
+                        nickname = self.db_manager.get_user_nickname(message.user_id) or message.user_id
+                        
                         cursor.execute('''
                             INSERT INTO history (
-                                user_id, channel_name, content, ts, type, role
-                            ) VALUES (?, ?, ?, ?, ?, ?)
+                                user_id, channel_name, content, ts, type, role, nickname
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?)
                         ''', (
                             message.user_id,
                             message.channel_name,
                             message.content,
                             message.ts,
                             getattr(message, 'type', 'chat'),
-                            message.role
+                            message.role,
+                            nickname
                         ))
                         logger.debug(f"Inserted new message from {message.user_id} at {message.ts}")
                     else:

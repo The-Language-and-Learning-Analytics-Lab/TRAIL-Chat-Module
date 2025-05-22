@@ -1,4 +1,5 @@
 from google.oauth2.credentials import Credentials
+from google.oauth2 import service_account
 from google_auth_oauthlib.flow import InstalledAppFlow
 from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
@@ -18,42 +19,61 @@ class GoogleFormsAPI:
         'https://www.googleapis.com/auth/drive.file'
     ]
     
-    def __init__(self, credentials_path: str = 'credentials.json', token_path: str = 'token.pickle'):
+    def __init__(self, token_path: str = 'token.pickle'):
         """
         Initialize the Google Forms API wrapper.
         
         Args:
-            credentials_path (str): Path to the credentials.json file from Google Cloud Console
-            token_path (str): Path to store the token pickle file
+            token_path (str): Path to store the token pickle file (only used for OAuth)
         """
-        self.credentials_path = credentials_path
         self.token_path = token_path
         self.service = self._get_forms_service()
     
+    def _is_service_account(self, credentials_info: Dict) -> bool:
+        """Check if the credentials are for a service account."""
+        return 'type' in credentials_info and credentials_info['type'] == 'service_account'
+    
     def _get_forms_service(self):
         """Get or refresh the Google Forms service."""
-        creds = None
+        # Get credentials from environment variable
+        credentials_json = os.getenv('CREDENTIALS')
+        if not credentials_json:
+            raise ValueError("CREDENTIALS environment variable not set")
         
-        # Load existing token if available
-        if os.path.exists(self.token_path):
-            with open(self.token_path, 'rb') as token:
-                creds = pickle.load(token)
+        # Parse the credentials JSON
+        credentials_info = json.loads(credentials_json)
         
-        # Refresh token if expired
-        if not creds or not creds.valid:
-            if creds and creds.expired and creds.refresh_token:
-                creds.refresh(Request())
-            else:
-                flow = InstalledAppFlow.from_client_secrets_file(
-                    self.credentials_path, self.SCOPES)
-                # Use the default redirect URI for desktop applications
-                creds = flow.run_local_server(port=0)
+        # Check if it's a service account
+        if self._is_service_account(credentials_info):
+            # Use service account authentication
+            credentials = service_account.Credentials.from_service_account_info(
+                credentials_info, scopes=self.SCOPES)
+            return build('forms', 'v1', credentials=credentials)
+        else:
+            # Use OAuth2 authentication
+            creds = None
             
-            # Save the token
-            with open(self.token_path, 'wb') as token:
-                pickle.dump(creds, token)
-        
-        return build('forms', 'v1', credentials=creds)
+            # Load existing token if available
+            if os.path.exists(self.token_path):
+                with open(self.token_path, 'rb') as token:
+                    creds = pickle.load(token)
+            
+            # Refresh token if expired
+            if not creds or not creds.valid:
+                if creds and creds.expired and creds.refresh_token:
+                    creds.refresh(Request())
+                else:
+                    # Create flow from credentials info
+                    flow = InstalledAppFlow.from_client_config(
+                        credentials_info, self.SCOPES)
+                    # Use the default redirect URI for desktop applications
+                    creds = flow.run_local_server(port=0)
+                
+                # Save the token
+                with open(self.token_path, 'wb') as token:
+                    pickle.dump(creds, token)
+            
+            return build('forms', 'v1', credentials=creds)
     
     def create_form(self, title: str) -> Dict:
         """
