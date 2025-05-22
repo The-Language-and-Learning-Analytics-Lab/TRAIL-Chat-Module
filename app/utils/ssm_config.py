@@ -1,0 +1,38 @@
+import boto3
+import os
+from typing import Dict
+import logging
+
+logger = logging.getLogger(__name__)
+
+def get_ssm_client():
+    """Get SSM client with proper region"""
+    return boto3.client('ssm', region_name=os.getenv('AWS_REGION', 'us-west-2'))
+
+def get_parameters_from_ssm(prefix: str = '/flask-app') -> Dict[str, str]:
+    """Retrieve parameters from SSM Parameter Store"""
+    try:
+        ssm = get_ssm_client()
+        response = ssm.get_parameters_by_path(
+            Path=prefix,
+            WithDecryption=True,
+            Recursive=True
+        )
+        
+        # Convert parameters to dictionary
+        params = {}
+        for param in response['Parameters']:
+            key = param['Name'].split('/')[-1]
+            value = param['Value']
+            params[key] = value
+            
+        return params
+    except Exception as e:
+        logger.error(f"Error retrieving parameters from SSM: {str(e)}")
+        return {}
+
+def load_ssm_parameters(prefix: str = '/flask-app') -> None:
+    """Load parameters from SSM into environment variables"""
+    params = get_parameters_from_ssm(prefix)
+    for key, value in params.items():
+        os.environ[key] = value 
