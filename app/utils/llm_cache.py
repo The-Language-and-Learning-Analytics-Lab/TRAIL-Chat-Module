@@ -10,6 +10,7 @@ import sqlite3
 from datetime import datetime
 import logging
 from langchain.schema import HumanMessage, SystemMessage, AIMessage
+from gevent.lock import BoundedSemaphore
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +19,7 @@ class LLMCache:
         """Initialize LLM cache"""
         self.cache_dir = Path(__file__).parent.parent / cache_dir
         self.cache_dir.mkdir(exist_ok=True)
+        self.file_lock = BoundedSemaphore(1)
         
         # Initialize LangChain cache
         cache_path = self.cache_dir / "langchain.db"
@@ -40,15 +42,16 @@ class LLMCache:
         cache_key = self._get_cache_key(messages)
         cache_file = self.cache_dir / f"{cache_type}_{cache_key}.json"
         
-        if cache_file.exists():
-            try:
-                with open(cache_file, 'r') as f:
-                    cache_data = json.load(f)
-                logger.info(f"Cache hit for key: {cache_key}...")
-                return cache_data['response']
-            except Exception as e:
-                logger.error(f"Error reading cache: {str(e)}")
-                return None
+        with self.file_lock:
+            if cache_file.exists():
+                try:
+                    with open(cache_file, 'r') as f:
+                        cache_data = json.load(f)
+                    logger.info(f"Cache hit for key: {cache_key}...")
+                    return cache_data['response']
+                except Exception as e:
+                    logger.error(f"Error reading cache: {str(e)}")
+                    return None
         return None
     
     def cache_response(self, messages: List[Dict], response: str, cache_type: str = "response") -> None:
@@ -56,18 +59,19 @@ class LLMCache:
         cache_key = self._get_cache_key(messages)
         cache_file = self.cache_dir / f"{cache_type}_{cache_key}.json"
         
-        try:
-            cache_data = {
-                'timestamp': datetime.now().isoformat(),
-                'messages': messages,
-                'response': response,
-                'cache_type': cache_type
-            }
-            with open(cache_file, 'w') as f:
-                json.dump(cache_data, f, indent=2)
-            logger.info(f"Cached response for key: {cache_key}...")
-        except Exception as e:
-            logger.error(f"Error caching response: {str(e)}")
+        with self.file_lock:
+            try:
+                cache_data = {
+                    'timestamp': datetime.now().isoformat(),
+                    'messages': messages,
+                    'response': response,
+                    'cache_type': cache_type
+                }
+                with open(cache_file, 'w') as f:
+                    json.dump(cache_data, f, indent=2)
+                logger.info(f"Cached response for key: {cache_key}...")
+            except Exception as e:
+                logger.error(f"Error caching response: {str(e)}")
     
     def generate_response(self, messages: List[Dict], cache_type: str = "default", temperature: float = 0.7, max_tokens: int = None) -> Optional[str]:
         """Generate a response using the LLM with caching"""
@@ -77,10 +81,11 @@ class LLMCache:
             cache_file = self.cache_dir / f"{cache_type}_{cache_key}.json"
             
             # Check cache
-            if cache_file.exists():
-                logger.info(f"Cache hit for key: {cache_key}...")
-                with open(cache_file, 'r') as f:
-                    return json.load(f)['response']
+            with self.file_lock:
+                if cache_file.exists():
+                    logger.info(f"Cache hit for key: {cache_key}...")
+                    with open(cache_file, 'r') as f:
+                        return json.load(f)['response']
             
             # Convert to LangChain messages format
             langchain_messages = [
@@ -100,16 +105,17 @@ class LLMCache:
             response = chat.invoke(langchain_messages).content
             
             # Cache response
-            with open(cache_file, 'w') as f:
-                json.dump({
-                    'messages': messages,
-                    'response': response,
-                    'parameters': {
-                        'temperature': temperature,
-                        'max_tokens': max_tokens
-                    }
-                }, f)
-            logger.info(f"Cached response for key: {cache_key}...")
+            with self.file_lock:
+                with open(cache_file, 'w') as f:
+                    json.dump({
+                        'messages': messages,
+                        'response': response,
+                        'parameters': {
+                            'temperature': temperature,
+                            'max_tokens': max_tokens
+                        }
+                    }, f)
+                logger.info(f"Cached response for key: {cache_key}...")
             
             return response
             

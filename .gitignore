@@ -136,16 +136,6 @@ ENV/
 env.bak/
 venv.bak/
 
-# Spyder project settings
-.spyderproject
-.spyproject
-
-# Rope project settings
-.ropeproject
-
-# mkdocs documentation
-/site
-
 # mypy
 .mypy_cache/
 .dmypy.json
@@ -175,3 +165,18 @@ notebooks/
 data/
 cache/
 sample_info/
+google-auth
+
+credentials.json
+token.pickle
+*.pkg
+cdk.out/
+node_modules/
+.venv
+infrastructure/cdk.out/
+infrastructure/deploy-venv/
+backup/
+cdk.json
+
+*.pickle
+*.json

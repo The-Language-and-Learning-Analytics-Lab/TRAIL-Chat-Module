@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1 class="mb-4">Experiment Setup</h1>
+    
+    <div class="card">
+        <div class="card-body">
+            <form id="setupForm" method="POST">
+                <div class="mb-3">
+                    <label for="form_url" class="form-label">Google Form URL</label>
+                    <input type="url" class="form-control" id="form_url" name="form_url" required>
+                    <div class="form-text">URL of the consent form containing participant information</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="answer_sheet_url" class="form-label">Answer Sheet URL (Optional)</label>
+                    <input type="url" class="form-control" id="answer_sheet_url" name="answer_sheet_url">
+                    <div class="form-text">URL where participants will submit answers. If left empty, a default Paperform will be embedded.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="control_survey_url" class="form-label">Control Post-Survey URL</label>
+                    <input type="url" class="form-control" id="control_survey_url" name="control_survey_url" required>
+                    <div class="form-text">Post-experiment survey URL for control condition participants</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="treatment_survey_url" class="form-label">Treatment Post-Survey URL</label>
+                    <input type="url" class="form-control" id="treatment_survey_url" name="treatment_survey_url" required>
+                    <div class="form-text">Post-experiment survey URL for treatment condition participants</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="team_size" class="form-label">Team Size</label>
+                    <input type="number" class="form-control" id="team_size" name="team_size" value="3" min="2" required>
+                    <div class="form-text">Target size for control teams (treatment teams will be one less)</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="timer" class="form-label">Experiment Duration (minutes)</label>
+                    <input type="number" class="form-control" id="timer" name="timer" value="30" min="1" required>
+                    <div class="form-text">Duration of the experiment in minutes</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="task" class="form-label">Task Description</label>
+                    <textarea class="form-control" id="task" name="task" rows="4" required></textarea>
+                    <div class="form-text">Task description that will be shown to all teams</div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Set Up Experiment</button>
+            </form>
+        </div>
+    </div>
+    
+    <div id="results" class="mt-4" style="display: none;">
+        <h2>Experiment Setup Results</h2>
+        <div class="card">
+            <div class="card-body">
+                <h5>Experiment ID: <span id="experimentId"></span></h5>
+                <div class="mb-3">
+                    <strong>Duration:</strong> <span id="experimentDuration"></span> minutes<br>
+                    <strong>Start Time:</strong> <span id="startTime"></span><br>
+                    <strong>End Time:</strong> <span id="endTime"></span>
+                </div>
+                <div id="teamList"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('setupForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const formData = new FormData(e.target);
+    try {
+        const response = await fetch('/experiment/setup', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('experimentId').textContent = data.experiment_id;
+            document.getElementById('experimentDuration').textContent = formData.get('timer');
+            
+            // Convert Unix timestamps to local date strings
+            const startDate = new Date(data.start_time * 1000); // Convert seconds to milliseconds
+            const endDate = new Date(data.end_time * 1000);     // Convert seconds to milliseconds
+            
+            // Format dates using locale-specific formatting
+            const dateOptions = { 
+                year: 'numeric', 
+                month: 'numeric', 
+                day: 'numeric',
+                hour: 'numeric',
+                minute: 'numeric',
+                second: 'numeric',
+                hour12: true
+            };
+            
+            document.getElementById('startTime').textContent = startDate.toLocaleString(undefined, dateOptions);
+            document.getElementById('endTime').textContent = endDate.toLocaleString(undefined, dateOptions);
+            
+            const teamList = document.getElementById('teamList');
+            teamList.innerHTML = '<h6>Teams:</h6>';
+            
+            for (const [teamId, team] of Object.entries(data.teams)) {
+                const teamDiv = document.createElement('div');
+                teamDiv.className = 'mb-3';
+                teamDiv.innerHTML = `
+                    <strong>Team ${teamId}</strong> (${team.condition})
+                    <ul>
+                        ${team.members.map((email, i) => `
+                            <li>${team.nicknames[i]} (${email})</li>
+                        `).join('')}
+                    </ul>
+                `;
+                teamList.appendChild(teamDiv);
+            }
+        } else {
+            alert('Error: ' + data.error);
+        }
+    } catch (error) {
+        alert('Error setting up experiment: ' + error);
+    }
+});
+</script>
+{% endblock %} 
