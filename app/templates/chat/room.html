@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid h-100">
+    <div class="row h-100">
+        <!-- Sidebar -->
+        <div class="col-md-3 col-lg-2 d-md-block bg-light sidebar collapse">
+            <div class="position-sticky pt-3">
+                <div class="mb-4">
+                    <h5>Team Members</h5>
+                    <ul class="list-unstyled" id="participantsList">
+                        <!-- Participants will be added here dynamically -->
+                    </ul>
+                </div>
+                
+                <div class="mb-4">
+                    <h5>Task</h5>
+                    <div class="task-description">
+                        {{ task|safe }}
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <h5>Time Remaining</h5>
+                    <div id="timer" class="timer">
+                        <span id="timerDisplay" class="timer-display">--:--:--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main chat area -->
+        <div class="col-md-9 col-lg-10 ms-sm-auto px-md-4">
+            <div class="chat-container">
+                <div class="messages" id="messages">
+                    <!-- Messages will be added here dynamically -->
+                </div>
+                
+                <div class="message-input">
+                    <form id="messageForm" class="d-flex">
+                        <input type="text" id="messageInput" class="form-control" placeholder="Type your message...">
+                        <button type="submit" class="btn btn-primary ms-2">Send</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.chat-container {
+    height: calc(100vh - 60px);
+    display: flex;
+    flex-direction: column;
+}
+
+.messages {
+    flex-grow: 1;
+    overflow-y: auto;
+    padding: 1rem;
+}
+
+.message {
+    margin-bottom: 1rem;
+    padding: 0.5rem;
+    border-radius: 0.5rem;
+    background-color: #f8f9fa;
+}
+
+.own-message {
+    background-color: #e3f2fd;
+    margin-left: 2rem;
+}
+
+.message-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.25rem;
+    font-size: 0.875rem;
+}
+
+.nickname {
+    font-weight: bold;
+}
+
+.timestamp {
+    color: #6c757d;
+}
+
+.message-input {
+    padding: 1rem;
+    background-color: #fff;
+    border-top: 1px solid #dee2e6;
+}
+
+.task-description {
+    padding: 1rem;
+    background-color: #f8f9fa;
+    border-radius: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.timer {
+    text-align: center;
+    padding: 1rem;
+    background-color: #f8f9fa;
+    border-radius: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.timer-display {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #dc3545;
+}
+
+.timer-warning {
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+}
+</style>
+
+<script>
+// Get user info from session
+const userEmail = "{{ session.get('user_email') }}";
+const userNickname = "{{ session.get('nickname') }}";
+const roomName = "{{ session.get('room_name') }}";
+const teamId = "{{ session.get('team_id') }}";
+const condition = "{{ session.get('condition') }}";
+
+// Get timer info
+const endTime = new Date("{{ end_time|safe }}".replace(/\"/g, ''));
+const startTime = new Date("{{ start_time|safe }}".replace(/\"/g, ''));
+const durationMinutes = parseInt("{{ duration_minutes }}", 10);
+
+// Timer update function
+function updateTimer() {
+    const now = new Date();
+    const timeLeft = endTime - now;
+    
+    if (timeLeft <= 0) {
+        // Time's up
+        document.getElementById('timerDisplay').textContent = "Time's Up!";
+        document.getElementById('timerDisplay').classList.add('timer-warning');
+        document.getElementById('messageInput').disabled = true;
+        document.getElementById('messageForm').querySelector('button').disabled = true;
+        return;
+    }
+    
+    // Calculate hours, minutes, seconds
+    const hours = Math.floor(timeLeft / (1000 * 60 * 60));
+    const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+    
+    // Format the time
+    const timeString = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    document.getElementById('timerDisplay').textContent = timeString;
+    
+    // Add warning class when less than 5 minutes remaining
+    if (timeLeft < 5 * 60 * 1000) {
+        document.getElementById('timerDisplay').classList.add('timer-warning');
+    }
+}
+
+// Update timer immediately and then every second
+updateTimer();
+setInterval(updateTimer, 1000);
+
+// Initialize socket connection
+const socket = io();
+
+// Join room
+socket.emit('join', {
+    room: roomName,
+    email: userEmail,
+    nickname: userNickname
+});
+
+// Load team members
+async function loadTeamMembers() {
+    try {
+        const response = await fetch(`/experiment/team/${teamId}`);
+        const data = await response.json();
+        
+        const participantsList = document.getElementById('participantsList');
+        participantsList.innerHTML = '';
+        
+        data.members.forEach(member => {
+            const li = document.createElement('li');
+            li.className = 'mb-2';
+            li.innerHTML = `
+                <span class="badge bg-primary">${member.nickname}</span>
+            `;
+            participantsList.appendChild(li);
+        });
+    } catch (error) {
+        console.error('Error loading team members:', error);
+    }
+}
+
+// Load initial team members
+loadTeamMembers();
+
+// Handle incoming messages
+socket.on('message', (data) => {
+    const messagesDiv = document.getElementById('messages');
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${data.email === userEmail ? 'own-message' : ''}`;
+    messageDiv.innerHTML = `
+        <div class="message-header">
+            <span class="nickname">${data.nickname}</span>
+            <span class="timestamp">${new Date(data.timestamp).toLocaleTimeString()}</span>
+        </div>
+        <div class="message-content">${data.message}</div>
+    `;
+    messagesDiv.appendChild(messageDiv);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+});
+
+// Handle form submission
+document.getElementById('messageForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = document.getElementById('messageInput');
+    const message = input.value.trim();
+    
+    if (message) {
+        socket.emit('message', {
+            room: roomName,
+            message: message,
+            email: userEmail,
+            nickname: userNickname
+        });
+        input.value = '';
+    }
+});
+</script>
+{% endblock %} 

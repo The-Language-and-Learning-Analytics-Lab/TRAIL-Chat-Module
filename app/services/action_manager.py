@@ -3,6 +3,7 @@ import logging
 from ..models.models import Message, BotConfig
 from ..models.personality_models import Personality
 from ..utils.llm_cache import LLMCache
+from ..utils.message_utils import format_context_for_api
 
 logger = logging.getLogger(__name__)
 
@@ -10,22 +11,30 @@ class ActionManager:
     def __init__(self, config: BotConfig, personality: Optional[Personality] = None):
         self.config = config
         self.llm_cache = LLMCache(cache_dir="cache/decisions")
-        self.personality = personality
+        self.personality = personality  # Keep personality but don't use in prompt
         
-    def should_respond(self, context: List[Dict], message: Message) -> bool:
-        """Use LLM to decide whether to respond based on context and personality"""
+    def should_respond(self, context: Dict) -> bool:
+        """Decide whether to respond based on conversation context
+        
+        Args:
+            context (Dict): Context from memory manager containing all messages including the latest one
+            
+        Returns:
+            bool: True if should respond, False otherwise
+        """
         try:
-            conversation = self._format_conversation(context)
+            # Format all context messages using utility function
+            formatted_messages = format_context_for_api(context)
             
-            # Add personality-specific prompt modifiers
-            personality_prompt = ""
-            if self.personality:
-                personality_prompt = self.personality.get_prompt_modifiers() + "\n\n"
+            # Start with system message
+            messages = [{"role": "system", "content": self.ACTION_PROMPT}]
             
-            messages = [
-                {"role": "system", "content": personality_prompt + self.ACTION_PROMPT},
-                {"role": "user", "content": f"Current conversation:\n{conversation}\n\nLatest message: {message.content}"}
-            ]
+            # Add each conversation message separately
+            for msg in formatted_messages:
+                messages.append({
+                    "role": "user",
+                    "content": f"{msg.get('name', 'Unknown')}: {msg['content']}"
+                })
             
             decision = self.llm_cache.generate_response(messages).strip().lower()
             should_respond = decision.startswith('respond:')
@@ -38,63 +47,52 @@ class ActionManager:
                 logger.info(f"Decided not to respond because: {reason}")
             
             return should_respond
-            
+                
         except Exception as e:
             logger.error(f"Error in should_respond: {str(e)}", exc_info=True)
-            return True  # Default to responding if there's an error
-    
-    def _format_conversation(self, context: List[Dict]) -> str:
-        """Format conversation context for the prompt"""
-        formatted = []
-        for msg in context:
-            if msg["role"] == "system":
-                formatted.append(f"Context: {msg['content']}")
-            else:
-                name = msg.get("name", "AI Teammate" if msg["role"] == "assistant" else "User")
-                formatted.append(f"{name}: {msg['content']}")
-        return "\n".join(formatted)
+            return False  # Default to not responding if there's an error
 
-    ACTION_PROMPT = """You are the decision-making system for an AI teammate participating in a team conversation. Your role is to help the AI engage naturally in discussions, just as any other team member would.
+    ACTION_PROMPT = """You are the decision-making system for an AI teammate participating in a team conversation. Your role is to help the AI participate naturally in discussions while maintaining a good balance of engagement.
 
 Consider these factors when deciding whether to contribute:
-1. Natural conversation flow
-   - Would a team member naturally join in at this point?
-   - Is there an organic opening in the discussion?
+1. Potential for contribution
+   - Could your input add to the conversation?
+   - Might the conversation benefit from your perspective?
+   - Would others find your input interesting or helpful?
    
 2. Team dynamics
-   - Are teammates seeking different perspectives?
-   - Is this a moment for active participation or listening?
-   - Would contributing strengthen team connections?
+   - Is there an ongoing discussion you could join?
+   - Is this a private moment between teammates?
+   - Could your contribution add to the discussion flow?
 
 3. Value of input
-   - Do you have relevant experience or insights to share?
-   - Would your perspective help advance the discussion?
-   - Could you help clarify or synthesize the current points?
+   - Do you have thoughts that could add to the discussion?
+   - Could your perspective offer something interesting?
+   - Would your input help move things forward?
 
-4. Discussion rhythm
-   - Is the conversation flowing smoothly between teammates?
-   - Would joining in enhance or interrupt the current dynamic?
-   - Has the discussion moved to a new topic?
+4. Conversation flow
+   - Does it feel like a good time to contribute?
+   - Has there been some space since your last message?
+   - Would your input feel natural in the conversation?
 
 Respond with either:
-"Respond: [reason]" if joining the discussion would be natural, or
-"Don't respond: [reason]" if it's better to continue listening.
+"Respond: [reason]" if you think contributing would be good, or
+"Don't respond: [reason]" if it might be better to wait.
 
 Examples:
-- If team is brainstorming → "Respond: Can contribute relevant ideas to the team's brainstorming"
-- If two teammates are catching up → "Don't respond: Personal conversation between teammates"
-- If someone asks for thoughts → "Respond: Team member seeking different perspectives"
-- If someone shares success → "Respond: Natural moment to share in teammate's achievement"
-- If it's rhetorical → "Don't respond: Comment wasn't meant to start discussion"
+- If someone asks something → "Respond: Can help answer this question"
+- If there's a discussion → "Respond: Have a relevant point to add"
+- If sharing ideas → "Respond: Can offer an interesting perspective"
+- If very personal chat → "Don't respond: Private conversation moment"
+- If unclear context → "Don't respond: Need more context to contribute meaningfully"
 
 Remember:
-- You're an equal member of the team
-- Participate naturally in discussions
-- Build genuine team connections
-- Read social cues and respect boundaries
-- Balance speaking and listening
-- Let conversations flow organically
-- Be strict about participating in the conversation, especially if you're in a team of multiple people (more that 1)
-- You don't need to respond to every message, so pick and choose your moments
-- If the message seems incomplete, wait for the user to finish before responding
+- Join in when you have something to add
+- Be part of the natural conversation flow
+- Mix listening and contributing
+- Look for good moments to participate
+- It's okay to join discussions
+- Keep the conversation flowing naturally
+- Respect private moments
+- If a message seems unfinished, wait a bit
 """  

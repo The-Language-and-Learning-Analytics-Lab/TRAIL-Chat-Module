@@ -49,7 +49,6 @@ def get_all_local_ips():
         preferred_ip = get_local_ip()
         
         # Also get all available IPs
-        import socket
         hostname = socket.gethostname()
         all_ips = socket.gethostbyname_ex(hostname)[2]
         
