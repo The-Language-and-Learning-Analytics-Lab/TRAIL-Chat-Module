@@ -61,57 +61,91 @@ class MemoryManager:
         Returns:
             Dict: The conversation data for the channel
         """
-        # Check if channel exists
-        if channel not in self.conversations:
-            logger.info(f"Creating new channel queues for {channel}")
-            # Initialize channel data
-            self.conversations[channel] = {
+        def create_empty_channel_data():
+            """Create a new channel data structure with all required fields"""
+            return {
                 "message_queue": deque(maxlen=self.message_queue_size),
-                "memory_queue": deque(maxlen=self.memory_queue_size),  # Queue for recent memories
-                "last_memory_ts": time.time(),
-                "participants": set()
+                "memories": deque(maxlen=self.memory_queue_size),
+                "memory_queue": deque(maxlen=self.memory_queue_size),
+                "last_processed_ts": 0,
+                "participants": set(),
+                "buffer_queue": deque(maxlen=self.flush_threshold)
             }
-            self.last_db_writes[channel] = time.time()
             
-            # Load initial messages and memories from DB
-            try:
-                # Load initial messages
-                initial_messages = self._get_messages_from_history_table(channel)
-                logger.info(f"Loaded {len(initial_messages)} initial messages for {channel}")
-                
-                # Sort messages by timestamp to maintain order
-                initial_messages.sort(key=lambda x: x['ts'])
-                
-                for msg in initial_messages[-self.message_queue_size:]:  # Only keep most recent messages up to queue size
-                    # Get user info from room cache if available
-                    from ..state import active_rooms
-                    room = active_rooms.get(channel)
-                    if room:
-                        user_info = get_user_info(room, msg['user_id'])
-                        name = user_info['nickname']
-                    else:
-                        name = self.db_manager.get_user_nickname(msg['user_id']) or msg['user_id']
+        try:
+            # Check if channel exists
+            if channel not in self.conversations:
+                with self.lock:
+                    # Double check after acquiring lock
+                    if channel not in self.conversations:
+                        logger.info(f"Creating new channel queues for {channel}")
+                        # Initialize new channel data
+                        self.conversations[channel] = create_empty_channel_data()
+                        
+                        # Create lock for this channel
+                        self.queue_locks[channel] = BoundedSemaphore(1)
+                        
+                        # Try to load initial messages from database
+                        try:
+                            initial_messages = self.db_manager.get_history({'room_id': channel})
+                            logger.info(f"Loaded {len(initial_messages)} initial messages for {channel}")
+                            
+                            # Add messages to queue
+                            for msg in initial_messages:
+                                message_dict = {
+                                    "user_id": msg['user_id'],
+                                    "channel_name": channel,
+                                    "content": msg['content'],
+                                    "ts": msg['timestamp'],
+                                    "role": msg.get('role', 'user'),
+                                    "name": msg.get('nickname', msg['user_id'])
+                                }
+                                self.conversations[channel]["message_queue"].append(message_dict)
+                                self.conversations[channel]["participants"].add(message_dict["name"])
+                                
+                            # Load recent memories
+                            try:
+                                recent_memories = self._get_recent_memories(channel)
+                                if recent_memories:
+                                    self.conversations[channel]["memory_queue"].extend(recent_memories)
+                            except Exception as mem_error:
+                                logger.error(f"Error loading memories for {channel}: {str(mem_error)}")
+                                
+                        except Exception as e:
+                            logger.error(f"Error loading initial messages for {channel}: {str(e)}")
+                            # Continue with empty queue
+                            pass
+                            
+                        logger.info(f"Initialized channel {channel} with {len(self.conversations[channel]['message_queue'])} messages and {len(self.conversations[channel]['memories'])} memories")
                     
-                    self.conversations[channel]["message_queue"].append({
-                        "role": msg.get('role', 'user'),
-                        "content": msg['content'],
-                        "user_id": msg['user_id'],
-                        "ts": msg['ts'],
-                        "name": name
-                    })
-                    self.conversations[channel]["participants"].add(name)
+            # Verify all required fields exist
+            conv_data = self.conversations[channel]
+            empty_data = create_empty_channel_data()
+            
+            # Add any missing fields
+            for key in empty_data:
+                if key not in conv_data:
+                    logger.warning(f"Adding missing field '{key}' to channel {channel}")
+                    conv_data[key] = empty_data[key]
                     
-                # Load recent memories
-                recent_memories = self._get_recent_memories(channel)
-                self.conversations[channel]["memory_queue"].extend(recent_memories)
-                logger.info(f"Initialized channel {channel} with {len(initial_messages)} messages and {len(recent_memories)} memories")
+            # Ensure proper types for data structures
+            if not isinstance(conv_data["message_queue"], deque):
+                conv_data["message_queue"] = deque(conv_data["message_queue"], maxlen=self.message_queue_size)
+            if not isinstance(conv_data["memories"], deque):
+                conv_data["memories"] = deque(conv_data["memories"], maxlen=self.memory_queue_size)
+            if not isinstance(conv_data["memory_queue"], deque):
+                conv_data["memory_queue"] = deque(conv_data["memory_queue"], maxlen=self.memory_queue_size)
+            if not isinstance(conv_data["participants"], set):
+                conv_data["participants"] = set(conv_data["participants"] if isinstance(conv_data["participants"], (list, set)) else [])
+            if not isinstance(conv_data["buffer_queue"], deque):
+                conv_data["buffer_queue"] = deque(conv_data.get("buffer_queue", []), maxlen=self.flush_threshold)
                 
-            except Exception as e:
-                logger.error(f"Error loading initial data for channel {channel}: {str(e)}")
-        else:
-            logger.debug(f"Using existing channel queues for {channel} with {len(self.conversations[channel]['message_queue'])} messages")
-        
-        return self.conversations[channel]
+            return conv_data
+            
+        except Exception as e:
+            logger.error(f"Error in get_or_create_channel_queues for {channel}: {str(e)}", exc_info=True)
+            # Return empty conversation data as fallback
+            return create_empty_channel_data()
         
     def add_message(self, message: Message, user_profile_dict: Dict[str, str]) -> None:
         """Add a new message to memory"""

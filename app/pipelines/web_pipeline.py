@@ -207,7 +207,7 @@ class MessageProcessor:
 class WebPipeline(BasePipeline):
     # Class-level constants for timing and interruption control
     MAX_PROCESS_TIMEOUT = 60.0  # Maximum seconds to wait for a response
-    INTERRUPT_WAIT_TIMEOUT = 0.5  # Seconds to wait for interruption
+    INTERRUPT_WAIT_TIMEOUT = 1  # Seconds to wait for interruption
     MAX_CONSECUTIVE_INTERRUPTS = 3  # Maximum number of consecutive interruptions
     MIN_TIME_BETWEEN_RESPONSES = 0.5  # Minimum seconds between responses
     QUEUE_TIMEOUT = 5.0  # Seconds to wait for queue operations
@@ -231,35 +231,17 @@ class WebPipeline(BasePipeline):
         
         # Initialize managers
         self.db_manager = DatabaseManager(config)
+        self.memory_manager = MemoryManager(config)
         
-        # Initialize message processor
-        self.processor = MessageProcessor(self)
-        
-        # Try to load saved task for this room, or use provided/default task
+        # Initialize task first
         if room_name:
             saved_task = self.db_manager.load_task(room_name)
             self.task = task if task is not None else (saved_task if saved_task else desert_survival_task)
             # Save task if it's new or different
             if task and task != saved_task:
                 self.db_manager.save_task(room_name, task)
-                
-            # Load experiment end time if available
-            try:
-                room_info = self.db_manager.get_room_info(room_name)
-                if room_info and 'end_time' in room_info:
-                    self._end_time = float(room_info['end_time'])
-                    logger.info(f"Loaded experiment end time: {self._end_time}")
-                    # Check if experiment has already ended
-                    if time.time() >= self._end_time:
-                        logger.info(f"Experiment already ended (end_time: {self._end_time})")
-                        self._running = False
-            except Exception as e:
-                logger.error(f"Error loading experiment end time: {str(e)}")
         else:
             self.task = task if task is not None else desert_survival_task
-            
-        # Initialize memory manager
-        self.memory_manager = MemoryManager(config)
         
         # Initialize personality
         if personality:
@@ -278,10 +260,28 @@ class WebPipeline(BasePipeline):
         # Initialize response generator with personality and task
         self.response_generator = ResponseGenerator(config, self.personality, self.task)
         
-        # Start processor only if experiment hasn't ended
+        # Load experiment end time if available
+        if room_name:
+            try:
+                room_info = self.db_manager.get_room_info(room_name)
+                if room_info and 'end_time' in room_info:
+                    self._end_time = float(room_info['end_time'])
+                    logger.info(f"Loaded experiment end time: {self._end_time}")
+                    # Check if experiment has already ended
+                    if time.time() >= self._end_time:
+                        logger.info(f"Experiment already ended (end_time: {self._end_time})")
+                        self._running = False
+            except Exception as e:
+                logger.error(f"Error loading experiment end time: {str(e)}")
+        
+        # Initialize message processor
+        self.processor = MessageProcessor(self)
+        
+        # Start processor and processing loop if experiment hasn't ended
         if self._running:
             self.processor.start()
-            logger.info(f"Pipeline initialized for room {room_name}")
+            self._start_processing_loop()
+            logger.info(f"Pipeline initialized and started for room {room_name}")
         else:
             logger.info(f"Pipeline not started - experiment already ended for room {room_name}")
 
@@ -532,26 +532,14 @@ class WebPipeline(BasePipeline):
                             role='assistant'
                         )
                         
-                        # Add to memory manager without triggering immediate save
-                        with self.memory_manager.queue_locks[message.channel_name]:
-                            conv_data = self.memory_manager._get_or_create_channel_queues(message.channel_name)
-                            msg_dict = {
-                                "role": response_msg.role,
-                                "content": response_msg.content,
-                                "user_id": response_msg.user_id,
-                                "ts": response_msg.ts,
-                                "name": user_profile_dict.get('name', 'AI Assistant')
-                            }
-                            
-                            # Check for duplicates before adding
-                            msg_key = (msg_dict["user_id"], msg_dict["content"], msg_dict["ts"])
-                            existing_keys = {(m["user_id"], m["content"], m["ts"]) for m in conv_data["message_queue"]}
-                            
-                            if msg_key not in existing_keys:
-                                conv_data["message_queue"].append(msg_dict)
-                                conv_data["participants"].add(msg_dict["name"])
-                                logger.info(f"Added assistant response to memory: {response[:50]}...")
-                    
+                        # Add response to memory manager
+                        self.memory_manager.add_message(response_msg, {
+                            'user_id': 'assistant',
+                            'name': user_profile_dict.get('ai_nickname', 'AI Assistant'),
+                            'room_id': message.channel_name
+                        })
+                        
+                        logger.info(f"Added assistant response to memory: {response[:50]}...")
                     except Exception as e:
                         logger.error(f"Error saving response: {str(e)}", exc_info=True)
                         return None

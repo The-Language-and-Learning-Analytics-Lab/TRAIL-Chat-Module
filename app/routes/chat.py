@@ -27,45 +27,26 @@ def get_experiment_manager():
 @chat_bp.route('/room/<room_name>')
 def room(room_name):
     """Chat room interface"""
-    current_app.logger.info(f"Accessing room {room_name}")
-    
-    # Check if user is logged in
-    if 'user_email' not in session:
-        current_app.logger.warning("No user_email in session")
-        return redirect(url_for('experiment.login'))
-    
-    # Verify room name matches session
-    if session.get('room_name') != room_name:
-        current_app.logger.warning(f"Room name mismatch: session={session.get('room_name')}, requested={room_name}")
-        flash('You are not authorized to access this room.', 'error')
-        return redirect(url_for('experiment.login'))
-    
-    # Get room info
+    # Get experiment manager
     experiment_manager = get_experiment_manager()
-    room_info = experiment_manager.experiment_data['rooms'].get(room_name)
     
-    # Try to get user assignment if room info is missing
+    # Verify user is logged in
+    if 'user_email' not in session:
+        return redirect(url_for('experiment.login'))
+        
+    # Get room info
+    room_info = experiment_manager.experiment_data['rooms'].get(room_name)
     if not room_info:
-        current_app.logger.warning(f"Room {room_name} not found in experiment data, attempting to restore from user assignment")
-        user_room = experiment_manager.get_user_room(session['user_email'])
-        if user_room:
-            # Create room info from user assignment
-            room_info = {
-                'team_id': user_room['team_id'],
-                'condition': user_room['condition'],
-                'task': user_room['task'],
-                'start_time': time.time(),  # Set start time to now
-                'end_time': time.time() + (user_room.get('duration_minutes', 30) * 60),  # Default to 30 minutes if not specified
-                'duration_minutes': user_room.get('duration_minutes', 30)  # Default to 30 minutes if not specified
-            }
-            # Add room to experiment data
-            experiment_manager.experiment_data['rooms'][room_name] = room_info
-            experiment_manager._save_experiment_data()
-            current_app.logger.info(f"Restored room {room_name} from user assignment")
-        else:
-            current_app.logger.error(f"Room {room_name} not found in experiment data")
-            flash('Error: Room not found.', 'error')
-            return redirect(url_for('experiment.login'))
+        flash('Room not found.', 'error')
+        return redirect(url_for('experiment.login'))
+    
+    # Get team data to find AI nickname
+    team_id = room_info.get('team_id')
+    ai_nickname = None
+    if team_id and room_info['condition'] == 'treatment':
+        team_data = experiment_manager.experiment_data['teams'].get(team_id)
+        if team_data and 'nicknames' in team_data and len(team_data['nicknames']) > 0:
+            ai_nickname = team_data['nicknames'][-1]  # AI nickname is always the last one
     
     # Check if experiment has ended
     try:
@@ -73,19 +54,7 @@ def room(room_name):
         end_time = float(room_info['end_time'])
         
         if current_time >= end_time:
-            current_app.logger.info(f"Experiment has ended for room {room_name} (end_time: {end_time}, current: {current_time})")
-            # Clean up room resources
-            if room_name in experiment_manager.active_pipelines:
-                try:
-                    pipeline = experiment_manager.active_pipelines[room_name]
-                    if pipeline:
-                        pipeline.stop()
-                    experiment_manager.active_pipelines.pop(room_name, None)
-                    active_rooms.pop(room_name, None)
-                    current_app.logger.info(f"Cleaned up resources for ended room {room_name}")
-                except Exception as e:
-                    current_app.logger.error(f"Error cleaning up room resources: {str(e)}")
-            
+            current_app.logger.info(f"Experiment has ended for room {room_name}")
             flash('This experiment has ended. Thank you for your participation.', 'info')
             return redirect(url_for('experiment.login'))
             
@@ -97,15 +66,29 @@ def room(room_name):
     if not pipeline:
         current_app.logger.warning(f"Pipeline not found for room {room_name}, attempting to create")
         try:
+            # Clean up any existing resources first
+            if room_name in experiment_manager.active_pipelines:
+                old_pipeline = experiment_manager.active_pipelines[room_name]
+                if old_pipeline:
+                    try:
+                        old_pipeline.stop()
+                    except Exception as e:
+                        current_app.logger.error(f"Error stopping old pipeline: {str(e)}")
+                experiment_manager.active_pipelines.pop(room_name, None)
+            if room_name in active_rooms:
+                active_rooms.pop(room_name, None)
+            
+            # Create new pipeline based on condition
             if room_info['condition'] == 'treatment':
                 pipeline = WebPipeline(experiment_manager.config, room_name, room_info['task'], personality=default_personality)
             else:
                 pipeline = ControlPipeline(experiment_manager.config, room_name, room_info['task'])
             
-            # Store pipeline
+            # Store pipeline and create room
             experiment_manager.active_pipelines[room_name] = pipeline
             active_rooms[room_name] = create_room_dict(room_name, pipeline)
             current_app.logger.info(f"Created new pipeline for room {room_name}")
+            
         except Exception as e:
             current_app.logger.error(f"Error creating pipeline for room {room_name}: {str(e)}")
             flash('Error: Chat room not properly initialized.', 'error')
@@ -122,5 +105,6 @@ def room(room_name):
         condition=session['condition'],
         start_time=room_info['start_time'],
         end_time=room_info['end_time'],
-        duration_minutes=room_info['duration_minutes']
+        duration_minutes=room_info['duration_minutes'],
+        ai_nickname=ai_nickname  # Pass AI nickname to template
     ) 

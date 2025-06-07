@@ -89,12 +89,11 @@ def register_socket_handlers(socketio):
                         
                         # Set AI nickname for treatment rooms
                         if room_info['condition'] == 'treatment':
-                            team_id = room_info.get('team_id')
-                            if team_id:
-                                team_data = experiment_manager.experiment_data['teams'].get(team_id)
-                                if team_data and 'nicknames' in team_data and len(team_data['nicknames']) > 0:
-                                    ai_nickname = team_data['nicknames'][-1]
-                                    set_ai_nickname(active_rooms[room_name], ai_nickname)
+                            ai_nickname = experiment_manager.ai_nickname
+                            if ai_nickname:
+                                set_ai_nickname(active_rooms[room_name], ai_nickname)
+                            else:
+                                logger.error("No AI nickname found in experiment manager")
                         
                         logger.info(f"Restored room {room_name} from experiment data")
                     else:
@@ -332,14 +331,13 @@ def register_socket_handlers(socketio):
             
             # Add AI participant for treatment rooms
             if room_info and room_info['condition'] == 'treatment':
-                # Get AI nickname from team data
-                if 'nicknames' in team_data:
-                    # AI nickname is always the last one in the nicknames list
-                    ai_nickname = team_data['nicknames'][-1]
+                # Get AI nickname from experiment manager
+                ai_nickname = experiment_manager.ai_nickname
+                if ai_nickname:
                     participants.add(ai_nickname)
                     logger.debug(f"Added AI participant: {ai_nickname}")
                 else:
-                    logger.error(f"No nicknames found in team data for team {team_id}")
+                    logger.error("No AI nickname found in experiment manager")
             
             # Convert set to list and sort
             participant_list = list(participants)
@@ -356,65 +354,45 @@ def register_socket_handlers(socketio):
     def handle_message(data):
         """Process incoming chat messages"""
         try:
-            # Get connection-specific data using the current socket ID
-            current_sid = request.sid
-            user_email = None
-            nickname = None
-            room_name = None
+            # Get room name and message content
+            room_name = data.get('room')
+            message_content = data.get('text', '').strip()
             
-            # Find the correct user data for this connection
-            for email, connections in user_connections.items():
-                if current_sid in connections:
-                    connection_data = connections[current_sid]
-                    user_email = connection_data['user_email']
-                    nickname = connection_data['nickname']
-                    room_name = connection_data['room_name']
-                    break
-            
-            if not user_email or not room_name:
-                emit('error', {'message': 'User not authenticated or room not joined'})
+            # Basic validation
+            if not room_name or not message_content:
+                emit('error', {'message': 'Invalid message data'})
                 return
             
-            if room_name not in active_rooms:
+            # Get user info
+            user_email = session.get('user_email')
+            if not user_email:
+                emit('error', {'message': 'User not authenticated'})
+                return
+            
+            # Get room
+            room = active_rooms.get(room_name)
+            if not room:
                 emit('error', {'message': 'Room not found'})
                 return
-                
-            room = active_rooms[room_name]
-            
-            # Extract message content
-            message_content = data.get('text', '')
-            timestamp = data.get('timestamp', time.time())
-            
-            logger.info(f"Received message from {nickname} ({user_email}) with SID {current_sid}: {message_content}")
             
             # Get user info from cache
             user_info = get_user_info(room, user_email)
+            if not user_info:
+                emit('error', {'message': 'User info not found'})
+                return
             
-            # Immediately broadcast the user message to all clients in the room
-            emit_msg = {
-                'user': user_info['nickname'],  # Use nickname for display
-                'user_id': user_email,  # Include email for identification
+            # Create message data
+            timestamp = time.time()
+            message_data = {
+                'user': user_info['nickname'],
+                'user_id': user_email,
                 'text': message_content,
                 'timestamp': timestamp,
-                'message_id': f"{user_email}:{message_content}:{timestamp}",  # Consistent message ID format
-                'name': user_info['nickname'],  # Add name field for consistency
-                'nickname': user_info['nickname']  # Keep nickname field for backward compatibility
+                'message_id': f"{user_email}:{timestamp}"
             }
             
-            # Add retry logic for message emission
-            max_retries = 3
-            retry_delay = 1  # seconds
-            
-            for attempt in range(max_retries):
-                try:
-                    emit('message', emit_msg, room=room_name, include_self=False)  # Don't include sender
-                    break
-                except Exception as e:
-                    if attempt == max_retries - 1:
-                        logger.error(f"Failed to emit user message after {max_retries} attempts: {str(e)}")
-                        emit('error', {'message': 'Failed to send message'})
-                        return
-                    time.sleep(retry_delay)
+            # Broadcast message to room
+            emit('message', message_data, room=room_name)
             
             # Process message through pipeline for AI response if appropriate
             if room['pipeline']:
@@ -439,11 +417,12 @@ def register_socket_handlers(socketio):
                 experiment_manager = get_experiment_manager()
                 room_info = experiment_manager.experiment_data['rooms'].get(room_name)
                 
-                # Process message through pipeline for both conditions
+                # Process message through pipeline
                 response = None
                 try:
-                    # Stop any ongoing message processing before starting new one
-                    if hasattr(room['pipeline'], 'stop'):
+                    # Only stop pipeline if it's not responding or has errors
+                    if hasattr(room['pipeline'], '_current_greenlet') and room['pipeline']._current_greenlet and room['pipeline']._current_greenlet.dead:
+                        logger.info("Restarting dead pipeline before processing message")
                         room['pipeline'].stop()
                     
                     response = room['pipeline'].process_message(message, user_profile_dict)
@@ -452,51 +431,26 @@ def register_socket_handlers(socketio):
                     emit('error', {'message': 'Error processing message'})
                     return
                 
-                # Only handle AI responses for treatment condition
-                if room_info and room_info['condition'] == 'treatment' and response:
-                    # Get AI nickname from room cache
-                    ai_nickname = get_ai_nickname(room)
-                    if not ai_nickname:
-                        # Fallback to experiment data
-                        try:
-                            team_id = session.get('team_id')
-                            if team_id in experiment_manager.experiment_data['teams']:
-                                team_data = experiment_manager.experiment_data['teams'][team_id]
-                                if 'nicknames' in team_data and len(team_data['nicknames']) > 0:
-                                    ai_nickname = team_data['nicknames'][-1]
-                                    set_ai_nickname(room, ai_nickname)
-                        except Exception as e:
-                            logger.error(f"Error getting AI nickname: {str(e)}")
-                            ai_nickname = 'AI Assistant'  # Consistent fallback
+                # Handle AI response if we got one
+                if response:
+                    # Get AI nickname from experiment manager
+                    ai_nickname = experiment_manager.ai_nickname
                     
-                    # Prepare AI message
-                    ai_timestamp = time.time()
-                    ai_message = {
-                        'user': ai_nickname,
-                        'user_id': 'assistant',  # Consistent AI user ID
+                    # Create response message data
+                    response_data = {
+                        'user': ai_nickname if ai_nickname else 'AI Assistant',
+                        'user_id': 'assistant',
                         'text': response,
-                        'timestamp': ai_timestamp,
-                        'message_id': f"assistant:{response}:{ai_timestamp}",
-                        'name': ai_nickname,  # Add name field for consistency
-                        'nickname': ai_nickname  # Keep nickname field for backward compatibility
+                        'timestamp': time.time(),
+                        'message_id': f"assistant:{time.time()}"
                     }
                     
-                    # Add retry logic for AI message emission
-                    for attempt in range(max_retries):
-                        try:
-                            emit('message', ai_message, room=room_name)
-                            logger.info(f"Successfully emitted AI response: {response}")
-                            break
-                        except Exception as e:
-                            if attempt == max_retries - 1:
-                                logger.error(f"Failed to emit AI response after {max_retries} attempts: {str(e)}")
-                                emit('error', {'message': 'Failed to send AI response'})
-                                return
-                            time.sleep(retry_delay)
+                    # Broadcast AI response
+                    emit('message', response_data, room=room_name)
                 
         except Exception as e:
-            logger.error(f"Error in handle_message: {str(e)}")
-            emit('error', {'message': 'Error processing message'})
+            logger.error(f"Error handling message: {str(e)}")
+            emit('error', {'message': 'Internal server error'})
 
     @socketio.on('update_personality')
     def handle_personality_update(data):

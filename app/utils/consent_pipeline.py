@@ -71,18 +71,29 @@ class ConsentProcessor:
         # Convert responses to DataFrame
         df = self.forms_api.responses_to_dataframe(responses)
         
-        # Check if the consent question column exists
-        if 'q_0' not in df.columns:
-            # Try to find the consent question column
-            consent_columns = [col for col in df.columns if col.startswith('q_')]
-            if not consent_columns:
-                raise ValueError("No question columns found in form responses. Please check if the form has any questions.")
+        # Look for consent question by searching for keywords in column names
+        consent_keywords = ['consent', 'agree', 'participate', 'voluntary']
+        consent_col = None
+        
+        # Get the questions from the first response if available
+        if responses and len(responses) > 0:
+            first_response = responses[0]
+            for q_num, question in enumerate(first_response.get('questions', [])):
+                question_text = question.get('question', '').lower()
+                if any(keyword in question_text for keyword in consent_keywords):
+                    consent_col = f'q_{q_num}'
+                    print(f"Found consent question: '{question.get('question')}' at column '{consent_col}'")
+                    break
+        
+        # If no consent question found by keywords, check all question columns
+        if not consent_col:
+            question_cols = [col for col in df.columns if col.startswith('q_')]
+            if not question_cols:
+                raise ValueError("No question columns found in form responses")
             
-            # Use the first question as consent question
-            consent_col = consent_columns[0]
-            print(f"Warning: Using '{consent_col}' as consent question instead of 'q_0'")
-        else:
-            consent_col = 'q_0'
+            # Default to first question if no consent question found
+            consent_col = question_cols[0]
+            print(f"Warning: No explicit consent question found. Using first question column '{consent_col}'")
         
         # Filter for participants who consented (answered 'Yes')
         consented_participants = df[df[consent_col].str.lower() == 'yes']

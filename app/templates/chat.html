@@ -847,25 +847,12 @@
     </div>
 
     <script>
-        // Initialize socket with reconnection options
-        const socket = io({
-            reconnection: true,
-            reconnectionAttempts: Infinity,  // Keep trying to reconnect indefinitely
-            reconnectionDelay: 1000,
-            reconnectionDelayMax: 5000,
-            timeout: 20000,
-            transports: ['websocket', 'polling'],  // Try WebSocket first, fallback to polling
-            withCredentials: true,
-            auth: {
-                sessionId: "{{ session.id }}"
-            },
-            pingTimeout: 120000,    // Match server's 120s timeout
-            pingInterval: 10000,    // Match server's 10s interval
-            forceNew: false,
-            autoConnect: true,
-            upgrade: true,          // Allow transport upgrade (polling -> websocket)
-            rememberUpgrade: true,  // Remember successful upgrades
-            maxHttpBufferSize: 1e8  // Match server's buffer size
+        // Initialize socket connection
+        const socket = io();
+
+        // Join room
+        socket.emit('join', { 
+            room_name: "{{ room_name }}"  // Changed from roomId to room_name to match server expectation
         });
 
         // Message deduplication setup
@@ -935,7 +922,7 @@
         const participantsList = document.querySelector('.participants-list');
         const username = "{{ username }}";
         const roomId = "{{ room_id }}";
-        const aiNickname = "{{ participants[-1] if condition == 'treatment' else 'AI' }}";
+        const aiNickname = "{{ ai_nickname if ai_nickname else 'AI Assistant' }}";  // Use server-provided AI nickname
 
         // Add color generation function
         function generateParticipantColor(participantName) {
@@ -999,8 +986,8 @@
                 displayName = 'System';
             } else if (data.user_id === "{{ session.user_email }}") {
                 displayName = "{{ session.nickname }}";
-            } else if (data.user_id === 'ai') {
-                displayName = data.nickname || data.user || aiNickname;
+            } else if (data.user_id === 'assistant') {
+                displayName = aiNickname;  // Use the consistent AI nickname
             } else {
                 displayName = data.nickname || data.user || 'Unknown User';
             }
@@ -1054,27 +1041,10 @@
         function sendMessage() {
             const message = messageInput.value.trim();
             if (message) {
-                const timestamp = Date.now() / 1000;
-                
-                // Add message to UI immediately for the sender
-                addMessage({
-                    user: "{{ session.nickname }}",
-                    user_id: "{{ session.user_email }}",
-                    text: message,
-                    timestamp: timestamp,
-                    message_id: `{{ session.user_email }}:${message}:${timestamp}`
+                socket.emit('message', {
+                    room: "{{ room_name }}",
+                    text: message
                 });
-                
-                // Create message data object with timestamp
-                const messageData = {
-                    text: message,
-                    timestamp: timestamp
-                };
-                
-                // Emit message event with data
-                socket.emit('message', messageData);
-                
-                // Clear input field
                 messageInput.value = '';
             }
         }

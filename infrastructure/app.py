@@ -2,6 +2,7 @@
 from aws_cdk import (
     App,
     Stack,
+    Environment,
     aws_ec2 as ec2,
     aws_iam as iam,
     aws_ssm as ssm,
@@ -63,7 +64,7 @@ class TrailChatAppStack(Stack):
         # Reference existing ECR repository
         repository = ecr.Repository.from_repository_attributes(self, "ExistingTrailChatAppRepository",
             repository_name="trail-chat-repository",
-            repository_arn="arn:aws:ecr:us-west-2:436717628222:repository/trail-chat-repository"
+            repository_arn="arn:aws:ecr:us-east-2:436717628222:repository/trail-chat-repository"
         )
 
         # Create EC2 instance
@@ -102,5 +103,10 @@ class TrailChatAppStack(Stack):
         )
 
 app = App()
-TrailChatAppStack(app, "TrailChatAppStack")
+TrailChatAppStack(app, "TrailChatAppStack",
+    env=Environment(
+        account="436717628222",
+        region="us-east-2"
+    )
+)
 app.synth()

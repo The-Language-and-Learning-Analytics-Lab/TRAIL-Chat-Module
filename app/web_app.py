@@ -4,11 +4,12 @@ gevent.monkey.patch_all(thread=True, socket=True)
 
 from flask import Flask, render_template, request, session, redirect, url_for
 from flask_socketio import SocketIO
-from .routes.api import api_bp
-from .routes.auth import auth_bp
-from .routes.experiment import experiment_bp
-from .sockets import register_socket_handlers
-from .utils.utils import get_all_local_ips
+from app.routes.api import api_bp
+from app.routes.main import main_bp
+from app.routes.experiment import experiment_bp
+from app.routes.chat import chat_bp
+from app.sockets import register_socket_handlers
+from app.utils.utils import get_all_local_ips
 import logging
 import os
 
@@ -28,9 +29,10 @@ def create_app():
     app.config['SESSION_TYPE'] = 'filesystem'
     
     # Register blueprints
+    app.register_blueprint(main_bp, url_prefix='/')
     app.register_blueprint(api_bp, url_prefix='/api')
-    app.register_blueprint(auth_bp, url_prefix='/auth')
     app.register_blueprint(experiment_bp, url_prefix='/experiment')
+    app.register_blueprint(chat_bp, url_prefix='/chat')
     
     # Initialize SocketIO with gevent
     socketio = SocketIO(
@@ -60,30 +62,18 @@ def create_app():
     
     return app, socketio
 
-def run_app(app, socketio):
+def run_app(app, socketio, host='0.0.0.0', port=3000):
     """Run the Flask application with SocketIO"""
     try:
-        # Get all possible local IPs
-        host_ips = get_all_local_ips()
-        logger.info(f"Available host IPs: {host_ips}")
-        
-        # Use the first IP (preferred outbound)
-        host = host_ips[0]
-        port = int(os.environ.get('PORT', 5000))
-        
         logger.info(f"Starting server on {host}:{port}")
         socketio.run(
             app,
             host=host,
             port=port,
-            debug=True,
+            debug=False,
             use_reloader=False,  # Disable reloader to prevent duplicate gevent workers
             log_output=True
         )
     except Exception as e:
         logger.error(f"Error starting server: {str(e)}")
         raise
-
-if __name__ == '__main__':
-    app, socketio = create_app()
-    run_app(app, socketio) 

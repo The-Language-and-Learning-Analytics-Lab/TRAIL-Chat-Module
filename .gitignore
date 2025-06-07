@@ -177,3 +177,6 @@ infrastructure/cdk.out/
 infrastructure/deploy-venv/
 backup/
 cdk.json
+
+*.pickle
+*.json

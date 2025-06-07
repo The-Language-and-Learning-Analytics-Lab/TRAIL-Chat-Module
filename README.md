@@ -239,7 +239,7 @@ docker run -p 3000:3000 trail-chat
 ### AWS ECR Deployment
 1. Create an ECR repository (if not exists):
 ```bash
-aws ecr create-repository --repository-name trail-chat-repository
+aws ecr create-repository --repository-name trail-chat-repository --region us-west-2
 ```
 
 2. Login to ECR:
