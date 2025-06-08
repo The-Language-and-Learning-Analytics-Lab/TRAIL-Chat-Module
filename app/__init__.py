@@ -7,6 +7,7 @@ from flasgger import Swagger
 import logging
 from .routes.experiment import experiment_bp
 from .routes.chat import chat_bp
+from .routes.playground_routes import playground_bp
 
 logger = logging.getLogger(__name__)
 socketio = SocketIO()
@@ -21,6 +22,7 @@ def create_app():
     app.register_blueprint(api_bp, url_prefix='/api')  # API routes under /api
     app.register_blueprint(experiment_bp, url_prefix='/experiment')
     app.register_blueprint(chat_bp, url_prefix='/chat')
+    app.register_blueprint(playground_bp)
     
     # Initialize Swagger
     Swagger(app)

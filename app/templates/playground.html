@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+
+{% block title %}Playground{% endblock %}
+
+{% block content %}
+<style>
+    html, body {
+        height: 100%;
+    }
+    .playground-viewport-wrapper {
+        height: calc(100vh - 120px);
+        min-height: 0;
+        margin: 32px 48px;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .playground-viewport {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: row;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+        max-width: 1320px;
+        width: 100%;
+        position: relative;
+    }
+    .sidebar {
+        height: 100%;
+        width: 460px;
+        min-width: 460px;
+        max-width: 460px;
+        overflow-y: auto;
+        background: #f8fafc;
+        border-radius: 12px 0 0 12px;
+        box-shadow: none;
+        padding: 1.2rem 0.7rem;
+        position: relative;
+        box-sizing: border-box;
+        font-size: 0.85rem;
+    }
+    .playground-main {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-width: 0;
+        position: relative;
+    }
+    .chat-card {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-width: 0;
+        border-radius: 0 12px 12px 0;
+    }
+    #chat-area {
+        flex: 1 1 auto;
+        overflow-y: auto;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        min-height: 0;
+        max-height: none;
+    }
+    #chat-form {
+        flex-shrink: 0;
+    }
+    .sidebar label,
+    .sidebar .form-label,
+    .sidebar .form-select,
+    .sidebar input,
+    .sidebar textarea,
+    .sidebar .small,
+    .sidebar #preset-description {
+        font-size: 0.85rem !important;
+    }
+    .sidebar h5 {
+        font-size: 1rem;
+        margin-bottom: 1.2rem;
+    }
+    #preset-description {
+        line-height: 1.4;
+        margin-bottom: 1rem;
+    }
+    @media (max-width: 991px) {
+        .playground-viewport-wrapper {
+            margin: 0;
+            border-radius: 0;
+        }
+        .playground-viewport {
+            border-radius: 0;
+        }
+        .chat-card {
+            border-radius: 0;
+        }
+    }
+</style>
+<div class="playground-viewport-wrapper">
+    <div class="playground-viewport">
+        <div class="sidebar" id="sidebar">
+            <h5>Customization</h5>
+            <form id="playground-settings">
+                <div class="mb-3">
+                    <label for="personality-preset" class="form-label">Personality Preset</label>
+                    <select class="form-select" id="personality-preset" name="personality-preset">
+                        <option value="inclusive">Inclusive</option>
+                        <option value="collaborative">Collaborative</option>
+                        <option value="toxic">Toxic</option>
+                        <option value="leader">Leader</option>
+                        <option value="creative">Creative</option>
+                        <option value="passive">Passive</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Preset Description</label>
+                    <div id="preset-description" class="small text-muted">Select a preset to see its description.</div>
+                </div>
+                <div class="mb-3">
+                    <label for="temperature" class="form-label mb-0">Temperature</label>
+                    <span id="temp-value" class="ms-2 sidebar-temp-value">1.0</span>
+                    <input type="range" class="form-range" min="0" max="2" step="0.1" id="temperature" name="temperature" value="1.0" oninput="document.getElementById('temp-value').textContent = this.value">
+                </div>
+                <div class="mb-3">
+                    <label for="response_length" class="form-label">Response Length (tokens)</label>
+                    <input type="number" class="form-control" id="response_length" name="response_length" min="10" max="2048" value="256">
+                </div>
+                <div class="mb-3">
+                    <label for="base_prompt" class="form-label">Base Prompt</label>
+                    <textarea class="form-control" id="base_prompt" name="base_prompt" rows="3" placeholder="Describe desired model behavior (tone, style, etc.)"></textarea>
+                </div>
+            </form>
+        </div>
+        <div class="playground-main">
+            <div class="card chat-card">
+                <div class="card-body d-flex flex-column h-100">
+                    <div id="chat-area"></div>
+                    <form id="chat-form" class="mt-3 d-flex">
+                        <input type="text" class="form-control me-2" id="user-input" placeholder="Type your message..." autocomplete="off">
+                        <button type="submit" class="btn btn-primary">Send</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Preset descriptions
+const presetDescriptions = {
+    inclusive: "Encourages participation, values all voices, and fosters a welcoming environment.",
+    collaborative: "Works closely with others, prioritizes teamwork, and seeks consensus.",
+    toxic: "Disruptive, negative, and undermines team cohesion.",
+    leader: "Takes initiative, guides the team, and makes decisive contributions.",
+    creative: "Proposes novel ideas, thinks outside the box, and adapts flexibly.",
+    passive: "Rarely initiates, follows others' lead, and avoids conflict."
+};
+
+// Get DOM elements
+const presetSelect = document.getElementById('personality-preset');
+const presetDescription = document.getElementById('preset-description');
+const temperatureInput = document.getElementById('temperature');
+const responseLengthInput = document.getElementById('response_length');
+const basePromptInput = document.getElementById('base_prompt');
+const chatArea = document.getElementById('chat-area');
+const chatForm = document.getElementById('chat-form');
+const userInput = document.getElementById('user-input');
+
+// Update preset description
+function updatePresetDescription() {
+    const val = presetSelect.value;
+    presetDescription.textContent = presetDescriptions[val] || '';
+}
+
+// Update personality settings
+async function updatePersonality() {
+    try {
+        const response = await fetch('/api/playground/personality', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                preset: presetSelect.value
+            })
+        });
+        const data = await response.json();
+        if (data.status === 'success') {
+            // Show success message or update UI
+            console.log('Personality updated successfully');
+        }
+    } catch (error) {
+        console.error('Error updating personality:', error);
+    }
+}
+
+// Update model settings
+async function updateModelSettings() {
+    try {
+        const response = await fetch('/api/playground/settings', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                temperature: parseFloat(temperatureInput.value),
+                response_length: parseInt(responseLengthInput.value),
+                base_prompt: basePromptInput.value
+            })
+        });
+        const data = await response.json();
+        if (data.status === 'success') {
+            console.log('Model settings updated successfully');
+        }
+    } catch (error) {
+        console.error('Error updating model settings:', error);
+    }
+}
+
+// Handle chat form submission
+chatForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const message = userInput.value.trim();
+    if (!message) return;
+
+    // Display user message
+    chatArea.innerHTML += `<div class='mb-2'><strong>You:</strong> ${escapeHtml(message)}</div>`;
+    userInput.value = '';
+
+    try {
+        const response = await fetch('/api/playground/chat', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                text: message,
+                room_id: 'playground'
+            })
+        });
+        const data = await response.json();
+        
+        if (data.response) {
+            // Format and display AI response
+            const formattedResponse = data.response
+                .replace(/\n/g, '<br>')  // Convert newlines to <br>
+                .replace(/\s{2,}/g, ' '); // Normalize multiple spaces
+            chatArea.innerHTML += `<div class='mb-2'><strong>AI:</strong> ${escapeHtml(formattedResponse)}</div>`;
+        }
+    } catch (error) {
+        console.error('Error sending message:', error);
+        chatArea.innerHTML += `<div class='mb-2 text-danger'>Error: Failed to send message</div>`;
+    }
+    
+    chatArea.scrollTop = chatArea.scrollHeight;
+});
+
+// Helper function to escape HTML
+function escapeHtml(unsafe) {
+    return unsafe
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+// Event listeners for settings changes
+presetSelect.addEventListener('change', () => {
+    updatePresetDescription();
+    updatePersonality();
+});
+
+let settingsTimeout;
+function debounceSettingsUpdate() {
+    clearTimeout(settingsTimeout);
+    settingsTimeout = setTimeout(updateModelSettings, 500);
+}
+
+temperatureInput.addEventListener('change', debounceSettingsUpdate);
+responseLengthInput.addEventListener('change', debounceSettingsUpdate);
+basePromptInput.addEventListener('change', debounceSettingsUpdate);
+
+// Initialize
+updatePresetDescription();
+</script>
+{% endblock %} 

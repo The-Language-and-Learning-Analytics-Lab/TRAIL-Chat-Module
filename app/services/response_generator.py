@@ -23,6 +23,10 @@ class ResponseGenerator:
             'min_delay': 1.5,  # Minimum delay in seconds
             'max_delay': 4.0   # Maximum delay in seconds
         }
+        # Default model settings
+        self.temperature = 0.7
+        self.max_tokens = 50
+        self.base_prompt = None
         
     def _calculate_typing_delay(self, message: str) -> float:
         """Calculate a natural typing delay based on message length"""
@@ -38,6 +42,9 @@ class ResponseGenerator:
         
     def _get_base_system_prompt(self) -> str:
         """Generate the base system prompt for team discussions"""
+        if self.base_prompt:
+            return self.base_prompt
+            
         base_prompt1 = """You are participating in a team discussion.
 
 General Guidelines:
@@ -127,7 +134,6 @@ When responding:
         
         return base_prompt2
 
-
     def generate_response(self, context: Dict, message: Message) -> Optional[str]:
         """Generate response using OpenAI with context and personality"""
         try:
@@ -153,18 +159,20 @@ When responding:
                 "name": message.nickname if hasattr(message, 'nickname') else 'Unknown'
             })
             
-            # Use fixed temperature and max_tokens values
-            temperature = 0.5
-            max_tokens = 50
-            
-            # Generate response using LLM cache
+            # Generate response using LLM cache with current settings
             response = self.llm_cache.generate_response(
                 messages,
                 cache_type="response",
-                temperature=temperature
+                temperature=self.temperature,
+                max_tokens=self.max_tokens
             )
             
             if response:
+                # Clean up response formatting
+                response = response.strip()  # Remove leading/trailing whitespace
+                response = response.replace('\r\n', '\n')  # Normalize line endings
+                response = '\n'.join(line.strip() for line in response.split('\n'))  # Clean up each line
+                
                 # Add a natural typing delay
                 delay = self._calculate_typing_delay(response)
                 logger.info(f"Adding typing delay of {delay:.1f} seconds")
@@ -175,6 +183,28 @@ When responding:
         except Exception as e:
             logger.error(f"Error generating response: {str(e)}", exc_info=True)
             return None
+
+    def update_settings(self, temperature: float = None, max_tokens: int = None, base_prompt: str = None):
+        """Update the model settings"""
+        if temperature is not None:
+            self.temperature = max(0.0, min(2.0, temperature))  # Clamp between 0 and 2
+            
+        if max_tokens is not None:
+            self.max_tokens = max(10, min(2048, max_tokens))  # Clamp between 10 and 2048
+            
+        if base_prompt is not None:
+            self.base_prompt = base_prompt
+            
+        # Update typing speed based on temperature
+        if temperature is not None:
+            self.typing_speed = {
+                'min_cps': 5 * (1 + temperature/2),  # Faster typing with higher temperature
+                'max_cps': 10 * (1 + temperature/2),
+                'min_delay': max(1.5 - temperature/2, 0.5),  # Shorter delays with higher temperature
+                'max_delay': max(4.0 - temperature, 1.0)
+            }
+            
+        logger.info(f"Updated model settings: temp={self.temperature}, max_tokens={self.max_tokens}")
 
     def update_role_description(self, new_desc: str):
         """Update the system role description"""

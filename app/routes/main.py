@@ -61,3 +61,10 @@ def join_room_post():
     Join room post - Redirected to experiment login
     """
     return redirect(url_for('experiment.login'))
+
+@main_bp.route('/playground')
+def playground():
+    """
+    Render the AI Playground page
+    """
+    return render_template('playground.html')
