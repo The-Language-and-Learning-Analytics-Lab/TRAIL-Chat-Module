@@ -48,6 +48,20 @@ def update_settings():
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
+@playground_bp.route('/api/playground/task', methods=['POST'])
+def update_task():
+    """Update task"""
+    try:
+        data = request.get_json()
+        task_objective = data.get('task_objective')
+        if task_objective:
+            result = playground_service.update_task_settings(task_objective)
+        else:
+            result = {"status": "success", "message": "No task objective provided"}
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
 @playground_bp.route('/api/playground/chat', methods=['POST'])
 def chat():
     """Handle chat messages"""

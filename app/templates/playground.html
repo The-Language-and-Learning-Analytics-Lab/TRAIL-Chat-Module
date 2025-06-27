@@ -7,6 +7,9 @@
     html, body {
         height: 100%;
     }
+    h1 {
+        font-size: 1.5rem;
+    }
     .playground-viewport-wrapper {
         height: calc(100vh - 120px);
         min-height: 0;
@@ -86,6 +89,23 @@
         line-height: 1.4;
         margin-bottom: 1rem;
     }
+    .tab-content {
+        animation: fadeIn 0.3s ease-in-out;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+    .nav-tabs .nav-link {
+        cursor: pointer;
+    }
+    .save-message {
+        animation: slideIn 0.3s ease-out;
+    }
+    @keyframes slideIn {
+        from { transform: translateX(-100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
     @media (max-width: 991px) {
         .playground-viewport-wrapper {
             margin: 0;
@@ -102,41 +122,75 @@
 <div class="playground-viewport-wrapper">
     <div class="playground-viewport">
         <div class="sidebar" id="sidebar">
-            <h5>Customization</h5>
-            <form id="playground-settings">
-                <div class="mb-3">
-                    <label for="personality-preset" class="form-label">Personality Preset</label>
+            <h1>Customization</h1>
+            <ul class="nav nav-tabs">
+                <li class="nav-item">
+                    <a class="nav-link active" href="#" data-tab="model">Model</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#" data-tab="task">Task</a>
+                </li>
+            </ul>
+            
+            <!-- Model Tab  -->
+            <div id="model-tab" class="tab-content" style="margin-top:1rem;">
+                <form id="playground-settings">
+                    <div class="mb-3">
+                        <label for="personality-preset" class="form-label">Personality Preset</label>
                     <select class="form-select" id="personality-preset" name="personality-preset">
-                        <option value="inclusive">Inclusive</option>
-                        <option value="collaborative">Collaborative</option>
-                        <option value="toxic">Toxic</option>
-                        <option value="leader">Leader</option>
-                        <option value="creative">Creative</option>
-                        <option value="passive">Passive</option>
-                    </select>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Preset Description</label>
-                    <div id="preset-description" class="small text-muted">Select a preset to see its description.</div>
-                </div>
-                <div class="mb-3">
-                    <label for="temperature" class="form-label mb-0">Temperature</label>
-                    <span id="temp-value" class="ms-2 sidebar-temp-value">1.0</span>
-                    <input type="range" class="form-range" min="0" max="2" step="0.1" id="temperature" name="temperature" value="1.0" oninput="document.getElementById('temp-value').textContent = this.value">
-                </div>
-                <div class="mb-3">
-                    <label for="response_length" class="form-label">Response Length (tokens)</label>
-                    <input type="number" class="form-control" id="response_length" name="response_length" min="10" max="2048" value="256">
-                </div>
-                <div class="mb-3">
-                    <label for="base_prompt" class="form-label">Base Prompt</label>
-                    <textarea class="form-control" id="base_prompt" name="base_prompt" rows="3" placeholder="Describe desired model behavior (tone, style, etc.)"></textarea>
-                </div>
-            </form>
+                            <option value="inclusive">Inclusive</option>
+                            <option value="collaborative">Collaborative</option>
+                            <option value="toxic">Toxic</option>
+                            <option value="leader">Leader</option>
+                            <option value="creative">Creative</option>
+                            <option value="passive">Passive</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Preset Description</label>
+                        <div id="preset-description" class="small text-muted">Select a preset to see its description.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="temperature" class="form-label mb-0">Temperature</label>
+                        <span id="temp-value" class="ms-2 sidebar-temp-value">1.0</span>
+                        <input type="range" class="form-range" min="0" max="2" step="0.1" id="temperature" name="temperature" value="1.0" oninput="document.getElementById('temp-value').textContent = this.value">
+                    </div>
+                    <div class="mb-3">
+                        <label for="response_length" class="form-label">Response Length (tokens)</label>
+                        <input type="number" class="form-control" id="response_length" name="response_length" min="10" max="2048" value="256">
+                    </div>
+                    <div class="mb-3">
+                        <label for="base_prompt" class="form-label">Base Prompt</label>
+                        <textarea class="form-control" id="base_prompt" name="base_prompt" rows="3" placeholder="Describe desired model behavior (tone, style, etc.)"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <button type="button" class="btn btn-success w-100" id="save-model-btn">Save Model Settings</button>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Task Tab -->
+            <div id="task-tab" class="tab-content" style="display: none; margin-top:1rem;">
+                <form id="task-settings">
+                    <div class="mb-3">
+                        <label for="task-objective" class="form-label">Task Objective</label>
+                        <textarea class="form-control" id="task-objective" name="task-objective" rows="3" placeholder="Describe the main goal or objective of this task..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <button type="button" class="btn btn-success w-100" id="save-task-btn">Save Task Settings</button>
+                    </div>
+                </form>
+            </div>
         </div>
         <div class="playground-main">
             <div class="card chat-card">
                 <div class="card-body d-flex flex-column h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="mb-0">Chat</h5>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="clear-chat-btn">
+                            Clear Chat
+                        </button>
+                    </div>
                     <div id="chat-area"></div>
                     <form id="chat-form" class="mt-3 d-flex">
                         <input type="text" class="form-control me-2" id="user-input" placeholder="Type your message..." autocomplete="off">
@@ -151,6 +205,47 @@
 
 {% block extra_js %}
 <script>
+// Tab switching functionality
+function switchTab(tabName) {
+    // Hide all tab contents
+    const tabContents = document.querySelectorAll('.tab-content');
+    tabContents.forEach(content => {
+        content.style.display = 'none';
+    });
+    
+    // Remove active class from all nav links
+    const navLinks = document.querySelectorAll('.nav-tabs .nav-link');
+    navLinks.forEach(link => {
+        link.classList.remove('active');
+    });
+    
+    // Show selected tab content
+    const selectedTab = document.getElementById(tabName + '-tab');
+    if (selectedTab) {
+        selectedTab.style.display = 'block';
+    }
+    
+    // Add active class to selected nav link
+    const selectedNavLink = document.querySelector(`[data-tab="${tabName}"]`);
+    if (selectedNavLink) {
+        selectedNavLink.classList.add('active');
+    }
+}
+
+// Add event listeners to nav tabs
+document.addEventListener('DOMContentLoaded', function() {
+    const navLinks = document.querySelectorAll('.nav-tabs .nav-link');
+    navLinks.forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const tabName = this.getAttribute('data-tab');
+            if (tabName) {
+                switchTab(tabName);
+            }
+        });
+    });
+});
+ 
 // Preset descriptions
 const presetDescriptions = {
     inclusive: "Encourages participation, values all voices, and fosters a welcoming environment.",
@@ -167,6 +262,7 @@ const presetDescription = document.getElementById('preset-description');
 const temperatureInput = document.getElementById('temperature');
 const responseLengthInput = document.getElementById('response_length');
 const basePromptInput = document.getElementById('base_prompt');
+const taskObjective = document.getElementById('task-objective');
 const chatArea = document.getElementById('chat-area');
 const chatForm = document.getElementById('chat-form');
 const userInput = document.getElementById('user-input');
@@ -215,11 +311,85 @@ async function updateModelSettings() {
         });
         const data = await response.json();
         if (data.status === 'success') {
-            console.log('Model settings updated successfully');
+            showSaveMessage('Model settings saved successfully!', 'success');
         }
     } catch (error) {
         console.error('Error updating model settings:', error);
+        showSaveMessage('Error saving model settings', 'error');
     }
+}
+
+// Task settings functions
+async function updateTaskSettings() {
+    try {
+        const response = await fetch('/api/playground/task', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                task_objective: taskObjective.value
+            })
+        });
+        
+        const data = await response.json();
+        if (data.status === 'success') {
+            console.log('Task settings updated successfully');
+        }
+    } catch (error) {
+        console.error('Error updating task settings:', error);
+    }
+}
+
+// Save all model settings
+async function saveModelSettings() {
+    try {
+        // Update personality first
+        await updatePersonality();
+        // Then update model settings
+        await updateModelSettings();
+    } catch (error) {
+        console.error('Error saving model settings:', error);
+        showSaveMessage('Error saving model settings', 'error');
+    }
+}
+
+// Save task settings
+async function saveTaskSettings() {
+    try {
+        await updateTaskSettings();
+        showSaveMessage('Task settings saved successfully!', 'success');
+    } catch (error) {
+        console.error('Error saving task settings:', error);
+        showSaveMessage('Error saving task settings', 'error');
+    }
+}
+
+// Show save message
+function showSaveMessage(message, type) {
+    // Remove any existing messages
+    const existingMessage = document.querySelector('.save-message');
+    if (existingMessage) {
+        existingMessage.remove();
+    }
+    
+    // Create message element
+    const messageEl = document.createElement('div');
+    messageEl.className = `save-message alert alert-${type === 'success' ? 'success' : 'danger'} alert-dismissible fade show`;
+    messageEl.style.cssText = 'position: fixed; bottom: 20px; left: 20px; z-index: 1050; min-width: 300px;';
+    messageEl.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(messageEl);
+    
+    // Auto-remove after 3 seconds
+    setTimeout(() => {
+        if (messageEl && messageEl.parentNode) {
+            messageEl.remove();
+        }
+    }, 3000);
 }
 
 // Handle chat form submission
@@ -270,21 +440,36 @@ function escapeHtml(unsafe) {
         .replace(/'/g, "&#039;");
 }
 
+// Clear chat function
+function clearChat() {
+    const chatArea = document.getElementById('chat-area');
+    if (chatArea) {
+        chatArea.innerHTML = '';
+    }
+}
+
 // Event listeners for settings changes
 presetSelect.addEventListener('change', () => {
     updatePresetDescription();
-    updatePersonality();
+    // Remove auto-save, only update description
 });
 
-let settingsTimeout;
-function debounceSettingsUpdate() {
-    clearTimeout(settingsTimeout);
-    settingsTimeout = setTimeout(updateModelSettings, 500);
+// Save button event listeners
+const saveModelBtn = document.getElementById('save-model-btn');
+const saveTaskBtn = document.getElementById('save-task-btn');
+const clearChatBtn = document.getElementById('clear-chat-btn');
+
+if (saveModelBtn) {
+    saveModelBtn.addEventListener('click', saveModelSettings);
 }
 
-temperatureInput.addEventListener('change', debounceSettingsUpdate);
-responseLengthInput.addEventListener('change', debounceSettingsUpdate);
-basePromptInput.addEventListener('change', debounceSettingsUpdate);
+if (saveTaskBtn) {
+    saveTaskBtn.addEventListener('click', saveTaskSettings);
+}
+
+if (clearChatBtn) {
+    clearChatBtn.addEventListener('click', clearChat);
+}
 
 // Initialize
 updatePresetDescription();

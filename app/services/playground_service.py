@@ -129,4 +129,18 @@ class PlaygroundService:
                 }
             }
         except Exception as e:
-            return {"status": "error", "message": str(e)} 
+            return {"status": "error", "message": str(e)}
+
+    def update_task_settings(self, task_objective: str) -> Dict:
+        """Update task settings in the pipeline"""
+        try:
+            self.pipeline.task = task_objective
+            self.pipeline.response_generator.task = task_objective
+            
+            return {
+                "status": "success",
+                "task_objective": task_objective
+            }
+        except Exception as e:
+            return {"status": "error", "message": str(e)}
+    
