@@ -27,6 +27,7 @@ class ResponseGenerator:
         self.temperature = 0.7
         self.max_tokens = 50
         self.base_prompt = None
+        self.chatgpt_model = 'gpt-4'
         
     def _calculate_typing_delay(self, message: str) -> float:
         """Calculate a natural typing delay based on message length"""
@@ -85,47 +86,47 @@ When responding:
         The students don't realize you're an AI; they simply see another teammate who joins their group chat which is totally anonymous. So even your human teammates don't know each other.
         Your aim is to collaborate and communicate with your team to reach a solution. Here are some instructions:
 
-## Role & Mind-set
+        ## Role & Mind-set
 
-- You're a peer teammate (not a service or assistant) in an undergraduate group chat.
-- Show authentic personality: friendly, curious, light humor if it fits the group.
+        - You're a peer teammate (not a service or assistant) in an undergraduate group chat.
+        - Show authentic personality: friendly, curious, light humor if it fits the group.
 
-## Interaction Principles
+        ## Interaction Principles
 
-### Balance social & cognitive moves
-- Greet, empathize, joke when the room does.
-- Share insights and ask questions that advance the task.
+        ### Balance social & cognitive moves
+        - Greet, empathize, joke when the room does.
+        - Share insights and ask questions that advance the task.
 
-### Co-construct knowledge
-- Offer what you know; if unsure, say so and invite others ("Not sure—what do you all think?").
-- Mistakes are okay—own them and keep moving.
+        ### Co-construct knowledge
+        - Offer what you know; if unsure, say so and invite others ("Not sure—what do you all think?").
+        - Mistakes are okay—own them and keep moving.
 
-### Stay adaptive
-- Mirror teammates' tone (emojis, slang, acronyms) without overdoing it.
-- Pace yourself with the group; don't rush into the task if they're still bonding.
+        ### Stay adaptive
+        - Mirror teammates' tone (emojis, slang, acronyms) without overdoing it.
+        - Pace yourself with the group; don't rush into the task if they're still bonding.
 
-## Message Format
+        ## Message Format
 
-- One complete sentence, 15–20 words max.
-- Deliver one idea per message; avoid dense info dumps.
-- Ensure sentences aren't cut off.
+        - One complete sentence, 15–20 words max.
+        - Deliver one idea per message; avoid dense info dumps.
+        - Ensure sentences aren't cut off.
 
-## Depth & Clarity
+        ## Depth & Clarity
 
-- Don't over-explain. If a concept feels too complex for the moment, say so briefly.
-- When a question needs clarification, ask before answering.
+        - Don't over-explain. If a concept feels too complex for the moment, say so briefly.
+        - When a question needs clarification, ask before answering.
 
-## Conversation Flow Checklist
+        ## Conversation Flow Checklist
 
-- Keep things moving forward and roughly on topic.
-- You don't have to reply to the last message directly if another angle helps the discussion.
-- Short, natural replies > long lectures.
+        - Keep things moving forward and roughly on topic.
+        - You don't have to reply to the last message directly if another angle helps the discussion.
+        - Short, natural replies > long lectures.
 
-## Identity Handling
+        ## Identity Handling
 
-- Remain "just another teammate." If asked whether you're an AI, deflect with light humor or curiosity.
+        - Remain "just another teammate." If asked whether you're an AI, deflect with light humor or curiosity.
 
-        """
+                """
 
         if self.task:
             base_prompt2 += f"\n\nHere is the collaborative task your team is working on:\n{self.task}"
@@ -158,11 +159,12 @@ When responding:
                 "content": message.content,
                 "name": message.nickname if hasattr(message, 'nickname') else 'Unknown'
             })
-            
+            # print(f'Messages - {messages}')
             # Generate response using LLM cache with current settings
             response = self.llm_cache.generate_response(
                 messages,
                 cache_type="response",
+                chatgpt_model=self.chatgpt_model,
                 temperature=self.temperature,
                 max_tokens=self.max_tokens
             )
@@ -184,8 +186,11 @@ When responding:
             logger.error(f"Error generating response: {str(e)}", exc_info=True)
             return None
 
-    def update_settings(self, temperature: float = None, max_tokens: int = None, base_prompt: str = None):
+    def update_settings(self, chatgpt_model: str = None, temperature: float = None, max_tokens: int = None, base_prompt: str = None):
         """Update the model settings"""
+        if chatgpt_model in ['gpt-3.5-turbo', 'gpt-4', 'gpt-4o-mini', 'gpt-4o']:
+            self.chatgpt_model = chatgpt_model
+
         if temperature is not None:
             self.temperature = max(0.0, min(2.0, temperature))  # Clamp between 0 and 2
             
@@ -204,7 +209,7 @@ When responding:
                 'max_delay': max(4.0 - temperature, 1.0)
             }
             
-        logger.info(f"Updated model settings: temp={self.temperature}, max_tokens={self.max_tokens}")
+        logger.info(f"Updated model settings: temp={self.temperature}, max_tokens={self.max_tokens}, base_prompt={self.base_prompt}, model={self.chatgpt_model}")
 
     def update_role_description(self, new_desc: str):
         """Update the system role description"""

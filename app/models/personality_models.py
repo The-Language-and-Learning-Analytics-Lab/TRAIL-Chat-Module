@@ -28,6 +28,12 @@ class Conscientiousness:
     achievement: int
 
 @dataclass
+class TraitSetting:
+    trait: str
+    subtrait: str
+    level: str
+    
+@dataclass
 class Personality:
     name: str
     description: str

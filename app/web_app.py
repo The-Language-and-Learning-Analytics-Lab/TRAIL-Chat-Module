@@ -70,7 +70,7 @@ def run_app(app, socketio, host='0.0.0.0', port=3000):
             app,
             host=host,
             port=port,
-            debug=False,
+            debug=True,
             use_reloader=False,  # Disable reloader to prevent duplicate gevent workers
             log_output=True
         )

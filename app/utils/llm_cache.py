@@ -73,7 +73,7 @@ class LLMCache:
             except Exception as e:
                 logger.error(f"Error caching response: {str(e)}")
     
-    def generate_response(self, messages: List[Dict], cache_type: str = "default", temperature: float = 0.7, max_tokens: int = None) -> Optional[str]:
+    def generate_response(self, messages: List[Dict], cache_type: str = "default", chatgpt_model: str = 'gpt-4', temperature: float = 0.7, max_tokens: int = None) -> Optional[str]:
         """Generate a response using the LLM with caching"""
         try:
             # Generate cache key
@@ -95,7 +95,7 @@ class LLMCache:
             
             # Create chat model with specified parameters
             chat = ChatOpenAI(
-                model_name="gpt-4",
+                model_name=chatgpt_model,
                 temperature=temperature,
                 max_tokens=max_tokens,
                 cache=SQLiteCache(database_path=str(self.cache_dir / "sqlite_cache.db"))

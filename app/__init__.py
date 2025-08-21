@@ -1,5 +1,6 @@
 from flask import Flask
 from flask_socketio import SocketIO
+from flask_cors import CORS
 from .config import configure_app
 from .routes import main_bp, api_bp
 from .sockets import register_socket_handlers
@@ -16,6 +17,8 @@ def create_app():
     """Application factory function"""
     app = Flask(__name__)
     configure_app(app)
+
+    CORS(app, origins=["http://localhost:5173"])
     
     # Register Blueprints with URL prefixes
     app.register_blueprint(main_bp, url_prefix='/')  # Main routes at root

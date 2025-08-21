@@ -3,141 +3,59 @@
 {% block title %}Playground{% endblock %}
 
 {% block content %}
-<style>
-    html, body {
-        height: 100%;
-    }
-    h1 {
-        font-size: 1.5rem;
-    }
-    .playground-viewport-wrapper {
-        height: calc(100vh - 120px);
-        min-height: 0;
-        margin: 32px 48px;
-        box-sizing: border-box;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-    .playground-viewport {
-        height: 100%;
-        min-height: 0;
-        display: flex;
-        flex-direction: row;
-        background: #fff;
-        border-radius: 12px;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.07);
-        max-width: 1320px;
-        width: 100%;
-        position: relative;
-    }
-    .sidebar {
-        height: 100%;
-        width: 460px;
-        min-width: 460px;
-        max-width: 460px;
-        overflow-y: auto;
-        background: #f8fafc;
-        border-radius: 12px 0 0 12px;
-        box-shadow: none;
-        padding: 1.2rem 0.7rem;
-        position: relative;
-        box-sizing: border-box;
-        font-size: 0.85rem;
-    }
-    .playground-main {
-        flex: 1 1 auto;
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-        min-width: 0;
-        position: relative;
-    }
-    .chat-card {
-        flex: 1 1 auto;
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-        min-width: 0;
-        border-radius: 0 12px 12px 0;
-    }
-    #chat-area {
-        flex: 1 1 auto;
-        overflow-y: auto;
-        margin-bottom: 1rem;
-        padding-bottom: 0.5rem;
-        min-height: 0;
-        max-height: none;
-    }
-    #chat-form {
-        flex-shrink: 0;
-    }
-    .sidebar label,
-    .sidebar .form-label,
-    .sidebar .form-select,
-    .sidebar input,
-    .sidebar textarea,
-    .sidebar .small,
-    .sidebar #preset-description {
-        font-size: 0.85rem !important;
-    }
-    .sidebar h5 {
-        font-size: 1rem;
-        margin-bottom: 1.2rem;
-    }
-    #preset-description {
-        line-height: 1.4;
-        margin-bottom: 1rem;
-    }
-    .tab-content {
-        animation: fadeIn 0.3s ease-in-out;
-    }
-    @keyframes fadeIn {
-        from { opacity: 0; }
-        to { opacity: 1; }
-    }
-    .nav-tabs .nav-link {
-        cursor: pointer;
-    }
-    .save-message {
-        animation: slideIn 0.3s ease-out;
-    }
-    @keyframes slideIn {
-        from { transform: translateX(-100%); opacity: 0; }
-        to { transform: translateX(0); opacity: 1; }
-    }
-    @media (max-width: 991px) {
-        .playground-viewport-wrapper {
-            margin: 0;
-            border-radius: 0;
-        }
-        .playground-viewport {
-            border-radius: 0;
-        }
-        .chat-card {
-            border-radius: 0;
-        }
-    }
-</style>
-<div class="playground-viewport-wrapper">
-    <div class="playground-viewport">
-        <div class="sidebar" id="sidebar">
-            <h1>Customization</h1>
-            <ul class="nav nav-tabs">
-                <li class="nav-item">
-                    <a class="nav-link active" href="#" data-tab="model">Model</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="#" data-tab="task">Task</a>
-                </li>
-            </ul>
-            
-            <!-- Model Tab  -->
-            <div id="model-tab" class="tab-content" style="margin-top:1rem;">
-                <form id="playground-settings">
-                    <div class="mb-3">
-                        <label for="personality-preset" class="form-label">Personality Preset</label>
-                    <select class="form-select" id="personality-preset" name="personality-preset">
+<div class="min-h-screen bg-gray-50 flex flex-col">
+  <div class="flex flex-1 overflow-hidden">
+    <!-- Sidebar -->
+    <aside class="w-96 min-w-[22rem] bg-white border-r border-gray-200 flex flex-col shadow-lg z-10">
+      <!-- Tabs -->
+      <div class="flex items-center border-b border-gray-200">
+        <button id="tab-model" class="flex-1 py-3 text-center font-semibold text-gray-700 hover:bg-gray-100 focus:outline-none transition" data-tab="model">Model</button>
+        <button id="tab-personality" class="flex-1 py-3 text-center font-semibold text-gray-700 hover:bg-gray-100 focus:outline-none transition" data-tab="personality">Personality</button>
+        <button id="tab-task" class="flex-1 py-3 text-center font-semibold text-gray-700 hover:bg-gray-100 focus:outline-none transition" data-tab="task">Task</button>
+      </div>
+      <!-- Tab Contents -->
+      <div class="flex-1 overflow-y-auto p-6 space-y-8">
+        <!-- Model Tab -->
+        <div id="model-tab" class="tab-content">
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">GPT Model</label>
+              <select class="w-full rounded border-gray-300 focus:ring-blue-500 focus:border-blue-500" id="gpt-model">
+                <option value="gpt-4">GPT-4</option>
+                <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Temperature <span id="temp-value" class="ml-2 text-xs text-gray-500">1.0</span></label>
+              <input type="range" min="0" max="2" step="0.1" value="1.0" id="temperature" class="w-full accent-blue-500">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Max Tokens</label>
+              <input type="number" min="10" max="2048" value="256" id="max-tokens" class="w-full rounded border-gray-300 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            <button id="toggle-advanced" type="button" class="text-blue-600 text-sm hover:underline">Show Advanced Settings</button>
+            <div id="advanced-settings" class="hidden mt-4 space-y-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Base Prompt</label>
+                <textarea id="base-prompt" rows="3" class="w-full rounded border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder="Describe desired model behavior (tone, style, etc.)"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Personality Tab -->
+        <div id="personality-tab" class="tab-content hidden">
+          <div class="space-y-6">
+            <div class="flex items-center justify-between">
+              <div class="font-semibold text-lg text-gray-700">Personality</div>
+              <button id="reset-preset" class="text-xs text-blue-600 hover:underline">Reset to Preset</button>
+            </div>
+            <div id="personality-summary" class="bg-blue-50 border border-blue-100 rounded p-3 text-xs text-blue-700 mb-2">
+              <!-- Radar chart or summary will be rendered here -->
+              <span>Summary: <span id="personality-summary-text">Select a preset or adjust traits to see summary.</span></span>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Preset</label>
+              <select id="personality-preset" class="w-full rounded border-gray-300 focus:ring-blue-500 focus:border-blue-500">
                             <option value="inclusive">Inclusive</option>
                             <option value="collaborative">Collaborative</option>
                             <option value="toxic">Toxic</option>
@@ -146,332 +64,279 @@
                             <option value="passive">Passive</option>
                         </select>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Preset Description</label>
-                        <div id="preset-description" class="small text-muted">Select a preset to see its description.</div>
+            <div class="flex gap-2">
+              <div class="flex-1">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Tone</label>
+                <select id="tone" class="w-full rounded border-gray-300 focus:ring-blue-500 focus:border-blue-500">
+                  <option value="Neutral">Neutral</option>
+                  <option value="Formal">Formal</option>
+                  <option value="Casual">Casual</option>
+                  <option value="Encouraging">Encouraging</option>
+                  <option value="Direct">Direct</option>
+                  <option value="Witty">Witty</option>
+                </select>
                     </div>
-                    <div class="mb-3">
-                        <label for="temperature" class="form-label mb-0">Temperature</label>
-                        <span id="temp-value" class="ms-2 sidebar-temp-value">1.0</span>
-                        <input type="range" class="form-range" min="0" max="2" step="0.1" id="temperature" name="temperature" value="1.0" oninput="document.getElementById('temp-value').textContent = this.value">
+              <div class="flex-1">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Verbosity</label>
+                <select id="verbosity" class="w-full rounded border-gray-300 focus:ring-blue-500 focus:border-blue-500">
+                  <option value="Brief">Brief</option>
+                  <option value="Compact">Compact</option>
+                  <option value="Detailed">Detailed</option>
+                  <option value="Verbose">Verbose</option>
+                </select>
                     </div>
-                    <div class="mb-3">
-                        <label for="response_length" class="form-label">Response Length (tokens)</label>
-                        <input type="number" class="form-control" id="response_length" name="response_length" min="10" max="2048" value="256">
                     </div>
-                    <div class="mb-3">
-                        <label for="base_prompt" class="form-label">Base Prompt</label>
-                        <textarea class="form-control" id="base_prompt" name="base_prompt" rows="3" placeholder="Describe desired model behavior (tone, style, etc.)"></textarea>
-                    </div>
-                    <div class="mb-3">
-                        <button type="button" class="btn btn-success w-100" id="save-model-btn">Save Model Settings</button>
-                    </div>
-                </form>
+            <div class="flex gap-2 mb-2">
+              <button id="undo-personality" class="flex-1 text-xs text-gray-500 hover:text-blue-600">Undo</button>
+              <button id="redo-personality" class="flex-1 text-xs text-gray-500 hover:text-blue-600">Redo</button>
             </div>
-            
-            <!-- Task Tab -->
-            <div id="task-tab" class="tab-content" style="display: none; margin-top:1rem;">
-                <form id="task-settings">
-                    <div class="mb-3">
-                        <label for="task-objective" class="form-label">Task Objective</label>
-                        <textarea class="form-control" id="task-objective" name="task-objective" rows="3" placeholder="Describe the main goal or objective of this task..."></textarea>
+            <!-- Traits (collapsible groups) -->
+            <div id="traits-section" class="space-y-4">
+              <!-- Emotional Stability -->
+              <details open class="group">
+                <summary class="font-semibold text-gray-700 cursor-pointer flex items-center justify-between">Emotional Stability <span class="text-xs text-gray-400 ml-2">How well the AI handles stress and emotions.</span></summary>
+                <div class="pl-4 mt-2 space-y-2">
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1 flex items-center">Adjustment
+                      <span class="ml-1 text-gray-400" title="Ability to remain calm and resilient under stress.">?</span>
+                    </label>
+                    <input type="range" min="0" max="2" step="1" id="adjustment" class="w-full accent-green-500">
+                    <div class="text-xs text-gray-400">Low: Anxious, Medium: Calm, High: Resilient</div>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1 flex items-center">Self Esteem
+                      <span class="ml-1 text-gray-400" title="Confidence in own abilities and decisions.">?</span>
+                    </label>
+                    <input type="range" min="0" max="2" step="1" id="self-esteem" class="w-full accent-green-500">
+                    <div class="text-xs text-gray-400">Low: Hesitant, Medium: Balanced, High: Confident</div>
+                  </div>
+                </div>
+              </details>
+              <!-- Extraversion -->
+              <details class="group">
+                <summary class="font-semibold text-gray-700 cursor-pointer flex items-center justify-between">Extraversion <span class="text-xs text-gray-400 ml-2">How outgoing and expressive the AI is.</span></summary>
+                <div class="pl-4 mt-2 space-y-2">
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1 flex items-center">Dominance
+                      <span class="ml-1 text-gray-400" title="Tendency to take charge in discussions.">?</span>
+                    </label>
+                    <input type="range" min="0" max="2" step="1" id="dominance" class="w-full accent-yellow-500">
+                    <div class="text-xs text-gray-400">Low: Reserved, Medium: Active, High: Assertive</div>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1 flex items-center">Affiliation
+                      <span class="ml-1 text-gray-400" title="Desire to connect and collaborate with others.">?</span>
+                    </label>
+                    <input type="range" min="0" max="2" step="1" id="affiliation" class="w-full accent-yellow-500">
+                    <div class="text-xs text-gray-400">Low: Distant, Medium: Friendly, High: Sociable</div>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1 flex items-center">Social Perceptiveness
+                      <span class="ml-1 text-gray-400" title="Awareness of others' emotions and needs.">?</span>
+                    </label>
+                    <input type="range" min="0" max="2" step="1" id="social-perceptiveness" class="w-full accent-yellow-500">
+                    <div class="text-xs text-gray-400">Low: Oblivious, Medium: Aware, High: Empathetic</div>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1 flex items-center">Expressivity
+                      <span class="ml-1 text-gray-400" title="How vividly the AI communicates ideas.">?</span>
+                    </label>
+                    <input type="range" min="0" max="2" step="1" id="expressivity" class="w-full accent-yellow-500">
+                    <div class="text-xs text-gray-400">Low: Minimal, Medium: Balanced, High: Enthusiastic</div>
+                  </div>
+                </div>
+              </details>
+              <!-- Openness -->
+              <details class="group">
+                <summary class="font-semibold text-gray-700 cursor-pointer flex items-center justify-between">Openness <span class="text-xs text-gray-400 ml-2">How flexible and creative the AI is.</span></summary>
+                <div class="pl-4 mt-2 space-y-2">
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1 flex items-center">Flexibility
+                      <span class="ml-1 text-gray-400" title="Willingness to try new approaches.">?</span>
+                    </label>
+                    <input type="range" min="0" max="2" step="1" id="flexibility" class="w-full accent-purple-500">
+                    <div class="text-xs text-gray-400">Low: Rigid, Medium: Adaptive, High: Innovative</div>
+                  </div>
+                </div>
+              </details>
+              <!-- Agreeableness -->
+              <details class="group">
+                <summary class="font-semibold text-gray-700 cursor-pointer flex items-center justify-between">Agreeableness <span class="text-xs text-gray-400 ml-2">How cooperative and trusting the AI is.</span></summary>
+                <div class="pl-4 mt-2 space-y-2">
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1 flex items-center">Trust
+                      <span class="ml-1 text-gray-400" title="Willingness to trust others.">?</span>
+                    </label>
+                    <input type="range" min="0" max="2" step="1" id="trust" class="w-full accent-blue-500">
+                    <div class="text-xs text-gray-400">Low: Suspicious, Medium: Selective, High: Open</div>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1 flex items-center">Cooperation
+                      <span class="ml-1 text-gray-400" title="Willingness to work with others.">?</span>
+                    </label>
+                    <input type="range" min="0" max="2" step="1" id="cooperation" class="w-full accent-blue-500">
+                    <div class="text-xs text-gray-400">Low: Solo, Medium: Willing, High: Supportive</div>
+                  </div>
+                </div>
+              </details>
+              <!-- Conscientiousness -->
+              <details class="group">
+                <summary class="font-semibold text-gray-700 cursor-pointer flex items-center justify-between">Conscientiousness <span class="text-xs text-gray-400 ml-2">How reliable and achievement-oriented the AI is.</span></summary>
+                <div class="pl-4 mt-2 space-y-2">
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1 flex items-center">Dependability
+                      <span class="ml-1 text-gray-400" title="Consistency and reliability in actions.">?</span>
+                    </label>
+                    <input type="range" min="0" max="2" step="1" id="dependability" class="w-full accent-pink-500">
+                    <div class="text-xs text-gray-400">Low: Inconsistent, Medium: Reliable, High: Meticulous</div>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1 flex items-center">Achievement
+                      <span class="ml-1 text-gray-400" title="Drive to set and reach goals.">?</span>
+                    </label>
+                    <input type="range" min="0" max="2" step="1" id="achievement" class="w-full accent-pink-500">
+                    <div class="text-xs text-gray-400">Low: Unmotivated, Medium: Goal-Oriented, High: Driven</div>
                     </div>
-                    <div class="mb-3">
-                        <button type="button" class="btn btn-success w-100" id="save-task-btn">Save Task Settings</button>
                     </div>
-                </form>
+              </details>
+            </div>
             </div>
         </div>
-        <div class="playground-main">
-            <div class="card chat-card">
-                <div class="card-body d-flex flex-column h-100">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h5 class="mb-0">Chat</h5>
-                        <button type="button" class="btn btn-outline-secondary btn-sm" id="clear-chat-btn">
-                            Clear Chat
-                        </button>
-                    </div>
-                    <div id="chat-area"></div>
-                    <form id="chat-form" class="mt-3 d-flex">
-                        <input type="text" class="form-control me-2" id="user-input" placeholder="Type your message..." autocomplete="off">
-                        <button type="submit" class="btn btn-primary">Send</button>
-                    </form>
+        <!-- Task Tab -->
+        <div id="task-tab" class="tab-content hidden">
+          <div class="space-y-6">
+            <div class="font-semibold text-lg text-gray-700">Task Objective</div>
+            <div class="mb-2">
+              <label class="block text-sm font-medium text-gray-700 mb-1">Examples</label>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" class="bg-gray-100 text-xs px-2 py-1 rounded hover:bg-blue-100" onclick="document.getElementById('task-objective').value='Brainstorm ideas for a group project.'">Brainstorm ideas for a group project.</button>
+                <button type="button" class="bg-gray-100 text-xs px-2 py-1 rounded hover:bg-blue-100" onclick="document.getElementById('task-objective').value='Solve a logic puzzle as a team.'">Solve a logic puzzle as a team.</button>
+                <button type="button" class="bg-gray-100 text-xs px-2 py-1 rounded hover:bg-blue-100" onclick="document.getElementById('task-objective').value='Plan a virtual event collaboratively.'">Plan a virtual event collaboratively.</button>
                 </div>
             </div>
+            <textarea id="task-objective" rows="3" class="w-full rounded border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder="Describe the main goal or objective of this task..."></textarea>
+            </div>
         </div>
+      </div>
+      <!-- Sticky Save/Apply Bar -->
+      <div class="sticky bottom-0 left-0 w-full bg-white border-t border-gray-200 p-4 flex justify-end z-20">
+        <button id="save-settings" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2 rounded shadow transition">Save / Apply</button>
+      </div>
+    </aside>
+    <!-- Main Chat Area -->
+    <main class="flex-1 flex flex-col bg-gray-50">
+      <div class="flex flex-col h-full max-h-screen">
+        <div class="flex items-center justify-between px-8 py-4 border-b border-gray-200 bg-white shadow-sm">
+          <h2 class="text-xl font-bold text-gray-800">Chat</h2>
+          <button id="clear-chat-btn" class="text-sm text-gray-500 hover:text-red-600 px-3 py-1 rounded border border-gray-200 hover:bg-red-50 transition">Clear Chat</button>
+        </div>
+        <div id="chat-area" class="flex-1 overflow-y-auto px-8 py-4 space-y-4 bg-gray-50">
+          <!-- Chat messages will be rendered here -->
+        </div>
+        <form id="chat-form" class="flex items-center gap-3 px-8 py-4 bg-white border-t border-gray-200">
+          <input type="text" id="user-input" class="flex-1 rounded border-gray-300 focus:ring-blue-500 focus:border-blue-500 px-4 py-2" placeholder="Type your message..." autocomplete="off">
+          <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2 rounded shadow transition">Send</button>
+        </form>
+      </div>
+    </main>
     </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-// Tab switching functionality
-function switchTab(tabName) {
-    // Hide all tab contents
-    const tabContents = document.querySelectorAll('.tab-content');
-    tabContents.forEach(content => {
-        content.style.display = 'none';
-    });
-    
-    // Remove active class from all nav links
-    const navLinks = document.querySelectorAll('.nav-tabs .nav-link');
-    navLinks.forEach(link => {
-        link.classList.remove('active');
-    });
-    
-    // Show selected tab content
-    const selectedTab = document.getElementById(tabName + '-tab');
-    if (selectedTab) {
-        selectedTab.style.display = 'block';
-    }
-    
-    // Add active class to selected nav link
-    const selectedNavLink = document.querySelector(`[data-tab="${tabName}"]`);
-    if (selectedNavLink) {
-        selectedNavLink.classList.add('active');
-    }
+// Tab switching
+const tabButtons = [
+  document.getElementById('tab-model'),
+  document.getElementById('tab-personality'),
+  document.getElementById('tab-task')
+];
+const tabContents = [
+  document.getElementById('model-tab'),
+  document.getElementById('personality-tab'),
+  document.getElementById('task-tab')
+];
+function switchTab(idx) {
+  tabButtons.forEach((btn, i) => {
+    btn.classList.toggle('bg-gray-100', i === idx);
+    btn.classList.toggle('text-blue-600', i === idx);
+    tabContents[i].classList.toggle('hidden', i !== idx);
+  });
+}
+tabButtons.forEach((btn, i) => {
+  btn.addEventListener('click', () => switchTab(i));
+});
+// Default to Model tab
+switchTab(0);
+
+// Advanced settings toggle
+const advBtn = document.getElementById('toggle-advanced');
+const advSettings = document.getElementById('advanced-settings');
+if (advBtn && advSettings) {
+  advBtn.addEventListener('click', () => {
+    advSettings.classList.toggle('hidden');
+    advBtn.textContent = advSettings.classList.contains('hidden') ? 'Show Advanced Settings' : 'Hide Advanced Settings';
+  });
 }
 
-// Add event listeners to nav tabs
-document.addEventListener('DOMContentLoaded', function() {
-    const navLinks = document.querySelectorAll('.nav-tabs .nav-link');
-    navLinks.forEach(link => {
-        link.addEventListener('click', function(e) {
-            e.preventDefault();
-            const tabName = this.getAttribute('data-tab');
-            if (tabName) {
-                switchTab(tabName);
-            }
-        });
-    });
-});
- 
-// Preset descriptions
-const presetDescriptions = {
-    inclusive: "Encourages participation, values all voices, and fosters a welcoming environment.",
-    collaborative: "Works closely with others, prioritizes teamwork, and seeks consensus.",
-    toxic: "Disruptive, negative, and undermines team cohesion.",
-    leader: "Takes initiative, guides the team, and makes decisive contributions.",
-    creative: "Proposes novel ideas, thinks outside the box, and adapts flexibly.",
-    passive: "Rarely initiates, follows others' lead, and avoids conflict."
-};
+// Temperature slider value
+const tempInput = document.getElementById('temperature');
+const tempValue = document.getElementById('temp-value');
+if (tempInput && tempValue) {
+  tempInput.addEventListener('input', () => {
+    tempValue.textContent = tempInput.value;
+  });
+}
 
-// Get DOM elements
-const presetSelect = document.getElementById('personality-preset');
-const presetDescription = document.getElementById('preset-description');
-const temperatureInput = document.getElementById('temperature');
-const responseLengthInput = document.getElementById('response_length');
-const basePromptInput = document.getElementById('base_prompt');
-const taskObjective = document.getElementById('task-objective');
+// Undo/Redo (stub, implement logic as needed)
+document.getElementById('undo-personality').addEventListener('click', e => { e.preventDefault(); /* TODO: implement */ });
+document.getElementById('redo-personality').addEventListener('click', e => { e.preventDefault(); /* TODO: implement */ });
+
+document.getElementById('reset-preset').addEventListener('click', e => {
+            e.preventDefault();
+  // TODO: Reset all sliders to preset values
+});
+
+// Save/Apply button (stub, implement logic as needed)
+document.getElementById('save-settings').addEventListener('click', e => {
+  e.preventDefault();
+  // TODO: Gather all settings and send to backend
+});
+
+// Chat logic (same as before, but with Tailwind styling)
 const chatArea = document.getElementById('chat-area');
 const chatForm = document.getElementById('chat-form');
 const userInput = document.getElementById('user-input');
-
-// Update preset description
-function updatePresetDescription() {
-    const val = presetSelect.value;
-    presetDescription.textContent = presetDescriptions[val] || '';
-}
-
-// Update personality settings
-async function updatePersonality() {
-    try {
-        const response = await fetch('/api/playground/personality', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                preset: presetSelect.value
-            })
-        });
-        const data = await response.json();
-        if (data.status === 'success') {
-            // Show success message or update UI
-            console.log('Personality updated successfully');
-        }
-    } catch (error) {
-        console.error('Error updating personality:', error);
-    }
-}
-
-// Update model settings
-async function updateModelSettings() {
-    try {
-        const response = await fetch('/api/playground/settings', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                temperature: parseFloat(temperatureInput.value),
-                response_length: parseInt(responseLengthInput.value),
-                base_prompt: basePromptInput.value
-            })
-        });
-        const data = await response.json();
-        if (data.status === 'success') {
-            showSaveMessage('Model settings saved successfully!', 'success');
-        }
-    } catch (error) {
-        console.error('Error updating model settings:', error);
-        showSaveMessage('Error saving model settings', 'error');
-    }
-}
-
-// Task settings functions
-async function updateTaskSettings() {
-    try {
-        const response = await fetch('/api/playground/task', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                task_objective: taskObjective.value
-            })
-        });
-        
-        const data = await response.json();
-        if (data.status === 'success') {
-            console.log('Task settings updated successfully');
-        }
-    } catch (error) {
-        console.error('Error updating task settings:', error);
-    }
-}
-
-// Save all model settings
-async function saveModelSettings() {
-    try {
-        // Update personality first
-        await updatePersonality();
-        // Then update model settings
-        await updateModelSettings();
-    } catch (error) {
-        console.error('Error saving model settings:', error);
-        showSaveMessage('Error saving model settings', 'error');
-    }
-}
-
-// Save task settings
-async function saveTaskSettings() {
-    try {
-        await updateTaskSettings();
-        showSaveMessage('Task settings saved successfully!', 'success');
-    } catch (error) {
-        console.error('Error saving task settings:', error);
-        showSaveMessage('Error saving task settings', 'error');
-    }
-}
-
-// Show save message
-function showSaveMessage(message, type) {
-    // Remove any existing messages
-    const existingMessage = document.querySelector('.save-message');
-    if (existingMessage) {
-        existingMessage.remove();
-    }
-    
-    // Create message element
-    const messageEl = document.createElement('div');
-    messageEl.className = `save-message alert alert-${type === 'success' ? 'success' : 'danger'} alert-dismissible fade show`;
-    messageEl.style.cssText = 'position: fixed; bottom: 20px; left: 20px; z-index: 1050; min-width: 300px;';
-    messageEl.innerHTML = `
-        ${message}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    `;
-    
-    document.body.appendChild(messageEl);
-    
-    // Auto-remove after 3 seconds
-    setTimeout(() => {
-        if (messageEl && messageEl.parentNode) {
-            messageEl.remove();
-        }
-    }, 3000);
-}
-
-// Handle chat form submission
 chatForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const message = userInput.value.trim();
     if (!message) return;
-
-    // Display user message
-    chatArea.innerHTML += `<div class='mb-2'><strong>You:</strong> ${escapeHtml(message)}</div>`;
+  chatArea.innerHTML += `<div class='flex items-start gap-2'><span class='font-semibold text-blue-700'>You:</span> <span>${escapeHtml(message)}</span></div>`;
     userInput.value = '';
-
     try {
         const response = await fetch('/api/playground/chat', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                text: message,
-                room_id: 'playground'
-            })
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: message, room_id: 'playground' })
         });
         const data = await response.json();
-        
         if (data.response) {
-            // Format and display AI response
-            const formattedResponse = data.response
-                .replace(/\n/g, '<br>')  // Convert newlines to <br>
-                .replace(/\s{2,}/g, ' '); // Normalize multiple spaces
-            chatArea.innerHTML += `<div class='mb-2'><strong>AI:</strong> ${escapeHtml(formattedResponse)}</div>`;
+      chatArea.innerHTML += `<div class='flex items-start gap-2'><span class='font-semibold text-green-700'>AI:</span> <span>${escapeHtml(data.response.replace(/\n/g, '<br>'))}</span></div>`;
         }
     } catch (error) {
-        console.error('Error sending message:', error);
-        chatArea.innerHTML += `<div class='mb-2 text-danger'>Error: Failed to send message</div>`;
+    chatArea.innerHTML += `<div class='text-red-600'>Error: Failed to send message</div>`;
     }
-    
     chatArea.scrollTop = chatArea.scrollHeight;
 });
-
-// Helper function to escape HTML
 function escapeHtml(unsafe) {
-    return unsafe
-        .replace(/&/g, "&amp;")
+  return unsafe.replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
 }
-
-// Clear chat function
-function clearChat() {
-    const chatArea = document.getElementById('chat-area');
-    if (chatArea) {
+document.getElementById('clear-chat-btn').addEventListener('click', () => {
         chatArea.innerHTML = '';
-    }
-}
-
-// Event listeners for settings changes
-presetSelect.addEventListener('change', () => {
-    updatePresetDescription();
-    // Remove auto-save, only update description
 });
-
-// Save button event listeners
-const saveModelBtn = document.getElementById('save-model-btn');
-const saveTaskBtn = document.getElementById('save-task-btn');
-const clearChatBtn = document.getElementById('clear-chat-btn');
-
-if (saveModelBtn) {
-    saveModelBtn.addEventListener('click', saveModelSettings);
-}
-
-if (saveTaskBtn) {
-    saveTaskBtn.addEventListener('click', saveTaskSettings);
-}
-
-if (clearChatBtn) {
-    clearChatBtn.addEventListener('click', clearChat);
-}
-
-// Initialize
-updatePresetDescription();
 </script>
 {% endblock %} 

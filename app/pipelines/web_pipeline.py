@@ -60,7 +60,7 @@ def handle_fork():
     except Exception as e:
         logger.error(f"Error handling fork: {str(e)}")
 
-# Handle SIGCHLD to prevent zombie processes
+# Handle SIGCHLD to prevent zombie processes (Unix/Linux only)
 def handle_sigchld(signum, frame):
     try:
         while True:
@@ -70,7 +70,9 @@ def handle_sigchld(signum, frame):
     except ChildProcessError:
         pass
 
-signal.signal(signal.SIGCHLD, handle_sigchld)
+# Only register SIGCHLD handler on Unix-like systems
+if hasattr(signal, 'SIGCHLD'):
+    signal.signal(signal.SIGCHLD, handle_sigchld)
 
 class MessageProcessor:
     """Dedicated message processor class"""
@@ -324,7 +326,7 @@ class WebPipeline(BasePipeline):
                         idle_time += self.QUEUE_TIMEOUT
                         # Only check health if we've been idle for a while
                         if idle_time >= self.MAX_PROCESS_TIMEOUT:
-                            logger.info(f"Processing loop idle for {idle_time} seconds, checking room info...")
+                            # logger.info(f"Processing loop idle for {idle_time} seconds, checking room info...")
                             try:
                                 # Refresh end time from database
                                 if self.room_name:

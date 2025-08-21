@@ -10,8 +10,36 @@ import random
 
 logger = logging.getLogger(__name__)
 
+
+tone_templates = {
+    "Neutral": "Respond in a neutral and factual manner.",
+    "Formal": "Use professional and formal language.",
+    "Casual": "Be friendly and informal, like you're chatting with a teammate.",
+    "Encouraging": "Be positive, supportive, and motivating.",
+    "Direct": "Be straightforward and to the point.",
+    "Witty": "Use a clever, playful tone with light humor."
+}
+
+verbosity_templates = {
+    "Brief": "Keep your response short and concise (1–2 sentences).",
+    "Compact": "Provide a short but meaningful explanation if needed.",
+    "Detailed": "Offer a complete and structured explanation with key insights.",
+    "Verbose": "Give an in-depth explanation with full context and examples where relevant."
+}
+
+def get_tone_prompt(tone: str) -> str:
+    """Convert tone to prompt"""
+    tone = tone.strip().capitalize() if tone else None
+    return tone_templates.get(tone, 'Neutral')
+
+def get_verbosity_prompt(verbosity: str) -> str:
+    """Convert verbosity to prompt"""
+    verbosity = verbosity.strip().capitalize() if verbosity else None
+    return verbosity_templates.get(verbosity, 'Brief')
+
+
 def personality_to_behavior(personality_dict: Dict) -> Dict:
-    """Convert personality traits to behavioral instructions"""
+    """Convert personality traits to behavioral instructions, returning only the selected levels for each subtrait."""
     behavior_map = {
         "emotional_stability": {
             "adjustment": {
@@ -79,10 +107,14 @@ def personality_to_behavior(personality_dict: Dict) -> Dict:
             }
         }
     }
-
-    # We'll simply return a copy of the full behavior map since the UI
-    # expects the full structure with all levels for each subcomponent
-    return behavior_map
+    filtered_behavior_map = {}
+    for trait, subtraits in personality_dict.items():
+        if trait in behavior_map:
+            filtered_behavior_map[trait] = {}
+            for subtrait, level in subtraits.items():
+                if subtrait in behavior_map[trait] and level in behavior_map[trait][subtrait]:
+                    filtered_behavior_map[trait][subtrait] = behavior_map[trait][subtrait][level]
+    return filtered_behavior_map
 
 def generate_name_and_summary(personality_dict: Dict, behaviors: Dict) -> Dict:
     """Generate a name and summary using GPT-4"""
@@ -99,19 +131,19 @@ def generate_name_and_summary(personality_dict: Dict, behaviors: Dict) -> Dict:
     
     prompt = f"""Given this personality profile and its associated behaviors:
 
-Personality Traits:
-{formatted_dict}
+            Personality Traits:
+            {formatted_dict}
 
-Behavioral Expressions:
-{formatted_behaviors}
+            Behavioral Expressions:
+            {formatted_behaviors}
 
-Please provide:
-1. A memorable 1-2 word name that captures the essence of this personality type
-2. A very brief (15-20 words) summary of this personality type
+            Please provide:
+            1. A memorable 1-2 word name that captures the essence of this personality type
+            2. A very brief (15-20 words) summary of this personality type
 
-Format your response as:
-Name: [name]
-Summary: [summary]"""
+            Format your response as:
+            Name: [name]
+            Summary: [summary]"""
 
     completion = client.chat.completions.create(
         model="gpt-4",
@@ -198,7 +230,7 @@ def get_personality_prompt(personality) -> str:
     prompt = f"""You are {personality.name}. {personality.description}
 
 Behavioral Traits:
-{behavior_instructions}
+{behaviors_dict}
 
 These behavioral traits define your personality. Embody these traits in your responses. Your communication style and decision-making should consistently reflect these characteristics. When responding to team members, prioritize staying true to these behavioral patterns over other considerations."""
         

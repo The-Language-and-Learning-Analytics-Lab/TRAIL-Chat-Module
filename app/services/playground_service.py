@@ -1,9 +1,16 @@
 from typing import Dict, Optional
 from ..models.personality_models import Personality
-from ..services.personality import personality_to_behavior, generate_name_and_summary
+from ..services.personality import personality_to_behavior, generate_name_and_summary, get_tone_prompt, get_verbosity_prompt
 from ..pipelines.web_pipeline import WebPipeline
 from ..models.web_config import WebBotConfig
 import os
+import logging
+
+logger = logging.getLogger("playground_service")
+CYAN = "\033[96m"
+GREEN = "\033[92m"
+YELLOW = "\033[93m"
+RESET = "\033[0m"
 
 class PlaygroundService:
     """Service to handle playground-specific functionality"""
@@ -86,21 +93,28 @@ class PlaygroundService:
     def __init__(self, pipeline: WebPipeline):
         self.pipeline = pipeline
 
-    def update_personality(self, preset: str) -> Dict:
-        """Update the pipeline's personality based on preset"""
-        if preset not in self.PRESET_TO_TRAITS:
-            raise ValueError(f"Invalid preset: {preset}")
-
-        traits = self.PRESET_TO_TRAITS[preset]
+    def update_personality(self, traits: Dict, tone: Optional[str] = None, verbosity: Optional[str] = None) -> Dict:
+        logger.info(f"{CYAN}Updating personality...{RESET}")
+        logger.info(f"{YELLOW}Traits:{RESET} {traits}")
+        logger.info(f"{YELLOW}Tone:{RESET} {tone} | {YELLOW}Verbosity:{RESET} {verbosity}")
+        
+        """Update the pipeline's personality based on user-supplied traits, tone, and verbosity."""
         behaviors = personality_to_behavior(traits)
         name_summary = generate_name_and_summary(traits, behaviors)
 
+        tone_prompt = get_tone_prompt(tone)
+        verbosity_prompt = get_verbosity_prompt(verbosity)
+
+        # You can store these in the Personality object, or use them to build a prompt
         personality = Personality(
             name=name_summary["name"],
             description=name_summary["summary"],
-            traits=traits,
-            communication_style={},
-            response_characteristics={"response_length": "medium"}
+            traits=behaviors,
+            communication_style="standard",
+            response_characteristics={
+                "tone_prompt": tone_prompt,
+                "verbosity_prompt": verbosity_prompt
+            }
         )
 
         # Update pipeline's personality
@@ -108,16 +122,20 @@ class PlaygroundService:
         self.pipeline.action_manager.personality = personality
         self.pipeline.response_generator.personality = personality
 
-        return {"status": "success", "personality": personality.to_dict()}
+        return {"status": "success", "personality": personality.__dict__}
 
-    def update_model_settings(self, temperature: float, response_length: int, base_prompt: str) -> Dict:
+    def update_model_settings(self, chatgpt_model: str, temperature: float, response_length: int, base_prompt: str) -> Dict:
+        logger.info(f"{CYAN}Updating model settings...{RESET}")
+        logger.info(f"{YELLOW}Model:{RESET} {chatgpt_model}, {YELLOW}Temperature:{RESET} {temperature}, {YELLOW}Response Length:{RESET} {response_length}, {YELLOW}Base Prompt:{RESET} {base_prompt}")
+        
         """Update model settings in the pipeline"""
         try:
             # Update response generator settings directly
             self.pipeline.response_generator.update_settings(
                 temperature=temperature,
                 max_tokens=response_length,
-                base_prompt=base_prompt
+                base_prompt=base_prompt,
+                chatgpt_model=chatgpt_model
             )
 
             return {
@@ -132,6 +150,8 @@ class PlaygroundService:
             return {"status": "error", "message": str(e)}
 
     def update_task_settings(self, task_objective: str) -> Dict:
+        logger.info(f"{CYAN}Updating task objective...{RESET} {GREEN}{task_objective}{RESET}")
+        
         """Update task settings in the pipeline"""
         try:
             self.pipeline.task = task_objective
@@ -143,4 +163,3 @@ class PlaygroundService:
             }
         except Exception as e:
             return {"status": "error", "message": str(e)}
-    
