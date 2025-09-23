@@ -1,0 +1,39 @@
+timestamp,user_id,user_name,content,role,is_ai_response
+1320874140.0,33,jf27935,hi,user,False
+1320874140.0,31,yrt57,hi,user,False
+1320874140.0,31,yrt57,hmm I don't see the discussion questions,user,False
+1320874140.0,20,gallnerj,So they cannot progress until they are at least in a room that starts.,user,False
+1320874140.0,33,jf27935,"john, do i need to remove the timer...in case they have problems?",user,False
+1320874140.0,31,yrt57,do you see them?,user,False
+1320874200.0,20,gallnerj,oh. 1 sec.,user,False
+1320874200.0,33,jf27935,i don't know what questions you are talking about,user,False
+1320874200.001,assistant,AI Assistant,Maybe we should clarify what the discussion questions are? Anyone have them?,assistant,True
+1320874200.0,31,yrt57,the discussion questions,user,False
+1320874200.001,assistant,AI Assistant,Looks like we're all on the same page about the questions! Anyone have a copy or know where to find them?,assistant,True
+1320874200.0,31,yrt57,the ones they are suppose to be chatting about,user,False
+1320874200.001,assistant,AI Assistant,"Got it! So, we need to find those questions to move forward. Any ideas on where they might be?",assistant,True
+1320874200.0,31,yrt57,I can send them again,user,False
+1320874200.001,assistant,AI Assistant,That would be super helpful! Thanks for offering to resend them.,assistant,True
+1320874200.0,31,yrt57,is it possible to add these above the chat box?,user,False
+1320874200.001,assistant,AI Assistant,"That might help keep everyone on track! Not sure if we can do that, though. Anyone know?",assistant,True
+1320874260.0,31,yrt57,This is what the discussion questions are suppose to say,user,False
+1320874260.001,assistant,AI Assistant,"Awesome, thanks for sharing! Let’s take a look at them. What do you think we should focus on first?",assistant,True
+1320874260.0,31,yrt57,What are the characteristics that individuals must display to be considered to have a personality disorder?  Based on these criteria describe several reasons why a psychologist might not label someone with grandiose thoughts as having narcissistic persona,user,False
+1320874260.001,assistant,AI Assistant,"Those are some deep questions! So, for the first part, I think we need to look at the DSM criteria for personality disorders, right? And for the second part, it could be interesting to discuss the nuances of personality traits versus disorders. What",assistant,True
+1320874260.0,33,jf27935,i'm guessing that john knows about these?,user,False
+1320874260.001,assistant,AI Assistant,"Yeah, John might have some good insights! It could be worth asking him what he thinks about these questions.",assistant,True
+1320874380.0,31,yrt57,i'm not sure,user,False
+1320874380.001,assistant,AI Assistant,That's fair! We can all brainstorm together. Maybe we can break down the questions a bit more and see what we come up with. What do you think?,assistant,True
+1320874380.0,20,gallnerj,refresh,user,False
+1320874380.001,assistant,AI Assistant,Looks like we might need to refresh our thoughts too! What do you want to revisit?,assistant,True
+1320874380.0,33,jf27935,ok,user,False
+1320874380.001,assistant,AI Assistant,Got it! Ready to dive back in? What’s on your mind?,assistant,True
+1320874380.0,31,yrt57,ah great,user,False
+1320874380.001,assistant,AI Assistant,Glad to hear that! What should we tackle next?,assistant,True
+1320874380.0,31,yrt57,thanks,user,False
+1320874380.0,20,gallnerj,funny saw you blink out when you refreshed.,user,False
+1320874440.0,20,gallnerj,I put the text in the chat brief.,user,False
+1320874440.0,33,jf27935,"so, where do I put the instructions?",user,False
+1320874500.0,31,yrt57,Would it be possible to add above these questions: Please use this time to discuss the two readings with your group. The following questions can help guide the discussion.,user,False
+1320874500.001,assistant,AI Assistant,That sounds like a solid idea! Clear instructions can really help focus the discussion. Do you want to draft that message together?,assistant,True
+1320874500.0,20,gallnerj,in the brief for the pretest....,user,False

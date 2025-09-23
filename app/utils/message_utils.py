@@ -14,10 +14,16 @@ def format_context_for_api(context: Dict) -> List[Dict]:
     # Add messages from context
     if "messages" in context:
         for msg in context["messages"]:
+            # Sanitize name to match OpenAI pattern: no spaces, special chars, or slashes
+            user_name = msg.get("name", "Unknown")
+            sanitized_name = ''.join(c for c in user_name if c.isalnum() or c in '_-').strip()
+            if not sanitized_name:  # Fallback if name becomes empty after sanitization
+                sanitized_name = 'User'
+                
             formatted_messages.append({
                 "role": msg.get("role", "user"),
                 "content": msg.get("content", ""),
-                "name": msg.get("name", "Unknown")
+                "name": sanitized_name
             })
             
     return formatted_messages 

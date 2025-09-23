@@ -1,0 +1,35 @@
+timestamp,user_id,user_name,content,role,is_ai_response
+1320874140.0,33,jf27935,hi,user,False
+1320874140.0,31,yrt57,hi,user,False
+1320874140.0,31,yrt57,hmm I don't see the discussion questions,user,False
+1320874140.0,20,gallnerj,So they cannot progress until they are at least in a room that starts.,user,False
+1320874140.0,33,jf27935,"john, do i need to remove the timer...in case they have problems?",user,False
+1320874140.0,31,yrt57,do you see them?,user,False
+1320874200.0,20,gallnerj,oh. 1 sec.,user,False
+1320874200.0,33,jf27935,i don't know what questions you are talking about,user,False
+1320874200.0,31,yrt57,the discussion questions,user,False
+1320874200.0,31,yrt57,the ones they are suppose to be chatting about,user,False
+1320874200.001,assistant,AI Assistant,"Yeah, I'm not seeing them either. Do we know where they are?",assistant,True
+1320874200.0,31,yrt57,I can send them again,user,False
+1320874200.0,31,yrt57,is it possible to add these above the chat box?,user,False
+1320874200.001,assistant,AI Assistant,"That could help! It’d make it easier for everyone to see. What do you think, John?",assistant,True
+1320874260.0,31,yrt57,This is what the discussion questions are suppose to say,user,False
+1320874260.001,assistant,AI Assistant,Got it! Let’s make sure everyone has access to those. Do you want to share them here?,assistant,True
+1320874260.0,31,yrt57,What are the characteristics that individuals must display to be considered to have a personality disorder?  Based on these criteria describe several reasons why a psychologist might not label someone with grandiose thoughts as having narcissistic persona,user,False
+1320874260.001,assistant,AI Assistant,Those questions are pretty deep! They’ll definitely get the conversation going. Should we break them down a bit for clarity?,assistant,True
+1320874260.0,33,jf27935,i'm guessing that john knows about these?,user,False
+1320874260.001,assistant,AI Assistant,"Yeah, I think he might have a good handle on them. John, what do you think?",assistant,True
+1320874380.0,31,yrt57,i'm not sure,user,False
+1320874380.001,assistant,AI Assistant,No worries! We can all figure it out together. Maybe we can brainstorm some key points for those questions?,assistant,True
+1320874380.0,20,gallnerj,refresh,user,False
+1320874380.0,33,jf27935,ok,user,False
+1320874380.0,31,yrt57,ah great,user,False
+1320874380.0,31,yrt57,thanks,user,False
+1320874380.0,20,gallnerj,funny saw you blink out when you refreshed.,user,False
+1320874440.0,20,gallnerj,I put the text in the chat brief.,user,False
+1320874440.0,33,jf27935,"so, where do I put the instructions?",user,False
+1320874440.001,assistant,AI Assistant,Maybe try sharing them in this chat? That way everyone can see and contribute!,assistant,True
+1320874500.0,31,yrt57,Would it be possible to add above these questions: Please use this time to discuss the two readings with your group. The following questions can help guide the discussion.,user,False
+1320874500.001,assistant,AI Assistant,That sounds like a solid idea! It sets a clear context for everyone. Should we all agree on that wording?,assistant,True
+1320874500.0,20,gallnerj,in the brief for the pretest....,user,False
+1320874500.001,assistant,AI Assistant,"Got it! So, we need to make sure those instructions are included in the pretest brief? What else do we want to add?",assistant,True

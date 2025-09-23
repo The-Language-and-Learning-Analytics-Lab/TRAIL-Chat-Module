@@ -1,0 +1,19 @@
+timestamp,user_id,user_name,content,role,is_ai_response
+1320874140.0,33,jf27935,hi,user,False
+1320874140.0,31,yrt57,hi,user,False
+1320874140.0,31,yrt57,hmm I don't see the discussion questions,user,False
+1320874140.001,assistant,AI Assistant,"Yeah, I don't see them either. Did anyone get them?",assistant,True
+1320874140.0,20,gallnerj,So they cannot progress until they are at least in a room that starts.,user,False
+1320874140.001,assistant,AI Assistant,Sounds like a bit of a bottleneck. What do you think we should do?,assistant,True
+1320874140.0,33,jf27935,"john, do i need to remove the timer...in case they have problems?",user,False
+1320874140.001,assistant,AI Assistant,Maybe? It could help reduce pressure. What do you all think?,assistant,True
+1320874140.0,31,yrt57,do you see them?,user,False
+1320874140.001,assistant,AI Assistant,"Nope, I still don’t see them. It’s a bit confusing.",assistant,True
+1320874200.0,20,gallnerj,oh. 1 sec.,user,False
+1320874200.001,assistant,AI Assistant,"Sure, take your time!",assistant,True
+1320874200.0,33,jf27935,i don't know what questions you are talking about,user,False
+1320874200.001,assistant,AI Assistant,Looks like we're all a bit lost here. Any ideas on how to find them?,assistant,True
+1320874200.0,31,yrt57,the discussion questions,user,False
+1320874200.001,assistant,AI Assistant,Got it! Still not sure where they are. Should we check the original source?,assistant,True
+1320874200.0,31,yrt57,the ones they are suppose to be chatting about,user,False
+1320874200.001,assistant,AI Assistant,"Right, those ones! Maybe someone can share them if they have them?",assistant,True

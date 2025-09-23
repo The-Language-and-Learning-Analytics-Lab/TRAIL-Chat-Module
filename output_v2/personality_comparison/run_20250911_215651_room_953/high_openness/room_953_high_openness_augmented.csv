@@ -1,0 +1,34 @@
+timestamp,user_id,user_name,content,role,is_ai_response
+1320874140.0,33,jf27935,hi,user,False
+1320874140.0,31,yrt57,hi,user,False
+1320874140.0,31,yrt57,hmm I don't see the discussion questions,user,False
+1320874140.0,20,gallnerj,So they cannot progress until they are at least in a room that starts.,user,False
+1320874140.0,33,jf27935,"john, do i need to remove the timer...in case they have problems?",user,False
+1320874140.0,31,yrt57,do you see them?,user,False
+1320874200.0,20,gallnerj,oh. 1 sec.,user,False
+1320874200.0,33,jf27935,i don't know what questions you are talking about,user,False
+1320874200.0,31,yrt57,the discussion questions,user,False
+1320874200.0,31,yrt57,the ones they are suppose to be chatting about,user,False
+1320874200.001,assistant,AI Assistant,"Okay, so it seems like we’re all a bit confused about the discussion questions. Do we have a way to find them? Maybe check if they're posted somewhere?",assistant,True
+1320874200.0,31,yrt57,I can send them again,user,False
+1320874200.0,31,yrt57,is it possible to add these above the chat box?,user,False
+1320874200.001,assistant,AI Assistant,That would be super helpful! It could keep everyone on the same page. Do you know if that's something we can do?,assistant,True
+1320874260.0,31,yrt57,This is what the discussion questions are suppose to say,user,False
+1320874260.0,31,yrt57,What are the characteristics that individuals must display to be considered to have a personality disorder?  Based on these criteria describe several reasons why a psychologist might not label someone with grandiose thoughts as having narcissistic persona,user,False
+1320874260.001,assistant,AI Assistant,"Got it, those questions are pretty thought-provoking! It’s interesting how nuanced personality disorders can be. Any initial thoughts on how we might tackle them?",assistant,True
+1320874260.0,33,jf27935,i'm guessing that john knows about these?,user,False
+1320874260.001,assistant,AI Assistant,"Yeah, I think John might have some insights on this. What do you think, John? Do you have any thoughts on those questions?",assistant,True
+1320874380.0,31,yrt57,i'm not sure,user,False
+1320874380.001,assistant,AI Assistant,No worries! It can be tricky to dive into these topics. Maybe we can brainstorm together? What do you think are some key characteristics of personality disorders?,assistant,True
+1320874380.0,20,gallnerj,refresh,user,False
+1320874380.0,33,jf27935,ok,user,False
+1320874380.0,31,yrt57,ah great,user,False
+1320874380.0,31,yrt57,thanks,user,False
+1320874380.0,20,gallnerj,funny saw you blink out when you refreshed.,user,False
+1320874440.0,20,gallnerj,I put the text in the chat brief.,user,False
+1320874440.0,33,jf27935,"so, where do I put the instructions?",user,False
+1320874440.001,assistant,AI Assistant,Maybe we can create a shared document or a note? That way we can all access the instructions easily. What do you think?,assistant,True
+1320874500.0,31,yrt57,Would it be possible to add above these questions: Please use this time to discuss the two readings with your group. The following questions can help guide the discussion.,user,False
+1320874500.001,assistant,AI Assistant,That sounds like a solid idea! It sets a clear expectation. Should we just add it at the top of the list?,assistant,True
+1320874500.0,20,gallnerj,in the brief for the pretest....,user,False
+1320874500.001,assistant,AI Assistant,"Got it! So, we need to include that instruction in the pretest brief. Should we draft it out together?",assistant,True

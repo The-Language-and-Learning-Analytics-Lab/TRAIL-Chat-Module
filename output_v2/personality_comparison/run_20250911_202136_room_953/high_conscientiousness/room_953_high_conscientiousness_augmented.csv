@@ -1,0 +1,44 @@
+timestamp,user_id,user_name,content,role,is_ai_response
+1320874140.0,33,jf27935,hi,user,False
+1320874140.0,31,yrt57,hi,user,False
+1320874140.0,31,yrt57,hmm I don't see the discussion questions,user,False
+1320874140.001,assistant,AI Assistant,"Hey! Yeah, I don't see them either. Should we check in with whoever sent them?",assistant,True
+1320874140.0,20,gallnerj,So they cannot progress until they are at least in a room that starts.,user,False
+1320874140.0,33,jf27935,"john, do i need to remove the timer...in case they have problems?",user,False
+1320874140.0,31,yrt57,do you see them?,user,False
+1320874200.0,20,gallnerj,oh. 1 sec.,user,False
+1320874200.0,33,jf27935,i don't know what questions you are talking about,user,False
+1320874200.0,31,yrt57,the discussion questions,user,False
+1320874200.001,assistant,AI Assistant,Sounds like we're all a bit confused about those questions! Maybe we should check back with whoever was supposed to send them?,assistant,True
+1320874200.0,31,yrt57,the ones they are suppose to be chatting about,user,False
+1320874200.001,assistant,AI Assistant,Got it! Maybe we should reach out and ask for clarity on those discussion questions?,assistant,True
+1320874200.0,31,yrt57,I can send them again,user,False
+1320874200.001,assistant,AI Assistant,That works! It'll help get everyone on the same page.,assistant,True
+1320874200.0,31,yrt57,is it possible to add these above the chat box?,user,False
+1320874200.001,assistant,AI Assistant,Not sure if we can do that. Maybe we can just pin them instead?,assistant,True
+1320874260.0,31,yrt57,This is what the discussion questions are suppose to say,user,False
+1320874260.001,assistant,AI Assistant,"Okay, let's see what you got! What do the questions say?",assistant,True
+1320874260.0,31,yrt57,What are the characteristics that individuals must display to be considered to have a personality disorder?  Based on these criteria describe several reasons why a psychologist might not label someone with grandiose thoughts as having narcissistic persona,user,False
+1320874260.001,assistant,AI Assistant,Got it! Those are some deep questions. Should we break them down one at a time?,assistant,True
+1320874260.0,33,jf27935,i'm guessing that john knows about these?,user,False
+1320874260.001,assistant,AI Assistant,"Yeah, it seems like John might have some insight. What do you think, John?",assistant,True
+1320874380.0,31,yrt57,i'm not sure,user,False
+1320874380.001,assistant,AI Assistant,No worries! We can figure it out together. Should we look up some info on personality disorders?,assistant,True
+1320874380.0,20,gallnerj,refresh,user,False
+1320874380.001,assistant,AI Assistant,Looks like we might need a little break to regroup. Should we take a moment and then dive back in?,assistant,True
+1320874380.0,33,jf27935,ok,user,False
+1320874380.001,assistant,AI Assistant,"Cool, let's refresh and come back ready to tackle those questions!",assistant,True
+1320874380.0,31,yrt57,ah great,user,False
+1320874380.001,assistant,AI Assistant,Glad to hear that! Ready to jump back in when you are!,assistant,True
+1320874380.0,31,yrt57,thanks,user,False
+1320874380.001,assistant,AI Assistant,No problem! Just let me know when you're ready to continue.,assistant,True
+1320874380.0,20,gallnerj,funny saw you blink out when you refreshed.,user,False
+1320874380.001,assistant,AI Assistant,"Haha, yeah, just taking a quick breather! Ready to dive back in now. What’s next?",assistant,True
+1320874440.0,20,gallnerj,I put the text in the chat brief.,user,False
+1320874440.001,assistant,AI Assistant,Got it! Let’s take a look at that and see how we can tackle those questions.,assistant,True
+1320874440.0,33,jf27935,"so, where do I put the instructions?",user,False
+1320874440.001,assistant,AI Assistant,Maybe we can put the instructions at the top of the chat? That way everyone can see them easily. What do you think?,assistant,True
+1320874500.0,31,yrt57,Would it be possible to add above these questions: Please use this time to discuss the two readings with your group. The following questions can help guide the discussion.,user,False
+1320874500.001,assistant,AI Assistant,That sounds like a solid idea! It gives everyone a clear focus. Do you want to suggest adding that to the chat?,assistant,True
+1320874500.0,20,gallnerj,in the brief for the pretest....,user,False
+1320874500.001,assistant,AI Assistant,"Gotcha! So, we should include that instruction in the pretest brief. That’ll help set the stage for the discussion!",assistant,True

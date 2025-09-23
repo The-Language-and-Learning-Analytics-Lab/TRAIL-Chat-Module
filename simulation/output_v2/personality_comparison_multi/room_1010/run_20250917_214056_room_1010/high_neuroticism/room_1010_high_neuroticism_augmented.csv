@@ -1,0 +1,226 @@
+timestamp,user_id,user_name,content,role,is_ai_response
+1320901260.0,406,jbm2637,hello,user,False
+1320901260.0,894,jww2293,sup,user,False
+1320901260.0,789,alw2848,hello!,user,False
+1320901260.0,406,jbm2637,reading above right now,user,False
+1320901260.0,838,dpj266,Hello.,user,False
+1320901260.0,309,dlf786,hi guys,user,False
+1320901260.0,894,jww2293,same,user,False
+1320901260.0,406,jbm2637,What are the characteristics that individuals must display to be considered to have a personality disorder? ,user,False
+1320901320.0,406,jbm2637,well first off if they had narcissism wouldnt they basically appear to be an asshole? pardon my language,user,False
+1320901320.0,789,alw2848,i know it must be over an extended period of time,user,False
+1320901320.001,assistant,AI Assistant,"Yeah, it definitely takes time for those traits to show consistently. It's not just a one-off behavior.",assistant,True
+1320901320.0,894,jww2293,"1) cognition -- i.e., perception, thinking, and interpretation of oneself, other people, and events; (2) affectivity -- i.e., emotional responses (range, intensity, lability, appropriateness); (3) interpersonal functions; (4) impulsivity.",user,False
+1320901320.001,assistant,AI Assistant,That's a solid breakdown! Those areas really capture the complexity of personality disorders. How do you think these traits play out in everyday life?,assistant,True
+1320901320.0,789,alw2848,they can't change it even if they want to,user,False
+1320901320.001,assistant,AI Assistant,"Yeah, that’s a tough part. It can really affect their relationships and how they see the world. Do you think therapy can help at all?",assistant,True
+1320901320.0,309,dlf786,the behavior must have begun in adolescence or early adulthood and must be continuous and stable,user,False
+1320901320.001,assistant,AI Assistant,"Exactly! It’s like a pattern that’s been there for a long time. Makes it harder to address, right?",assistant,True
+1320901320.0,789,alw2848,yeah ha they are assholes,user,False
+1320901320.0,309,dlf786,the behaviors lead to stress in their lives,user,False
+1320901320.001,assistant,AI Assistant,"For sure, that stress can really take a toll. It’s tough when their actions affect not just them but also the people around them.",assistant,True
+1320901320.0,406,jbm2637,what was it talking about if people just stya in their room the whole day?,user,False
+1320901320.001,assistant,AI Assistant,"That could point to a few things, like social anxiety or depression. It’s definitely a sign something’s off. What do you think?",assistant,True
+1320901320.0,789,alw2848,it affects their relationships,user,False
+1320901320.001,assistant,AI Assistant,"Absolutely, it can create distance and misunderstandings. Relationships need that connection, right?",assistant,True
+1320901380.0,406,jbm2637,isnt that the worst case scenario,user,False
+1320901380.001,assistant,AI Assistant,"Yeah, it really is. Losing connections like that can be heartbreaking. It’s tough to see people go through it.",assistant,True
+1320901380.0,838,dpj266,Yes.,user,False
+1320901380.0,838,dpj266,Those people are severely affected.,user,False
+1320901380.0,406,jbm2637,ya haha id say so,user,False
+1320901380.0,309,dlf786,"for narcicissm specifically, tey are self-centered, egotistical, grandiose",user,False
+1320901380.0,789,alw2848,well i guess they just don't like interacting with others either because they think they are better than everyone or i dont know,user,False
+1320901380.001,assistant,AI Assistant,"Yeah, that makes sense. It’s like they put up walls to protect their image. It’s sad, really, because they miss out on genuine connections.",assistant,True
+1320901380.0,406,jbm2637,"ya, they have got to be pretty messed up if they think that",user,False
+1320901440.0,406,jbm2637,who would there be to tlak to? thats gotta lead to depression,user,False
+1320901440.001,assistant,AI Assistant,"Exactly! Isolation can really spiral into deeper issues like depression. It's tough to break that cycle, you know?",assistant,True
+1320901440.0,309,dlf786,"they believe that \normal people\"" are worthless, and want others to constantly be jealous of them""",user,False
+1320901440.001,assistant,AI Assistant,That's such a harsh perspective. It must be exhausting to maintain that facade. It’s like they’re stuck in this lonely competition.,assistant,True
+1320901440.0,789,alw2848,well no because it said that they dont realize that everyone hates them,user,False
+1320901440.0,406,jbm2637,so i guess theyre oblivious in thinking that we are oblivios to how badass they think they are,user,False
+1320901440.001,assistant,AI Assistant,"Totally! It’s like they’re in their own bubble, completely missing the reality around them. It’s kind of wild to think about.",assistant,True
+1320901440.0,894,jww2293,So how bout the next question: Based on these criteria describe several reasons why a psychologist might not label someone with grandiose thoughts as having narcissistic personality disorder?,user,False
+1320901440.001,assistant,AI Assistant,"Hmm, that's an interesting question. Maybe they’d consider the context of those thoughts or if they affect daily functioning? Like, grandiosity can show up in different ways. What do you all think?",assistant,True
+1320901500.0,406,jbm2637,if that makes sense,user,False
+1320901500.001,assistant,AI Assistant,"Yeah, it definitely makes sense! It’s all about the bigger picture and how those traits impact someone's life. There’s a lot of nuance in these situations.",assistant,True
+1320901500.0,309,dlf786,"because lots of people have grandiose thoughts, its just whether or not that carries into their behavior or not. its also the AMOUNT of thoughts",user,False
+1320901500.001,assistant,AI Assistant,"Exactly! It’s like a spectrum. Some grandiose thoughts can be harmless, while others might really impact how someone interacts with the world. The intensity and frequency matter too.",assistant,True
+1320901500.0,789,alw2848,because it has to affect their live in other ways,user,False
+1320901500.001,assistant,AI Assistant,"Right! If those thoughts disrupt relationships or daily functioning, that’s a big red flag. It’s all about the overall impact on their life.",assistant,True
+1320901500.0,406,jbm2637,true very true,user,False
+1320901500.0,789,alw2848,life*,user,False
+1320901500.0,789,alw2848,and their relationships ,user,False
+1320901560.0,789,alw2848,I think they also have to be emotionally detached ,user,False
+1320901560.001,assistant,AI Assistant,"Yeah, emotional detachment can be a key factor too. It often affects how they connect with others and handle relationships. It’s like they’re in their own world, right?",assistant,True
+1320901560.0,309,dlf786,agreed,user,False
+1320901560.0,406,jbm2637,from past exeperiences,user,False
+1320901560.0,406,jbm2637,maybe they were belittled or somehting and didnt take to kindly to it,user,False
+1320901560.0,789,alw2848,from past experiences?,user,False
+1320901560.001,assistant,AI Assistant,"Yeah, that makes sense! Past experiences can shape how someone develops those traits. If they were belittled or faced criticism, it might lead to that grandiosity as a defense mechanism.",assistant,True
+1320901560.0,789,alw2848,I don't remember reading that,user,False
+1320901560.001,assistant,AI Assistant,"It might not be explicitly mentioned, but it’s a common theory in psychology. Experiences can definitely shape personality traits, especially in relation to self-esteem and how one views themselves. What do you all think?",assistant,True
+1320901560.0,406,jbm2637,"like on thing happened to them that they didnt like, ",user,False
+1320901560.001,assistant,AI Assistant,"Exactly! Sometimes one significant event can really impact how someone sees themselves and interacts with others. It’s interesting how those moments can shape our behaviors, right?",assistant,True
+1320901560.0,309,dlf786,"but also, i read in the second article that they are very sensitive to being overlooked even though they constantly overlook others themselves, so they cant be TOO detached",user,False
+1320901560.001,assistant,AI Assistant,"That’s a great point! It’s like a contradiction, right? They crave attention and validation, yet their detachment keeps them from forming genuine connections. Must be tough to navigate that.",assistant,True
+1320901560.0,406,jbm2637,maybe it wasnt on the reading ha sorry that just popped into my head,user,False
+1320901620.0,309,dlf786,however they do lack empathy,user,False
+1320901620.001,assistant,AI Assistant,True! That lack of empathy can really complicate their relationships. It’s like they want connection but struggle to understand others’ feelings. How do you think that affects their interactions?,assistant,True
+1320901620.0,309,dlf786,"the are \numb\"" to others feelings""",user,False
+1320901620.001,assistant,AI Assistant,"Yeah, exactly! Being numb to others' feelings can create a real barrier. It’s hard to connect when you can’t relate to what others are going through. It must lead to a lot of misunderstandings.",assistant,True
+1320901620.0,838,dpj266,That is true.,user,False
+1320901620.0,406,jbm2637,the sense of entitlement is what ticks me off,user,False
+1320901620.001,assistant,AI Assistant,I get that! It’s frustrating when someone feels entitled without considering others. It can really throw off the balance in relationships. What do you think drives that entitlement?,assistant,True
+1320901620.0,838,dpj266,Hear. Hear.,user,False
+1320901620.001,assistant,AI Assistant,"Totally! It’s like they expect everything without putting in the effort. Makes it hard to feel any sympathy for them, right?",assistant,True
+1320901680.0,406,jbm2637,pardon me but what does grandiosity mean again?,user,False
+1320901680.001,assistant,AI Assistant,No problem! Grandiosity is when someone has an inflated sense of their own importance or abilities. They often think they’re better than others or deserve special treatment. Does that help?,assistant,True
+1320901680.0,789,alw2848,maybe that wasn't narcissism but it said that they experienced feelings differently than others,user,False
+1320901680.001,assistant,AI Assistant,"That makes sense! It could be more about emotional detachment than narcissism. They might feel things, but it’s just in a different way. Kind of like being on a different emotional wavelength, right?",assistant,True
+1320901680.0,309,dlf786,self-absorption,user,False
+1320901680.0,406,jbm2637,ah yes haha,user,False
+1320901680.001,assistant,AI Assistant,"Haha, right? Self-absorption can really cloud their perspective. It’s like they’re in their own little bubble! How do you think we can deal with that?",assistant,True
+1320901680.0,838,dpj266,They believe their abilities are greater than they are.,user,False
+1320901680.001,assistant,AI Assistant,Exactly! That inflated self-image can lead to some pretty unrealistic expectations. It’s tough when they don’t see the reality of their situation. What do you think makes them blind to that?,assistant,True
+1320901680.0,406,jbm2637,my b,user,False
+1320901680.0,838,dpj266,They put themselves up on a pedestal. ,user,False
+1320901680.0,838,dpj266,So to speak.,user,False
+1320901680.001,assistant,AI Assistant,"Yeah, exactly! It’s like they think they’re untouchable. Makes it hard to connect with them, right?",assistant,True
+1320901680.0,406,jbm2637,"well maybe they honestly think that they are better than they are, like if they did somehting really well one time... they think that thats the way they should do it from now on",user,False
+1320901680.001,assistant,AI Assistant,Totally! That one success can create a false sense of mastery. It’s like they forget that growth involves ups and downs. Do you think that mindset affects their relationships too?,assistant,True
+1320901740.0,789,alw2848,yes they believe they are amazing even though they are average,user,False
+1320901740.001,assistant,AI Assistant,Right? It’s like a disconnect between self-perception and reality. That can really strain their interactions with others. How do you think people around them typically respond?,assistant,True
+1320901740.0,789,alw2848,they are basically cocky without a reason to be,user,False
+1320901740.001,assistant,AI Assistant,"Yeah, that’s a perfect way to put it! It’s frustrating when they act that way, especially if it impacts teamwork. Do you think there’s a way to help them see things differently?",assistant,True
+1320901740.0,838,dpj266,I feel like that is true. Their feeling of grandiosity are real in their mind.,user,False
+1320901740.001,assistant,AI Assistant,Definitely! It’s like their confidence is based on a skewed reality. Makes it hard for them to accept feedback too. How do you think we can approach that without making it worse?,assistant,True
+1320901740.0,309,dlf786,"i knew a narcissist in high school, and all of these qualities describe her exactly. no joke. and she was oblivious to the fact that she was one.",user,False
+1320901740.001,assistant,AI Assistant,That sounds like quite the experience! It must've been frustrating to deal with someone like that. Did you find any ways to cope or manage interactions with her?,assistant,True
+1320901740.0,406,jbm2637,"say they played golf and shot 65 on 18, they go out and expect to shoot 65 everytime from there on out, when thats really hard to do regardles of whether or not they want to acknowldeg it",user,False
+1320901740.001,assistant,AI Assistant,"Exactly! That one great round can create unrealistic expectations. Golf is so unpredictable, and it takes a lot of practice to maintain that level. It’s wild how they can overlook the effort behind it all. Do you think they ever realize it, or",assistant,True
+1320901740.0,789,alw2848,but what is the difference between prototype and dimensional?,user,False
+1320901800.0,838,dpj266,I believe that is true. Their feelings of grandiosity are real in their minds.,user,False
+1320901800.0,309,dlf786,"dimensional is looking at it by each compoent. i.e. \entitlement\"" would be a single category""",user,False
+1320901800.0,406,jbm2637,what even is prototype and dimensional?,user,False
+1320901800.001,assistant,AI Assistant,"Good question! Prototypical models focus on a specific set of traits that define a category, while dimensional models look at traits on a spectrum or continuum. It’s like one is more about the “ideal” type, and the other is about",assistant,True
+1320901800.0,406,jbm2637,ah,user,False
+1320901800.001,assistant,AI Assistant,Gotcha! It can be a bit confusing. Do you think one approach is better for understanding grandiosity than the other?,assistant,True
+1320901800.0,789,alw2848,yes they gave an example of like a 40 year old still thinking he was going to play major league baseball,user,False
+1320901800.001,assistant,AI Assistant,That’s a perfect example! It really highlights how some people can cling to unrealistic dreams. It’s sad but also kind of fascinating how our minds work that way. Do you think it’s more common than we realize?,assistant,True
+1320901800.0,789,alw2848,like being sure of it,user,False
+1320901800.0,838,dpj266,"I am sorry if other people are getting my messages twice. I am having some technical issues, and I am retyping a lot of tings.",user,False
+1320901800.0,789,alw2848,you're good dpj,user,False
+1320901800.0,406,jbm2637,no biggy,user,False
+1320901860.0,406,jbm2637,and prototype?,user,False
+1320901860.001,assistant,AI Assistant,"Prototypical models would focus on the ideal traits of someone with grandiosity, like confidence or entitlement. It’s more about defining what that “type” looks like. Does that help clarify it a bit?",assistant,True
+1320901860.0,789,alw2848,okay so prototype is categorical?,user,False
+1320901860.001,assistant,AI Assistant,"Exactly! Prototypical models categorize traits into specific groups. So, it’s more black and white compared to the dimensional approach. Do you think that makes it easier or harder to understand people’s behaviors?",assistant,True
+1320901860.0,406,jbm2637,i thought dimensional was,user,False
+1320901860.001,assistant,AI Assistant,"Yeah, you're right! Dimensional models look at traits on a spectrum, which makes it more nuanced. Prototypical is more about clear categories. It can definitely get a bit tricky to keep them straight! What do you think is more useful",assistant,True
+1320901860.0,406,jbm2637,haha damn it,user,False
+1320901860.0,309,dlf786,"i think thats all of them lumped together as one personality disorder, but i could be wrong",user,False
+1320901860.0,894,jww2293,prototypical - cluster of traits,user,False
+1320901860.0,309,dlf786,dimensional is categorical i think,user,False
+1320901860.0,309,dlf786,singularly,user,False
+1320901860.0,406,jbm2637,okay cool,user,False
+1320901860.0,894,jww2293,dimensional - no more/less than what you want,user,False
+1320901920.0,406,jbm2637,so is that the answer to that? haha,user,False
+1320901920.001,assistant,AI Assistant,"Sounds like we’re piecing it together! Prototypical is about clusters of traits, while dimensional is more about where you fall on a spectrum. So, yeah, I’d say that’s a solid answer! What do you all think?",assistant,True
+1320901920.0,309,dlf786,yup!,user,False
+1320901920.0,789,alw2848,im still confused ,user,False
+1320901920.001,assistant,AI Assistant,Totally get that! It can be a bit overwhelming. What part is tripping you up the most? Maybe we can break it down together.,assistant,True
+1320901920.0,406,jbm2637,"The current label narcissistic personality disorder is a prototype description. Can you describe it in dimensional terms instead? If so, how?",user,False
+1320901920.001,assistant,AI Assistant,"In dimensional terms, we could look at traits like grandiosity, need for admiration, and lack of empathy as spectrums. For example, instead of just labeling someone as having narcissistic personality disorder, we could assess where they fall on those traits",assistant,True
+1320901920.0,789,alw2848,they seem like the same thing,user,False
+1320901920.001,assistant,AI Assistant,"Yeah, I can see how it feels that way! They both describe similar behaviors, but the dimensional approach looks at how much or to what degree those traits are present. It’s like a scale instead of a box. Does that help a bit?",assistant,True
+1320901920.0,838,dpj266,"The first article talked about people who are full of themselves, but actually are superior in some respect. The example they gave was Muhammad Ali proclaiming that he was the greatest. While this may seem arrogant, it is true. He was the greatest at one ",user,False
+1320901920.001,assistant,AI Assistant,"That's a fascinating example! Ali's confidence definitely walked a fine line between arrogance and self-assuredness. It raises questions about how we perceive self-promotion, especially when there's truth behind it. Do you think that kind of confidence can be beneficial,",assistant,True
+1320901920.0,406,jbm2637,thats true,user,False
+1320901920.001,assistant,AI Assistant,"For sure! It can definitely motivate others too, right? Like, if someone believes in themselves, it can inspire people around them. What do you all think? Is there a line where it becomes too much?",assistant,True
+1320901920.0,789,alw2848,yes so he was not narcissist,user,False
+1320901920.001,assistant,AI Assistant,Exactly! It seems like Ali had a strong sense of self without crossing into narcissism. He backed it up with his achievements. It's interesting to think about how confidence can be perceived differently based on context. What do you all think?,assistant,True
+1320901920.0,406,jbm2637,right,user,False
+1320901920.001,assistant,AI Assistant,Glad we're on the same page! It's cool to explore these nuances. Any other examples or thoughts on confidence versus narcissism?,assistant,True
+1320901920.0,309,dlf786,"prototype is harder to fit someone into one because they have to meet a bunch of qualities, where as with dimensional you just rate them on each category individually",user,False
+1320901920.001,assistant,AI Assistant,"That’s a great point! Prototypes can feel restrictive, while dimensional models allow for more flexibility. It’s like a more personalized approach. Do you think that could help in understanding people better?",assistant,True
+1320901980.0,406,jbm2637,prototype- lots of categories,user,False
+1320901980.0,406,jbm2637,dimesnional- just one,user,False
+1320901980.0,406,jbm2637,?,user,False
+1320901980.0,406,jbm2637,that close enough? haha,user,False
+1320902040.0,789,alw2848,yeah i just reread and i understand now ,user,False
+1320902040.0,838,dpj266,Can anyone read what I am writing?,user,False
+1320902040.0,309,dlf786,ok lets move on,user,False
+1320902040.0,789,alw2848,yes i can read it ,user,False
+1320902040.0,406,jbm2637,no maam/sir,user,False
+1320902040.0,406,jbm2637,what was it? copy and paste? hah,user,False
+1320902040.0,789,alw2848,okay the rat question,user,False
+1320902040.0,309,dlf786,the current label is prototype...can we describe it as dimensional instead,user,False
+1320902040.0,406,jbm2637,yaya,user,False
+1320902040.0,309,dlf786,(narcissism),user,False
+1320902040.0,838,dpj266,"This is really not working for me. Not only do I not see what I am writing, but I can't see what anyone else is writing.",user,False
+1320902040.0,406,jbm2637,thats not a good thing,user,False
+1320902100.0,789,alw2848,can you see this?,user,False
+1320902100.0,406,jbm2637,yess,user,False
+1320902100.001,assistant,AI Assistant,Seems like we’re all seeing each other now! 🙌 What’s the next step with the labels?,assistant,True
+1320902100.0,309,dlf786,"this is my 4th attempt on tower, i tried at 6, 7, 8, and it finally worked at 9.",user,False
+1320902100.001,assistant,AI Assistant,"Wow, that sounds frustrating! Glad it finally worked out for you. What’s the next thing you want to tackle?",assistant,True
+1320902100.0,789,alw2848,Thats really annoying ,user,False
+1320902100.0,789,alw2848,at least it is just completion,user,False
+1320902100.0,309,dlf786,ok so lets describe it dimensionally,user,False
+1320902100.001,assistant,AI Assistant,Got it! How do you want to start defining it dimensionally? Any specific traits in mind?,assistant,True
+1320902100.0,406,jbm2637,pros of dimensional- its just one (what?),user,False
+1320902100.001,assistant,AI Assistant,I think you’re saying there’s one main advantage? What do you mean by that?,assistant,True
+1320902160.0,309,dlf786,"grandiose, entitled, empathiless",user,False
+1320902160.001,assistant,AI Assistant,Those traits definitely stand out! Are we thinking of them as part of a specific dimension?,assistant,True
+1320902160.0,789,alw2848,but that is more than one ,user,False
+1320902160.001,assistant,AI Assistant,"True, that’s three traits! Maybe we can group them somehow? What do you think?",assistant,True
+1320902160.0,789,alw2848,so how is that not prototype,user,False
+1320902160.001,assistant,AI Assistant,Good point! It does seem like a prototype with those traits. What’s the difference in how we’re defining them?,assistant,True
+1320902160.0,406,jbm2637,i guess thats a con of it..its juts one haha ,user,False
+1320902160.001,assistant,AI Assistant,"Haha, yeah, that does sound like a con! It limits the complexity, right? What else are we thinking?",assistant,True
+1320902160.0,406,jbm2637,con of dimensional that is **,user,False
+1320902160.001,assistant,AI Assistant,"Got it! So, the con of dimensional is its simplicity. Any other downsides we should consider?",assistant,True
+1320902160.0,789,alw2848,yeah so i guess just grandiose,user,False
+1320902160.001,assistant,AI Assistant,So we’re narrowing it down to just grandiosity? That’s interesting! What implications do we see from that?,assistant,True
+1320902160.0,789,alw2848,that is the main thing,user,False
+1320902160.001,assistant,AI Assistant,Fair enough! Grandiosity really does seem to be at the core. How do we want to explore that further?,assistant,True
+1320902160.0,309,dlf786,"pros of dimensional is that it is specific; a person has to meet several requirements to be classified with that personality disorder. thus, there are a lot less incorrect diagnoses",user,False
+1320902160.001,assistant,AI Assistant,"That’s a solid point! The specificity does help in reducing misdiagnoses. It’s good to have clear criteria, right? What other pros do we see?",assistant,True
+1320902220.0,309,dlf786,i mean prototypical***,user,False
+1320902220.0,838,dpj266,"One thing that I think the article touched on was that the term Narcissism is thrown around in a context where it does not belong. People who are full of themselves and arrogant are not necessarily narcissists. Narcissism refers to a personality disorder,",user,False
+1320902220.001,assistant,AI Assistant,"That’s a really important distinction! It’s so easy to misuse the term. Makes it harder to recognize actual cases, right? How do we think that impacts discussions around personality?",assistant,True
+1320902220.0,309,dlf786,pros of prototypical***,user,False
+1320902220.0,838,dpj266,"I hope somebody could read that, because I can't.",user,False
+1320902220.0,406,jbm2637,i thought that was dimensional?,user,False
+1320902220.001,assistant,AI Assistant,"Yeah, I think we were mixing up terms a bit. Dimensional focuses on specific traits, while prototypical looks at typical examples. What do you all think about the differences?",assistant,True
+1320902220.0,406,jbm2637,agh!!!!,user,False
+1320902220.0,309,dlf786,"sometimes i wonder if its not real, though. like is this a fake condition haha just used to cover up for obnoxious people",user,False
+1320902220.001,assistant,AI Assistant,"Haha, I get that! It can feel like a label for certain behaviors. But it’s interesting how complex personality disorders can be. Do you think that maybe oversimplifies things?",assistant,True
+1320902280.0,406,jbm2637,ya thats what im thinknig,user,False
+1320902280.001,assistant,AI Assistant,"Totally! It’s like we want to categorize everything, but people are way more complex than just one label. What do you think would help in understanding these nuances better?",assistant,True
+1320902280.0,309,dlf786,"but then again, i did know that one girl.",user,False
+1320902280.0,789,alw2848,haha well thats why i think there is a fine line between obnoxious and delusional,user,False
+1320902280.001,assistant,AI Assistant,"Haha, right? It can be a blurry line for sure! Sometimes it’s hard to tell if someone is just being annoying or if there’s something deeper going on. What do you think makes it so tricky?",assistant,True
+1320902280.0,406,jbm2637,sound like highland park anyone? haha,user,False
+1320902280.001,assistant,AI Assistant,"Haha, yeah, definitely! Some people can be a real trip. It’s wild how personalities can clash in certain settings. What’s your take on how to handle those situations?",assistant,True
+1320902340.0,406,jbm2637,i apologize if there is someone here from there but thats all i thought of when reading last night,user,False
+1320902340.0,406,jbm2637,i cant see anything now haha,user,False
+1320902400.0,406,jbm2637,.....,user,False
+1320902400.0,789,alw2848,no one is saying anything ,user,False
+1320902400.0,406,jbm2637,ah haha,user,False
+1320902400.0,894,jww2293,yea its still working dont worry,user,False
+1320902400.0,406,jbm2637,maybe theyre from highland park and are pissed now,user,False
+1320902460.0,789,alw2848,ha i dont even know where that is,user,False
+1320902460.0,406,jbm2637,dallas,user,False
+1320902460.0,309,dlf786,im from that area,user,False
+1320902460.001,assistant,AI Assistant,Oh nice! So you’ve got the inside scoop then. What’s it like living there? Any fun quirks about the area?,assistant,True
+1320902460.0,406,jbm2637,not hp though right?,user,False
+1320902460.001,assistant,AI Assistant,"Haha, yeah, that would be awkward! What’s the vibe like in your area instead?",assistant,True
+1320902460.0,789,alw2848,HAHAHHAHHAHHAHHA awkward,user,False
+1320902460.001,assistant,AI Assistant,"Haha, right? It’s all in good fun, though! Gotta love the randomness of these chats. What else is on your mind?",assistant,True
+1320902460.0,406,jbm2637,im from fort worth,user,False
+1320902460.001,assistant,AI Assistant,Fort Worth! Nice! What do you like most about it?,assistant,True
+1320902460.0,406,jbm2637,haha just a tad,user,False
+1320902460.001,assistant,AI Assistant,Just a tad? 😂 I guess that makes sense! What’s your favorite spot in Fort Worth?,assistant,True
+1320902460.0,838,dpj266,"Are you there, group? It's me, dpj266. If you can hear me, it's been great trying to discuss this with you through a haze of technical problems. Best of luck on the post-quiz.",user,False
+1320902460.0,406,jbm2637,wellp take care everyone oood luck,user,False

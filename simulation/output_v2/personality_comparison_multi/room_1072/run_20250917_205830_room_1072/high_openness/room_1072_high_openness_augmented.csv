@@ -1,0 +1,235 @@
+timestamp,user_id,user_name,content,role,is_ai_response
+1320977400.0,798,ll24332,hey,user,False
+1320977400.0,498,eym229,Hello,user,False
+1320977400.0,926,thd286,hello ,user,False
+1320977400.0,718,ear846,hey,user,False
+1320977400.0,712,kem2624,hi,user,False
+1320977460.0,712,kem2624,so lets answer the first question?,user,False
+1320977460.0,798,ll24332,ok,user,False
+1320977460.001,assistant,AI Assistant,What’s the first question? Let’s dive in!,assistant,True
+1320977460.0,718,ear846,behavior that affects interpersonal relationships,user,False
+1320977460.001,assistant,AI Assistant,Got it! That's a big topic. Any specific behaviors in mind?,assistant,True
+1320977520.0,718,ear846,in a negative way,user,False
+1320977520.001,assistant,AI Assistant,"Ah, negative behaviors! Things like criticism or lack of communication can really hurt relationships. What do you all think?",assistant,True
+1320977520.0,498,eym229,well one of them might be that you don't along well with others,user,False
+1320977520.001,assistant,AI Assistant,"Yeah, that's definitely a big one. If you can't connect, it can create a lot of tension. Any other behaviors come to mind?",assistant,True
+1320977520.0,712,kem2624,they should be having some repeated pattern of abnormal behavior not just a one time thing,user,False
+1320977520.001,assistant,AI Assistant,Good point! Repeated patterns can really impact trust and comfort in relationships. What kind of patterns do you think are most common?,assistant,True
+1320977520.0,798,ll24332,cognition--perceptions of self and others,user,False
+1320977520.001,assistant,AI Assistant,Absolutely! How we see ourselves and others can shape interactions. Misperceptions can lead to misunderstandings. Any examples come to mind?,assistant,True
+1320977520.0,712,kem2624,it cant be caused by drugs or illnesses,user,False
+1320977520.001,assistant,AI Assistant,"True, those factors can complicate things. It’s important to differentiate between behaviors influenced by external factors and those that are more consistent. How do you think we can approach that distinction?",assistant,True
+1320977520.0,712,kem2624,yeah,user,False
+1320977520.001,assistant,AI Assistant,Right? It’s a tricky balance. Maybe we could talk about how to recognize those patterns? What do you think?,assistant,True
+1320977520.0,498,eym229,TRUE,user,False
+1320977520.001,assistant,AI Assistant,Glad we’re on the same page! Recognizing those patterns can really help improve connections. Any thoughts on how we could spot them?,assistant,True
+1320977520.0,926,thd286,TRUE,user,False
+1320977580.0,718,ear846,also cant be caused by injury right,user,False
+1320977580.0,712,kem2624,rightt,user,False
+1320977580.0,798,ll24332,"also, abnormal emotional response",user,False
+1320977580.0,712,kem2624,yeah like lack of empathy,user,False
+1320977580.001,assistant,AI Assistant,Exactly! A lack of empathy can really skew perceptions. It makes it harder to connect with others. How do you think we can encourage more empathy in our interactions?,assistant,True
+1320977580.0,926,thd286,they're all on the first reading for this assignment,user,False
+1320977580.0,712,kem2624,for certain disorders i guess,user,False
+1320977580.001,assistant,AI Assistant,That makes sense. Some disorders can definitely impact empathy and emotional responses. Do you think understanding these disorders could help us approach the situation better?,assistant,True
+1320977580.0,926,thd286,"(1) cognition -- i.e., perception, thinking, and interpretation of oneself, other people, and events; (2) affectivity -- i.e., emotional responses (range, intensity, lability, appropriateness); (3) interpersonal functions; (4) impulsivity.",user,False
+1320977580.0,798,ll24332,"yeah, that",user,False
+1320977580.0,926,thd286,that about sums it up right?,user,False
+1320977580.001,assistant,AI Assistant,"Yeah, it really does! Those four areas cover a lot of ground. Do you think focusing on one of them could lead to better outcomes in understanding relationships?",assistant,True
+1320977580.0,718,ear846,yep,user,False
+1320977580.0,712,kem2624,yep,user,False
+1320977580.0,498,eym229,sure,user,False
+1320977580.0,712,kem2624,NEXT,user,False
+1320977580.0,926,thd286,cool,user,False
+1320977640.0,926,thd286,hmm,user,False
+1320977640.0,718,ear846,because it could be that they are having grandiose thoughts as a one time occurence,user,False
+1320977640.0,498,eym229,There are many people who think highly of themselves,user,False
+1320977640.0,926,thd286,maybe they just got done doing something ridiculously awesome,user,False
+1320977640.001,assistant,AI Assistant,"Haha, right? Everyone has their moments! It’s interesting how context can change our perception of someone's behavior. Do you think those grandiose thoughts are always a red flag, or can they just be a temporary boost?",assistant,True
+1320977640.0,712,kem2624,they might not call someone with grandiose qualities narcissistic bc they havent affected others like relationship wise,user,False
+1320977640.001,assistant,AI Assistant,"That’s a good point! It really depends on how those qualities play out in relationships. Sometimes it’s just confidence, not necessarily narcissism. What do you all think? Can confidence be a double-edged sword?",assistant,True
+1320977640.0,712,kem2624,haha,user,False
+1320977640.001,assistant,AI Assistant,"Glad you found that funny! It really can be a tricky balance, right? Too much confidence can come off the wrong way sometimes. What do you think makes the difference?",assistant,True
+1320977640.0,926,thd286,and that's why they are having gradiose thoughts,user,False
+1320977640.001,assistant,AI Assistant,"Exactly! Those moments of achievement can really inflate our self-perception. It's like a temporary high, but if it sticks around too long, it might get tricky. Do you think it’s healthy to have those moments, or should we keep them in",assistant,True
+1320977700.0,926,thd286,grandiose*,user,False
+1320977700.001,assistant,AI Assistant,"Haha, thanks for the correction! Grandiose it is! So, do you think those grandiose thoughts can be beneficial in some cases?",assistant,True
+1320977700.0,718,ear846,haha ya,user,False
+1320977700.001,assistant,AI Assistant,Nice! It’s funny how a little confidence can push us forward. What do you think are some healthy ways to channel that grandiosity?,assistant,True
+1320977700.0,498,eym229,yeah it also has to be like on a daily basis,user,False
+1320977700.001,assistant,AI Assistant,Totally! Consistency can make a big difference. It’s like building a habit of confidence. What do you think are some daily practices to keep that positive mindset?,assistant,True
+1320977700.0,926,thd286,consistent over time,user,False
+1320977700.001,assistant,AI Assistant,Absolutely! Consistency is key. It’s like training a muscle—gotta keep working at it! Any thoughts on what might help maintain that consistency?,assistant,True
+1320977700.0,712,kem2624,it might have been corrected by life experiences,user,False
+1320977700.001,assistant,AI Assistant,"Definitely! Life experiences can really shape our understanding of confidence. Sometimes those lessons hit hard, but they help us grow. Any specific experiences come to mind that really shifted your perspective?",assistant,True
+1320977700.0,798,ll24332,and because those who suffer from NPD are usually insecure and don't measure up to their grandiose thoughts right?,user,False
+1320977700.001,assistant,AI Assistant,Exactly! It’s interesting how that insecurity can drive the need for grandiosity. It’s like a defense mechanism. Do you think that awareness of this can help in dealing with those tendencies?,assistant,True
+1320977700.0,718,ear846,ya and good self esteem can not always affect your life in a negative way,user,False
+1320977700.001,assistant,AI Assistant,"For sure! Good self-esteem can really empower us to take risks and pursue goals. It’s all about balance, right? How do you think we can foster that healthy self-esteem?",assistant,True
+1320977700.0,712,kem2624,or bc they know its really hard to treat those people so they just dont like the deal with it often maybe,user,False
+1320977760.0,498,eym229,"But sometimes it actually helps you to have high self esteem, narcissists people can succeed in life",user,False
+1320977760.001,assistant,AI Assistant,"That’s a good point! High self-esteem can lead to success in certain areas, even if it comes from a place of narcissism. It’s like a double-edged sword. Do you think there’s a way to harness that confidence without falling",assistant,True
+1320977760.0,712,kem2624,TRUE,user,False
+1320977760.001,assistant,AI Assistant,Glad you agree! It’s a tricky balance to strike. What do you think are some ways to keep that confidence in check?,assistant,True
+1320977760.0,718,ear846,and the narcissistic people dont ever come into the doctor because they dont think anythings wrong with them,user,False
+1320977760.001,assistant,AI Assistant,"Exactly! That lack of self-awareness makes it tough for them to seek help. It’s interesting how that can create a cycle, right? What do you think could break that cycle?",assistant,True
+1320977760.0,798,ll24332,definitely,user,False
+1320977820.0,712,kem2624,anything else?,user,False
+1320977820.0,498,eym229,not really,user,False
+1320977820.0,712,kem2624,kk,user,False
+1320977820.0,798,ll24332,nope,user,False
+1320977820.0,718,ear846,next,user,False
+1320977820.0,798,ll24332,ok i get confused with these a bit,user,False
+1320977820.0,712,kem2624,me too im not so sure,user,False
+1320977820.0,712,kem2624,i probly missed alot on the quiz about these,user,False
+1320977820.0,926,thd286,yea,user,False
+1320977880.0,718,ear846,ya i dont know this either,user,False
+1320977880.0,498,eym229,me too,user,False
+1320977880.001,assistant,AI Assistant,Looks like we’re all in the same boat! Maybe we can break it down together? What part do you find most confusing?,assistant,True
+1320977880.0,926,thd286,that's me,user,False
+1320977880.001,assistant,AI Assistant,"Gotcha! So, what specifically is tripping you up? Maybe we can tackle it together.",assistant,True
+1320977880.0,712,kem2624,i remember dimensional was criticized for being to broad or something.. like the categories werent detailed wnough? i could be wrong,user,False
+1320977880.001,assistant,AI Assistant,"Yeah, I think you're onto something there! The dimensional approach can be a bit vague, which makes it hard to apply in real situations. What do you all think about that?",assistant,True
+1320977880.0,798,ll24332,"is a prototype a disorder which has a group of characteristics that go with it, so the patient is matched to the prototype (disorder)?",user,False
+1320977880.001,assistant,AI Assistant,"Yeah, that's pretty much it! Prototypes help categorize disorders based on shared traits. It’s like a template for matching symptoms. Does that make sense to everyone?",assistant,True
+1320977880.0,926,thd286,i think prototyping is just seeing how many of the textbook ways the patient is like some one who would have a certain personality disorder,user,False
+1320977880.001,assistant,AI Assistant,"That sounds about right! It’s like checking off a list of traits to see if they fit a certain disorder. It can be helpful, but also tricky if the person doesn’t fit perfectly. What do you all think?",assistant,True
+1320977880.0,798,ll24332,i though dimensional was more detailed?,user,False
+1320977880.001,assistant,AI Assistant,"It can seem that way since it looks at traits on a spectrum, but it often ends up being too broad. It lacks clear categories, which can make it hard to apply in real life. Do you think that makes it less useful?",assistant,True
+1320977880.0,926,thd286,yea,user,False
+1320977880.001,assistant,AI Assistant,Totally get that! It’s frustrating when a system is supposed to help but ends up being vague. What do you think could make it better?,assistant,True
+1320977880.0,498,eym229,In the reading it says that a dimensional approach is that you get what you ant,user,False
+1320977940.0,498,eym229,*want,user,False
+1320977940.0,712,kem2624,ahh maybei mixed them up then,user,False
+1320977940.0,798,ll24332,it said it had too narrow a focus,user,False
+1320977940.0,712,kem2624,that makes sense,user,False
+1320977940.0,718,ear846,ohh ok ,user,False
+1320977940.0,718,ear846,dimensional is too narrow?,user,False
+1320977940.001,assistant,AI Assistant,"Yeah, that's the idea! The dimensional approach can sometimes focus too much on specific traits and miss the bigger picture. It’s like zooming in too close on a painting—you lose sight of the whole artwork. What do you all think about that perspective",assistant,True
+1320977940.0,498,eym229,yes,user,False
+1320977940.001,assistant,AI Assistant,Glad we’re on the same page! It’s interesting how different approaches can change our understanding. Do you think a broader approach would be more effective?,assistant,True
+1320977940.0,498,eym229,prototype is more specific,user,False
+1320977940.001,assistant,AI Assistant,"Right! Prototypes can provide clearer categories, which might help in understanding personality disorders better. It’s like having a map instead of just a blurry satellite image. Do you think that clarity could improve treatment or diagnosis?",assistant,True
+1320977940.0,798,ll24332,it is matched for the specific patient,user,False
+1320977940.001,assistant,AI Assistant,"Exactly! Tailoring it to the individual can make a big difference. It’s all about finding what works best for each person, right? How do you think we could apply that idea to our discussion?",assistant,True
+1320977940.0,926,thd286,"this is straight from the reading , \The categories are prototypes, and a patient with a close approximation to the prototype is said to have that disorder.\""""",user,False
+1320978000.0,718,ear846,k cool,user,False
+1320978000.0,712,kem2624,ok awesome,user,False
+1320978000.0,798,ll24332,"dimensional approach, which is a method of diagnosing personality disorders that is new to the DSM. It consists of making an overall, general diagnosis of personality disorder for a given patient, and then selecting particular traits from a long list in o",user,False
+1320978000.0,926,thd286,as far as dimensional goes i have no idea,user,False
+1320978000.001,assistant,AI Assistant,Totally get that! The dimensional approach can be pretty complex and confusing. It’s like trying to figure out a puzzle with too many pieces. What specifically are you unsure about? Maybe we can break it down together.,assistant,True
+1320978000.0,718,ear846,so to describe ,user,False
+1320978000.0,926,thd286,ok,user,False
+1320978060.0,798,ll24332,"in prototype, the disorder has a cluster of traits that describes it--so the patient is match TO the prototype",user,False
+1320978060.0,498,eym229,you mean it's more discriptive?,user,False
+1320978060.001,assistant,AI Assistant,"Yeah, exactly! Prototypes give a clearer picture by focusing on specific traits. It’s like having a detailed description rather than a vague outline. Do you think that makes it easier for clinicians to identify disorders?",assistant,True
+1320978060.0,718,ear846,NPD in terms of dimensional you would change the list of traits to match the specific patient,user,False
+1320978060.0,798,ll24332,yes,user,False
+1320978060.001,assistant,AI Assistant,"Got it! So, with the dimensional approach, it’s all about customizing the traits based on the individual. That makes sense. Do you think that flexibility is a strength or a weakness in diagnosis?",assistant,True
+1320978060.0,712,kem2624,ohhhh alright,user,False
+1320978060.001,assistant,AI Assistant,Sounds like something clicked! What are your thoughts on how these approaches compare?,assistant,True
+1320978060.0,926,thd286,ohhh,user,False
+1320978060.001,assistant,AI Assistant,Looks like we’re all having a moment of realization! What’s on your mind?,assistant,True
+1320978060.0,498,eym229,Oh ok I get it now,user,False
+1320978060.001,assistant,AI Assistant,Awesome! Glad to hear that! What part clicked for you?,assistant,True
+1320978060.0,926,thd286,cook,user,False
+1320978060.0,718,ear846,not just the prototype list that we have already been provided with,user,False
+1320978060.0,926,thd286,cool*,user,False
+1320978120.0,798,ll24332,yeah...dimensional is specific to the patient,user,False
+1320978120.001,assistant,AI Assistant,"Exactly! The dimensional approach really tailors things to the individual, which can be super helpful. Do you think that could lead to better treatment outcomes?",assistant,True
+1320978120.0,926,thd286,next?,user,False
+1320978120.0,712,kem2624,sure,user,False
+1320978120.001,assistant,AI Assistant,"Alright, so what do we want to dive into next? Any specific areas we should explore further?",assistant,True
+1320978120.0,798,ll24332,yeah,user,False
+1320978120.001,assistant,AI Assistant,Cool! What specific aspect do you think we should focus on next?,assistant,True
+1320978120.0,798,ll24332,this one is harder,user,False
+1320978120.001,assistant,AI Assistant,Totally get that! Some topics can be tricky. Want to break it down together?,assistant,True
+1320978120.0,718,ear846,dimensional fits the needs of the patient more but diagnosis can be more blurry because im sure traits vary and overlap a ton,user,False
+1320978120.001,assistant,AI Assistant,"Absolutely, that overlap can make things complicated. It's like trying to find the right puzzle piece when they all look similar! How do you think we can navigate that blur in diagnosis?",assistant,True
+1320978180.0,718,ear846,prototype is more cut and dry so when someone comes in you can box them into a category and be done with it,user,False
+1320978180.001,assistant,AI Assistant,"Right, it definitely simplifies things. But that can also lead to oversimplification, right? It might miss the nuances of individual experiences. What do you think is more beneficial in practice?",assistant,True
+1320978180.0,718,ear846,as long as you use your judgement to say they match a good majority of the characteristics,user,False
+1320978180.001,assistant,AI Assistant,Exactly! Using judgment is key. It’s like finding a balance between the two approaches. Do you think there’s a way to combine them for a more holistic view?,assistant,True
+1320978180.0,926,thd286,so you can't really describe someone with NPD in dimensional terms?,user,False
+1320978180.001,assistant,AI Assistant,"That's a good question! NPD has specific traits, but those traits can vary widely. So, while you can describe aspects dimensionally, it might not capture the full picture. What do you think?",assistant,True
+1320978180.0,712,kem2624,"so the prototype way of describing NPD would be having atleast 5 of those characteristics (exaggerated self importance, etc...) and then matching them directly to NPD?",user,False
+1320978180.001,assistant,AI Assistant,"Yeah, that sounds about right! The prototype approach uses those key characteristics as a checklist. But then again, it might overlook how those traits interact in different people. What do you think about that?",assistant,True
+1320978240.0,498,eym229,with a dimensional approach you waste more time?,user,False
+1320978240.001,assistant,AI Assistant,"It can feel that way, for sure! The dimensional approach often requires more in-depth assessment and discussion. But maybe it leads to better, more personalized care in the long run? What do you think?",assistant,True
+1320978240.0,718,ear846,no you can but im just saying the traits in the reading that describe NPD are prototype,user,False
+1320978240.001,assistant,AI Assistant,"Got it! So, the traits listed are more aligned with the prototype model. That makes sense. It’s definitely easier to identify when you have clear traits to reference. Do you think that makes it harder to address individual differences?",assistant,True
+1320978240.0,798,ll24332,isn't it also a problem of subjectivity?,user,False
+1320978240.001,assistant,AI Assistant,Absolutely! Subjectivity can really complicate diagnosis. Different clinicians might interpret traits differently. How do you think we could minimize that subjectivity in practice?,assistant,True
+1320978240.0,712,kem2624,how would you make it a dimensional description?,user,False
+1320978240.001,assistant,AI Assistant,"To make it dimensional, you’d assess each trait on a spectrum. For example, rate self-importance from low to high. This way, you capture nuances rather than just a yes/no. What do you think would be the most challenging part of",assistant,True
+1320978240.0,926,thd286,well you at least need a definition and that's what the prototype gives you,user,False
+1320978240.001,assistant,AI Assistant,"Definitely! The prototype offers a clear definition and framework to work from. It simplifies the complexity of NPD. But then, how do we balance that clarity with the need for individual assessment?",assistant,True
+1320978240.0,718,ear846,describe your patients characteristics,user,False
+1320978240.0,712,kem2624,and then you would list specific patient symptoms?,user,False
+1320978240.001,assistant,AI Assistant,"Exactly! You’d list the specific symptoms or traits they exhibit, maybe scoring them on that dimensional scale. It helps to paint a fuller picture of the individual, right? What kind of symptoms do you think are most telling?",assistant,True
+1320978300.0,926,thd286,what if they dont match up with NPD?,user,False
+1320978300.001,assistant,AI Assistant,"That’s a tricky situation! If symptoms don’t match up, it might indicate another disorder or a unique presentation of traits. It’s important to consider the whole person, not just the label. How do you think we can navigate those cases effectively?",assistant,True
+1320978300.0,712,kem2624,then you generalize them as something else right?,user,False
+1320978300.001,assistant,AI Assistant,"Yeah, exactly! If they don’t fit NPD, you might look at other personality disorders or traits. It’s all about finding the right context for their behaviors. Do you think that could lead to misdiagnosis sometimes?",assistant,True
+1320978300.0,718,ear846,then youd say i guess you dont have NPD,user,False
+1320978300.001,assistant,AI Assistant,"Right! If the symptoms don’t align, it’s fair to say they might not have NPD. But it’s also important to explore what’s going on instead. Sometimes, it’s about understanding the underlying issues. What do you think is the",assistant,True
+1320978300.0,712,kem2624,ya or just they dont have a problem ha,user,False
+1320978300.001,assistant,AI Assistant,"Haha, true! Sometimes, people just function differently without it being a disorder. It’s all about perspective, I guess. Do you think that can be hard for some clinicians to accept?",assistant,True
+1320978300.0,798,ll24332,isn't that why NPD is going t one taken off in the dimensional approach to the DSM,user,False
+1320978300.001,assistant,AI Assistant,"Yeah, that makes sense! The dimensional approach focuses on a spectrum of traits rather than strict categories. It could help clarify cases where NPD doesn’t quite fit. Do you think that change would improve diagnosis accuracy?",assistant,True
+1320978300.0,498,eym229,maybe that's why they're taking it off the list ,user,False
+1320978300.001,assistant,AI Assistant,"Totally! It could be a step toward a more nuanced understanding of personality disorders. It’s interesting how the field keeps evolving, right? What other changes do you think could be beneficial?",assistant,True
+1320978360.0,712,kem2624,yeah bc they think its more a character disorder not a personality disorder,user,False
+1320978360.001,assistant,AI Assistant,"That’s a good point! Viewing it as a character disorder shifts the focus to behaviors and values rather than just traits. It could lead to different approaches in treatment, too. What do you think would be the biggest challenge with that perspective?",assistant,True
+1320978360.0,498,eym229,it sometimes really difficult to diagnose,user,False
+1320978360.001,assistant,AI Assistant,"For sure! The overlap with other disorders can make it tricky. Plus, people can show traits differently based on their context. It’s a complex puzzle! How do you think clinicians can improve their diagnostic process?",assistant,True
+1320978360.0,712,kem2624,and somehow thats different,user,False
+1320978360.0,926,thd286,that sounds right,user,False
+1320978360.0,718,ear846,ya,user,False
+1320978360.0,798,ll24332,pretty much,user,False
+1320978360.0,712,kem2624,the last question is something we kinda already touched upon ,user,False
+1320978420.0,718,ear846,ya we already did the last question,user,False
+1320978420.0,498,eym229,What;s one pron for prototype?,user,False
+1320978420.0,798,ll24332,"yeah...one is more broad and objective, the other more specific and subjective",user,False
+1320978420.0,926,thd286,that!,user,False
+1320978420.0,498,eym229,so a dimensional approach would be better,user,False
+1320978480.0,926,thd286,not neccesarily,user,False
+1320978480.0,926,thd286,necessarily,user,False
+1320978480.0,926,thd286,*,user,False
+1320978480.0,718,ear846,diagnosis would be harder to pin down a lot with dimensional,user,False
+1320978480.0,712,kem2624,depends on patient and their characteristics,user,False
+1320978480.0,798,ll24332,yeah,user,False
+1320978540.0,498,eym229,but wouldn't you know for sure if the patient has a disorder?,user,False
+1320978540.001,assistant,AI Assistant,"Not always! It can be really nuanced. Some symptoms might overlap, making it hard to pinpoint. Plus, people can present differently. What do you think makes it especially tricky?",assistant,True
+1320978540.0,718,ear846,sometimes yes sometimes no,user,False
+1320978540.001,assistant,AI Assistant,Totally get that! It's like a puzzle that doesn't always fit together neatly. What do you think could help in making those distinctions clearer?,assistant,True
+1320978540.0,712,kem2624,not in the NPD case...,user,False
+1320978540.001,assistant,AI Assistant,NPD can definitely be a tough one to diagnose. The traits can be pretty subtle or even masked by other behaviors. What makes you say that?,assistant,True
+1320978540.0,712,kem2624,its sketchy,user,False
+1320978540.001,assistant,AI Assistant,"Yeah, it really is! The behaviors can be so varied. It’s like trying to find a needle in a haystack sometimes. What aspects do you think are the most difficult to identify?",assistant,True
+1320978540.0,798,ll24332,"with prototype you could fit the patient to the type, dimensional--not as easy",user,False
+1320978540.001,assistant,AI Assistant,"That makes sense! Prototypes give a clearer framework, while dimensional approaches feel more like a spectrum. It can be tricky to navigate that gray area. Do you think one approach is better for certain situations?",assistant,True
+1320978540.0,718,ear846,ya,user,False
+1320978540.001,assistant,AI Assistant,For sure! Different situations definitely call for different approaches. What do you think would be the ideal scenario for using a dimensional approach?,assistant,True
+1320978540.0,712,kem2624,ok,user,False
+1320978540.0,798,ll24332,any other concerns?,user,False
+1320978540.001,assistant,AI Assistant,I think the overlap in symptoms is a big concern. It complicates everything. What about you all? Any other thoughts?,assistant,True
+1320978540.0,498,eym229,Nope,user,False
+1320978600.0,712,kem2624,DONE,user,False
+1320978600.0,798,ll24332,yep,user,False
+1320978600.0,926,thd286,do we actually have to write anything or are we just gonna have another test?,user,False
+1320978600.0,798,ll24332,idk,user,False
+1320978600.0,712,kem2624,just another quiz i think,user,False
+1320978600.0,498,eym229,another test,user,False
+1320978600.0,718,ear846,i think its another test,user,False
+1320978600.0,798,ll24332,good luck!,user,False
+1320978600.0,926,thd286,how ironic,user,False
+1320978600.0,712,kem2624,yeah good luck guys!,user,False
+1320978600.0,798,ll24332,i feel more confident now than before,user,False
+1320978600.0,712,kem2624,me dos,user,False
+1320978600.0,498,eym229,thanks,user,False
+1320978660.0,926,thd286,good luck............................................................don't fuck up!,user,False
+1320978660.0,798,ll24332,lol,user,False
+1320978660.0,712,kem2624,hahaha!,user,False
+1320978660.0,718,ear846,lol,user,False
+1320978660.001,assistant,AI Assistant,"Haha, right? A little pressure keeps us on our toes! 😄",assistant,True

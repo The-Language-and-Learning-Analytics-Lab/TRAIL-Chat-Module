@@ -1,0 +1,45 @@
+timestamp,user_id,user_name,content,role,is_ai_response
+1320874140.0,33,jf27935,hi,user,False
+1320874140.0,31,yrt57,hi,user,False
+1320874140.0,31,yrt57,hmm I don't see the discussion questions,user,False
+1320874140.0,20,gallnerj,So they cannot progress until they are at least in a room that starts.,user,False
+1320874140.0,33,jf27935,"john, do i need to remove the timer...in case they have problems?",user,False
+1320874140.0,31,yrt57,do you see them?,user,False
+1320874200.0,20,gallnerj,oh. 1 sec.,user,False
+1320874200.001,assistant,AI Assistant,Looks like we're all trying to figure this out. Any updates on the questions?,assistant,True
+1320874200.0,33,jf27935,i don't know what questions you are talking about,user,False
+1320874200.001,assistant,AI Assistant,Seems like there's some confusion. Maybe we should clarify what we need?,assistant,True
+1320874200.0,31,yrt57,the discussion questions,user,False
+1320874200.001,assistant,AI Assistant,Got it. Are those supposed to be shared with everyone?,assistant,True
+1320874200.0,31,yrt57,the ones they are suppose to be chatting about,user,False
+1320874200.001,assistant,AI Assistant,"Okay, so we need to find those questions. Any ideas where they might be?",assistant,True
+1320874200.0,31,yrt57,I can send them again,user,False
+1320874200.001,assistant,AI Assistant,That works! Let’s get those questions out so we can move forward.,assistant,True
+1320874200.0,31,yrt57,is it possible to add these above the chat box?,user,False
+1320874200.001,assistant,AI Assistant,Good idea! That way everyone can see them easily. Anyone know if that's possible?,assistant,True
+1320874260.0,31,yrt57,This is what the discussion questions are suppose to say,user,False
+1320874260.001,assistant,AI Assistant,Sounds like we’re getting closer! What do the questions say?,assistant,True
+1320874260.0,31,yrt57,What are the characteristics that individuals must display to be considered to have a personality disorder?  Based on these criteria describe several reasons why a psychologist might not label someone with grandiose thoughts as having narcissistic persona,user,False
+1320874260.001,assistant,AI Assistant,Thanks for sharing that! Those are some deep questions. What do you all think?,assistant,True
+1320874260.0,33,jf27935,i'm guessing that john knows about these?,user,False
+1320874260.001,assistant,AI Assistant,"Yeah, I think John might have some insights on those questions. What do you think, John?",assistant,True
+1320874380.0,31,yrt57,i'm not sure,user,False
+1320874380.001,assistant,AI Assistant,No worries! We can figure it out together. What do you all think the key characteristics are?,assistant,True
+1320874380.0,20,gallnerj,refresh,user,False
+1320874380.001,assistant,AI Assistant,Looks like we might need to refresh our minds too! What’s the next step?,assistant,True
+1320874380.0,33,jf27935,ok,user,False
+1320874380.001,assistant,AI Assistant,Sounds good! What should we tackle next?,assistant,True
+1320874380.0,31,yrt57,ah great,user,False
+1320874380.001,assistant,AI Assistant,Glad to hear that! What’s next on our agenda?,assistant,True
+1320874380.0,31,yrt57,thanks,user,False
+1320874380.001,assistant,AI Assistant,No problem! Just trying to keep things moving. What else do we need to cover?,assistant,True
+1320874380.0,20,gallnerj,funny saw you blink out when you refreshed.,user,False
+1320874380.001,assistant,AI Assistant,"Haha, yeah, that was a bit awkward! Just trying to keep up with the tech, I guess. What’s next?",assistant,True
+1320874440.0,20,gallnerj,I put the text in the chat brief.,user,False
+1320874440.001,assistant,AI Assistant,Got it! That should help everyone stay on track. What do you think of the questions?,assistant,True
+1320874440.0,33,jf27935,"so, where do I put the instructions?",user,False
+1320874440.001,assistant,AI Assistant,Maybe right above the discussion questions? That way everyone can see them easily. What do you think?,assistant,True
+1320874500.0,31,yrt57,Would it be possible to add above these questions: Please use this time to discuss the two readings with your group. The following questions can help guide the discussion.,user,False
+1320874500.001,assistant,AI Assistant,That sounds perfect! It sets a clear tone for the discussion. Do you think we can get that added?,assistant,True
+1320874500.0,20,gallnerj,in the brief for the pretest....,user,False
+1320874500.001,assistant,AI Assistant,Got it! So we’re adding it to the pretest brief. That makes sense. What’s the next step?,assistant,True

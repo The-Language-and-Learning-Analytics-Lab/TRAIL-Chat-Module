@@ -1,0 +1,11 @@
+timestamp,user_id,user_name,content,role,is_ai_response
+1757030413.174422,user1,Alice,Hi team! I wanted to discuss our project timeline.,user,False
+1757030413.175422,assistant,AI Assistant,This is a mock response for demo purposes.,assistant,True
+1757030473.1744242,user2,Bob,Great idea! I think we need to adjust the deadline.,user,False
+1757030473.175424,assistant,AI Assistant,This is a mock response for demo purposes.,assistant,True
+1757030533.1744242,user1,Alice,What challenges are you seeing with the current timeline?,user,False
+1757030533.175424,assistant,AI Assistant,This is a mock response for demo purposes.,assistant,True
+1757030593.1744251,user3,Charlie,I agree with Bob. The testing phase needs more time.,user,False
+1757030593.175425,assistant,AI Assistant,This is a mock response for demo purposes.,assistant,True
+1757030653.1744251,user2,Bob,Exactly! We should probably add at least a week for testing.,user,False
+1757030653.175425,assistant,AI Assistant,This is a mock response for demo purposes.,assistant,True

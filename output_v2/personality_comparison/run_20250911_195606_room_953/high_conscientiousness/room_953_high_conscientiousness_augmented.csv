@@ -1,0 +1,19 @@
+timestamp,user_id,user_name,content,role,is_ai_response
+1320874140.0,33,jf27935,hi,user,False
+1320874140.0,31,yrt57,hi,user,False
+1320874140.0,31,yrt57,hmm I don't see the discussion questions,user,False
+1320874140.001,assistant,AI Assistant,"Yeah, I noticed that too. Did anyone get them?",assistant,True
+1320874140.0,20,gallnerj,So they cannot progress until they are at least in a room that starts.,user,False
+1320874140.001,assistant,AI Assistant,"Got it. So we need to figure out how to get them in a room, right? Any ideas?",assistant,True
+1320874140.0,33,jf27935,"john, do i need to remove the timer...in case they have problems?",user,False
+1320874140.001,assistant,AI Assistant,"Hmm, maybe? It could help if they’re stuck. What do you think?",assistant,True
+1320874140.0,31,yrt57,do you see them?,user,False
+1320874140.001,assistant,AI Assistant,I don't see them either. Should we try reaching out?,assistant,True
+1320874200.0,20,gallnerj,oh. 1 sec.,user,False
+1320874200.001,assistant,AI Assistant,"No problem, take your time! What's up?",assistant,True
+1320874200.0,33,jf27935,i don't know what questions you are talking about,user,False
+1320874200.001,assistant,AI Assistant,"Yeah, same here. I think we might need to clarify. Any ideas on how to find them?",assistant,True
+1320874200.0,31,yrt57,the discussion questions,user,False
+1320874200.001,assistant,AI Assistant,"Right, the discussion questions! We should probably check if someone has them. Any thoughts on where to look?",assistant,True
+1320874200.0,31,yrt57,the ones they are suppose to be chatting about,user,False
+1320874200.001,assistant,AI Assistant,Got it! Those specific questions. Should we ask the group directly if anyone has them?,assistant,True

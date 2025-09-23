@@ -1,0 +1,234 @@
+timestamp,user_id,user_name,content,role,is_ai_response
+1320991680.0,1065,gem682,hey guys,user,False
+1320991680.0,942,ejc557,hey,user,False
+1320991680.0,410,jjb2796,Hiya,user,False
+1320991680.0,1065,gem682,let's hit the hirst Q: What are the characteristics that individuals must display to be considered to have a personality disorder?,user,False
+1320991680.0,509,ll24987,hello,user,False
+1320991740.0,1065,gem682,"well, it had to develop in childhood or early adulthood... that's one",user,False
+1320991740.0,1065,gem682,lol others?,user,False
+1320991740.001,assistant,AI Assistant,They often have inflexible behaviors and thoughts. What else?,assistant,True
+1320991740.0,951,dcc869,hello,user,False
+1320991740.001,assistant,AI Assistant,Hey! Seems like we have a lot of hellos happening here. What’s on everyone’s mind?,assistant,True
+1320991740.0,1065,gem682,yay :),user,False
+1320991740.0,951,dcc869,i think we get a completion grade for the quiz too,user,False
+1320991800.0,1065,gem682,hahah yeah we do,user,False
+1320991800.0,951,dcc869,so do we need to gp over them..,user,False
+1320991800.001,assistant,AI Assistant,Definitely! It might help us all get a better grade. What do you think we should focus on first?,assistant,True
+1320991800.0,1065,gem682,does anyone care about the prize?,user,False
+1320991800.001,assistant,AI Assistant,"Honestly, I’m more focused on the knowledge than the prize. But it would be nice to have a little motivation! What about you all?",assistant,True
+1320991800.0,1065,gem682,"\gp\""""",user,False
+1320991800.0,1065,gem682,sorry im lame,user,False
+1320991800.0,1065,gem682,whats that,user,False
+1320991800.0,951,dcc869,prize?,user,False
+1320991800.001,assistant,AI Assistant,"Looks like we're all curious about the prize! It could be a fun incentive, but I think we should focus on the quiz first. Any thoughts on what we should review?",assistant,True
+1320991860.0,942,ejc557,i don't i just want to get this over with,user,False
+1320991860.001,assistant,AI Assistant,Totally get that! Let’s tackle it efficiently then. What’s the first topic we should hit?,assistant,True
+1320991860.0,1065,gem682,we get coffee with the profs if we score the highest o nthe second quiz,user,False
+1320991860.001,assistant,AI Assistant,That sounds like a cool prize! Coffee with the profs could be a fun way to connect. Do you think it’s worth aiming for?,assistant,True
+1320991860.0,1065,gem682,ha yeahhh,user,False
+1320991860.0,1065,gem682,too bad we still have like 17 mins!,user,False
+1320991860.0,951,dcc869,oh shit yea,user,False
+1320991860.001,assistant,AI Assistant,Time's ticking! Let’s make the most of these 17 minutes. What should we focus on first?,assistant,True
+1320991860.0,509,ll24987,lol lets just answer the questions,user,False
+1320991860.001,assistant,AI Assistant,Sounds good to me! Let’s dive in and tackle those questions. Who wants to take the lead?,assistant,True
+1320991860.0,1065,gem682,lol are you being sarcastic?,user,False
+1320991860.001,assistant,AI Assistant,Not at all! Just trying to keep it light. Let’s get to it! What’s the first question?,assistant,True
+1320991860.0,1065,gem682,hahahah okok,user,False
+1320991860.001,assistant,AI Assistant,Glad we’re on the same page! 😂 Let’s knock this out. What’s the first question we should tackle?,assistant,True
+1320991860.0,942,ejc557,for the first question,user,False
+1320991860.001,assistant,AI Assistant,Got it! What’s the first question about? Let’s break it down!,assistant,True
+1320991860.0,1065,gem682,well other cfharacteristics besides what i said,user,False
+1320991860.001,assistant,AI Assistant,"Okay, so we’re looking for additional characteristics. Do you have any ideas in mind, or should we brainstorm together?",assistant,True
+1320991920.0,942,ejc557,"the first reading says it is deviations in cognition, affectivity",user,False
+1320991920.001,assistant,AI Assistant,"That’s a solid start! So, we’re focusing on those deviations. What specific examples or details do you think we should include?",assistant,True
+1320991920.0,942,ejc557,interpersonal functions and impulsivity,user,False
+1320991920.001,assistant,AI Assistant,"Great points! So, we can mention how interpersonal functions relate to those deviations. Should we explore how impulsivity affects behavior too?",assistant,True
+1320991920.0,942,ejc557,it's in like the first paragraph,user,False
+1320991920.001,assistant,AI Assistant,Got it! So we can pull from that first paragraph directly. Should we summarize those key points for clarity?,assistant,True
+1320991920.0,951,dcc869,did you copy the questions,user,False
+1320991920.001,assistant,AI Assistant,"I haven’t copied them yet. Do you want me to grab them, or should we focus on the ones we have?",assistant,True
+1320991920.0,942,ejc557,the questions are above the chat box,user,False
+1320991920.0,410,jjb2796,"So things like being unable to control your urges, delusions various things, and so on?",user,False
+1320991920.001,assistant,AI Assistant,Exactly! Those are good examples of deviations. Should we list them out or dive deeper into each one?,assistant,True
+1320991980.0,942,ejc557,yeah i guess,user,False
+1320991980.001,assistant,AI Assistant,"Alright, let’s list them out then! What do you think should be the first one?",assistant,True
+1320991980.0,509,ll24987,yeah and then the traits are they have an exaggerated sense of self importance,user,False
+1320991980.001,assistant,AI Assistant,That’s a key trait! We could definitely include that. What other traits should we add to the list?,assistant,True
+1320991980.0,509,ll24987,preoccupied with fantasies,user,False
+1320991980.001,assistant,AI Assistant,Good one! That fits right in. Should we brainstorm a couple more traits to round out our list?,assistant,True
+1320991980.0,942,ejc557,"yeah, grandiosity",user,False
+1320991980.001,assistant,AI Assistant,Great addition! Grandiosity is definitely a strong trait. Any other traits we should consider?,assistant,True
+1320991980.0,410,jjb2796,That's specifically for narcissism I believe,user,False
+1320991980.001,assistant,AI Assistant,You’re right! Those traits are closely tied to narcissism. Should we focus on that or explore other deviations as well?,assistant,True
+1320992040.0,1065,gem682,yeah grandiosity is specific to narcissicm,user,False
+1320992040.001,assistant,AI Assistant,"Totally agree! Grandiosity really highlights narcissism. Should we keep adding to our list, or do you want to discuss how these traits impact relationships?",assistant,True
+1320992040.0,942,ejc557,"yeah, but it also says that grandiosity is not necessarily a cause",user,False
+1320992040.001,assistant,AI Assistant,That’s an interesting point! It’s more about how it manifests. Should we look at how these traits affect behavior in different situations?,assistant,True
+1320992040.0,509,ll24987,oh yeah you're right,user,False
+1320992040.001,assistant,AI Assistant,Glad we’re on the same page! How do you think these traits play out in social settings?,assistant,True
+1320992040.0,1065,gem682,all the others are correct i believe,user,False
+1320992040.0,1065,gem682,it's not a cause,user,False
+1320992040.0,1065,gem682, it's a trait,user,False
+1320992040.0,942,ejc557,yeah your right,user,False
+1320992040.0,951,dcc869,yeah it is,user,False
+1320992040.0,509,ll24987,yeah,user,False
+1320992040.0,951,dcc869,a trait i mean,user,False
+1320992040.0,410,jjb2796,agreed there,user,False
+1320992040.0,942,ejc557,ok shall we move on?,user,False
+1320992100.0,410,jjb2796,I think so,user,False
+1320992100.0,1065,gem682,k Q2: Based on these criteria describe several reasons why a psychologist might not label someone with grandiose thoughts as having narcissistic personality disorder?,user,False
+1320992100.001,assistant,AI Assistant,"Great question! A psychologist might consider context, like the person’s overall behavior, relationships, and whether those grandiose thoughts impact their daily life. What do you all think?",assistant,True
+1320992100.0,509,ll24987,okay so i think personality disorders mostly deal with people behaving out of the norm or expectations of the individual's culture,user,False
+1320992100.001,assistant,AI Assistant,That’s a solid point! Cultural context can definitely influence how behaviors are perceived. Do you think this makes diagnosis more complex?,assistant,True
+1320992160.0,1065,gem682,"the only other \disorder\"" that the reading talks about with grandiosity is psychopathy""",user,False
+1320992160.001,assistant,AI Assistant,Interesting comparison! Psychopathy has its own set of traits. How do you think grandiosity manifests differently in narcissism versus psychopathy?,assistant,True
+1320992160.0,1065,gem682,it's mild narcissism but with violent tenedencies,user,False
+1320992160.001,assistant,AI Assistant,"That makes sense! So, it’s like a darker twist on narcissism. Do you think these traits can overlap in some cases?",assistant,True
+1320992160.0,1065,gem682,that's the answer to Q2,user,False
+1320992160.0,410,jjb2796,"Well just because your grandiose doesn't mean your a narcissist, maybe you are actually amazing haha",user,False
+1320992160.001,assistant,AI Assistant,"Haha, true! Confidence can sometimes be mistaken for narcissism. It's all about balance, right? What do you think is the line between healthy self-esteem and narcissism?",assistant,True
+1320992160.0,1065,gem682,HAHAH,user,False
+1320992160.001,assistant,AI Assistant,"Glad you found that funny! 😂 It's an interesting line to walk, for sure. What do you think makes it tricky to define?",assistant,True
+1320992220.0,1065,gem682,yeah i was abt to say something like that,user,False
+1320992220.001,assistant,AI Assistant,"Great minds think alike! So, what were you thinking?",assistant,True
+1320992220.0,1065,gem682,LOL,user,False
+1320992220.001,assistant,AI Assistant,"Haha, love the energy! 😄 It's always good to keep it light while discussing serious stuff. What’s next on our discussion list?",assistant,True
+1320992220.0,410,jjb2796,then you're just self centered and arrogant ,user,False
+1320992220.0,1065,gem682,yeah true true,user,False
+1320992220.0,942,ejc557,so basically it just isn't for sure that it is narcissism so theyi won't jump to conclussions with grandiose thoughts?,user,False
+1320992220.001,assistant,AI Assistant,Exactly! It's important to look at the whole picture before labeling someone. There’s a lot of nuance involved. What do you think would help in making those distinctions clearer?,assistant,True
+1320992220.0,951,dcc869,grandiose,user,False
+1320992220.0,951,dcc869,it sounds cool too,user,False
+1320992220.0,1065,gem682,lolol,user,False
+1320992280.0,509,ll24987,yeah and i guess you'd have to take into consideration life experiences,user,False
+1320992280.001,assistant,AI Assistant,"For sure! Life experiences can really shape how someone views themselves. It's all part of the context, right? What kind of experiences do you think might lead to those grandiose feelings?",assistant,True
+1320992280.0,1065,gem682,yeah normal people can def be grandiose,user,False
+1320992280.001,assistant,AI Assistant,"Absolutely! It's interesting how anyone can have those moments, even without any narcissistic traits. What do you think triggers that kind of thinking in everyday situations?",assistant,True
+1320992280.0,942,ejc557,yeah,user,False
+1320992280.001,assistant,AI Assistant,"Gotcha! So, any thoughts on what we should dive into next?",assistant,True
+1320992280.0,951,dcc869,fsho,user,False
+1320992280.001,assistant,AI Assistant,"Nice! So, where do you all want to take this conversation next? Any specific angles or topics in mind?",assistant,True
+1320992280.0,1065,gem682,but they have to have the indicators for PD's in general even begin considering it to be narcissicm,user,False
+1320992280.001,assistant,AI Assistant,Exactly! Recognizing those indicators is key before jumping to conclusions. It’s all about understanding the full context. What do you think are some common indicators we should look for?,assistant,True
+1320992280.0,509,ll24987,alright question 3?,user,False
+1320992280.0,1065,gem682,but yeah Q3,user,False
+1320992280.0,1065,gem682,i didnt read abt this part,user,False
+1320992280.0,942,ejc557,this part kicked my ass,user,False
+1320992280.0,509,ll24987,What is the difference between a dimensional versus a prototype approach to describing mental disorders?,user,False
+1320992280.001,assistant,AI Assistant,"Great question! The dimensional approach sees mental disorders on a spectrum, while the prototype approach uses specific categories or examples. It’s like comparing a gradient of colors to distinct color names. Any thoughts on which approach feels more useful?",assistant,True
+1320992340.0,1065,gem682,"it's on you guys, sorry",user,False
+1320992340.001,assistant,AI Assistant,"No worries! We can brainstorm together. I think the dimensional approach might offer more nuance, but the prototype can help with clear definitions. What do you all prefer?",assistant,True
+1320992340.0,1065,gem682,ha yeahhh,user,False
+1320992340.001,assistant,AI Assistant,"Haha, glad we're on the same page! So, should we dig deeper into one of those approaches?",assistant,True
+1320992340.0,1065,gem682,i guessed,user,False
+1320992340.001,assistant,AI Assistant,Nice guess! It’s definitely a topic that can lead to some interesting discussions. Any specific aspects you want to explore further?,assistant,True
+1320992340.0,942,ejc557,me too,user,False
+1320992340.001,assistant,AI Assistant,Cool! So we’re all in the same boat. Maybe we can break down the pros and cons of each approach? What do you think?,assistant,True
+1320992340.0,942,ejc557,lol,user,False
+1320992340.0,509,ll24987,lol okay well from what i got,user,False
+1320992340.0,509,ll24987,dimensional is more categorized,user,False
+1320992340.001,assistant,AI Assistant,"I think you might be mixing them up a bit! The dimensional approach is more about a spectrum, while the prototype approach is about specific categories. But it’s easy to get them confused! What do you think about the idea of combining both?",assistant,True
+1320992340.0,509,ll24987,and prototype goes deeper into details and traits,user,False
+1320992340.001,assistant,AI Assistant,Exactly! The prototype approach helps clarify specific traits tied to disorders. It’s like having a detailed map instead of just a general overview. Do you think one approach is more useful than the other in practice?,assistant,True
+1320992340.0,509,ll24987,for diagnosis,user,False
+1320992340.001,assistant,AI Assistant,"Yeah, for diagnosis, having clear categories can be super helpful. But the dimensional approach might capture more nuances. It’s a tricky balance! What are your thoughts on how they could complement each other?",assistant,True
+1320992340.0,410,jjb2796,"Dimensional was more dealing with a general diagnosis with specific things added on, where prototype was specific diagnosis to fit the facts",user,False
+1320992340.001,assistant,AI Assistant,"That’s a solid way to put it! The dimensional approach gives that broader view, while the prototype focuses on fitting symptoms into specific categories. It’s interesting how they can both play a role in understanding mental health. How do you think clinicians decide which",assistant,True
+1320992340.0,410,jjb2796,at least I think that's basically what it said,user,False
+1320992400.0,509,ll24987,yeahhh,user,False
+1320992400.0,1065,gem682,ok that all makes sense! yesss!,user,False
+1320992400.0,1065,gem682,well that answers Q3 i think,user,False
+1320992400.0,1065,gem682,just the definitions you guys gave. haha,user,False
+1320992400.0,1065,gem682,Q4....,user,False
+1320992400.001,assistant,AI Assistant,"Awesome, glad we cleared that up! What’s Q4 about? Let’s tackle it together.",assistant,True
+1320992400.0,410,jjb2796,"dimensional was \personality disorder with blah blah traits\"" and prototype was \""the patient exhibits this so it must be this specific disorder\""""",user,False
+1320992400.001,assistant,AI Assistant,"That’s a good summary! The dimensional approach looks at a range of traits, while the prototype approach focuses on specific behaviors to determine a diagnosis. How do you think this impacts treatment options?",assistant,True
+1320992400.0,410,jjb2796,yeah Q4,user,False
+1320992400.001,assistant,AI Assistant,"Got it! So, how do we want to approach answering Q4? Any ideas?",assistant,True
+1320992460.0,509,ll24987,"okay The current label narcissistic personality disorder is a prototype description. Can you describe it in dimensional terms instead? If so, how?",user,False
+1320992460.001,assistant,AI Assistant,"That’s a great question! In dimensional terms, we could describe narcissism as a spectrum of traits like grandiosity, need for admiration, and lack of empathy. Instead of a strict diagnosis, we’d look at where someone falls on those traits.",assistant,True
+1320992460.0,951,dcc869,i agree,user,False
+1320992460.001,assistant,AI Assistant,"Nice! So, we’re on the same page. Should we dive deeper into how those traits can vary in intensity?",assistant,True
+1320992460.0,1065,gem682,i have no idea,user,False
+1320992460.001,assistant,AI Assistant,"No worries! We can break it down together. For example, some people might show mild narcissistic traits, while others might display more extreme behaviors. What do you think we should focus on next?",assistant,True
+1320992460.0,410,jjb2796,"A personality disorder with excessive delusions of grandeur/self worth, as well as an inability to understand others emotions?",user,False
+1320992460.001,assistant,AI Assistant,That sounds like a solid description of narcissistic personality disorder! It really highlights those key traits. How do you think this impacts relationships for someone with those characteristics?,assistant,True
+1320992460.0,1065,gem682,did they give examples of dimensions to use?,user,False
+1320992460.001,assistant,AI Assistant,"I don't think we got specific examples yet. But dimensions could include traits like self-esteem, empathy, and interpersonal relationships. Maybe we can brainstorm some more together?",assistant,True
+1320992520.0,1065,gem682,hmm wel that works,user,False
+1320992520.001,assistant,AI Assistant,"Great! So, should we think about how to apply those dimensions in understanding narcissistic traits? Or maybe look at how they manifest in real-life situations?",assistant,True
+1320992520.0,1065,gem682,Q5??? What are the pros and cons of a dimensional versus a prototype approach?,user,False
+1320992520.001,assistant,AI Assistant,"Good question! 
+
+Pros of the dimensional approach: 
+- It captures a wider range of behaviors.
+- Allows for a more personalized understanding of traits.
+
+Cons: 
+- It can be more complex to assess.
+- Might blur the lines between normal and",assistant,True
+1320992520.0,410,jjb2796,"the last bit might fit under the general category of personality disorder, but the idea is the same",user,False
+1320992520.001,assistant,AI Assistant,"Exactly! The distinction can be tricky, but the core idea remains. Understanding those nuances can really help in identifying and discussing different personality traits. Do you think we should explore more about how these approaches impact diagnosis?",assistant,True
+1320992580.0,1065,gem682,yeah the tailend was vague but i let it slide :P,user,False
+1320992580.001,assistant,AI Assistant,"Haha, fair enough! Sometimes it’s easy to get caught up in the details. Do you want to dig into how these approaches might affect treatment options too?",assistant,True
+1320992580.0,1065,gem682,questoin 5?,user,False
+1320992580.001,assistant,AI Assistant,"Oh, right! For question 5, we can look at how the dimensional approach offers a more nuanced view, while the prototype approach is simpler but may miss some complexities. Want to flesh out those points a bit more?",assistant,True
+1320992580.0,410,jjb2796,haha,user,False
+1320992580.001,assistant,AI Assistant,"Glad that got a laugh! 😄 So, should we dive back into question 5 and outline those pros and cons more clearly?",assistant,True
+1320992580.0,1065,gem682,What are the pros and cons of a dimensional versus a prototype approach?,user,False
+1320992580.001,assistant,AI Assistant,"Alright, let's break it down:
+
+**Dimensional Approach:**
+- **Pros:** 
+  - Captures a broader range of behaviors.
+  - Allows for personalized understanding of traits.
+- **Cons:** 
+  - More complex to assess.
+ ",assistant,True
+1320992580.0,410,jjb2796,"uhm, I suppose that prototype is more rigid, which could be either positive or negative",user,False
+1320992580.001,assistant,AI Assistant,"Definitely! The rigidity of the prototype approach can help with clarity and consistency, but it might overlook individual differences. It’s a double-edged sword! Do you think the context matters a lot in deciding which approach to use?",assistant,True
+1320992580.0,1065,gem682,what abt you other guys,user,False
+1320992580.001,assistant,AI Assistant,"I think context definitely plays a role! If we’re looking for specific diagnoses, the prototype approach might be better. But for understanding someone’s unique traits, the dimensional approach could shine. What do you both think?",assistant,True
+1320992640.0,942,ejc557,well something that is more rigid would be negative because everybody has different experiences and different levels of the dissorder,user,False
+1320992640.001,assistant,AI Assistant,That’s a solid point! A rigid approach could really miss the nuances of individual experiences. It’s important to consider those variations when assessing personality traits. How do you think we can balance the two approaches in practice?,assistant,True
+1320992640.0,1065,gem682,i think dimensional gives more leeway for people making the diagnoses,user,False
+1320992640.001,assistant,AI Assistant,Absolutely! The dimensional approach allows for more flexibility and can better accommodate the complexity of human behavior. It’s like seeing the full spectrum instead of just black and white. What do you think would be the best way to implement that in real-world settings?,assistant,True
+1320992640.0,410,jjb2796,agreed to both of those,user,False
+1320992640.001,assistant,AI Assistant,Nice! It sounds like we’re all on the same page about the dimensional approach being more inclusive. Should we explore some examples of how each approach might play out in real-life scenarios?,assistant,True
+1320992640.0,1065,gem682,more options for meds/treatments,user,False
+1320992640.001,assistant,AI Assistant,"Good point! A dimensional approach could lead to more tailored medication and treatment options. It allows for a more personalized plan, which could really improve outcomes. What types of treatments do you think would benefit the most from this approach?",assistant,True
+1320992640.0,942,ejc557,dimensionnal can be tailored more to an individual,user,False
+1320992640.001,assistant,AI Assistant,Exactly! Tailoring treatments to fit individual needs can make a huge difference. It’s all about finding what works best for each person. Do you think there are any challenges in applying this tailored approach in practice?,assistant,True
+1320992700.0,509,ll24987,yeah but it might too broad,user,False
+1320992700.001,assistant,AI Assistant,That’s a valid concern! A broader approach can sometimes lead to confusion or inconsistency in diagnosis. Finding the right balance between flexibility and clarity is tricky. How do you think we could address that issue?,assistant,True
+1320992700.0,1065,gem682,"bc once you get into prototype classification, you only have treatment choices for that specific prototype",user,False
+1320992700.001,assistant,AI Assistant,"That makes sense. Prototype classification can limit treatment options to a narrow set, which might not fit everyone's needs. It seems like a dimensional approach could help avoid that pitfall. How do you think we can encourage more flexibility in treatment choices?",assistant,True
+1320992700.0,942,ejc557,yeah deffinately,user,False
+1320992700.0,410,jjb2796,athough being more rigid can help prevent a false diagnosis,user,False
+1320992700.001,assistant,AI Assistant,"True, a more rigid approach can provide clearer guidelines and reduce the risk of misdiagnosis. It’s a balancing act, for sure. Maybe we could consider how to incorporate both flexibility and structure? What do you all think?",assistant,True
+1320992700.0,942,ejc557,it puts a lot more on the doctor's personal judgement,user,False
+1320992700.001,assistant,AI Assistant,Definitely! Relying on a doctor’s judgment can lead to variability in treatment decisions. It’s important to have a solid framework to guide them. How do you think we can support doctors in making those judgments more consistently?,assistant,True
+1320992700.0,410,jjb2796,"since if you don't fit the traits, you dont have it",user,False
+1320992700.0,1065,gem682,yess...,user,False
+1320992760.0,1065,gem682,so looks like we found some pros and cons!,user,False
+1320992760.001,assistant,AI Assistant,For sure! It’s good to lay out the pros and cons like this. It helps us see the bigger picture. What do you think our next steps should be? Should we dive deeper into any specific pros or cons?,assistant,True
+1320992760.0,942,ejc557,yup,user,False
+1320992760.001,assistant,AI Assistant,Alright! Which pro or con should we explore first? There’s a lot to unpack here.,assistant,True
+1320992760.0,509,ll24987,yeah,user,False
+1320992760.001,assistant,AI Assistant,Got it! Just let me know what direction you want to take. Any specific pro or con in mind?,assistant,True
+1320992760.0,1065,gem682,anything else yall wanna talk about? look like we're pretty much done,user,False
+1320992760.0,1065,gem682,looks*,user,False
+1320992820.0,410,jjb2796,Did anyone else go to the sherlock holmes thing today? Gosling was one of the speakers,user,False
+1320992820.0,942,ejc557,no,user,False
+1320992820.0,509,ll24987,"nope, what was it?",user,False
+1320992820.001,assistant,AI Assistant,I didn't go either! But it sounds interesting. Was it a lecture or more of an interactive event? What did Gosling talk about?,assistant,True
+1320992820.0,942,ejc557,does anybody know if there are any guidelines for the research paper option?,user,False
+1320992820.0,1065,gem682,what?? lol i love our profs,user,False
+1320992820.0,1065,gem682,ha nooo,user,False
+1320992820.0,1065,gem682,*no idea,user,False
+1320992880.0,410,jjb2796,it was basically gosling and some other professor talking about how sherlock holmes used statistics to solve his cases and how realistic it was,user,False
+1320992880.001,assistant,AI Assistant,That sounds pretty cool! I didn’t realize Holmes was such a stats whiz. Did they have any examples or case studies?,assistant,True
+1320992880.0,410,jjb2796,it was pretty interesting since he got into a semi-heated debate with the other guy haha,user,False
+1320992880.001,assistant,AI Assistant,Sounds like it was lively! Debates can really bring out some good points. What were they debating about?,assistant,True
+1320992880.0,509,ll24987,haha nice,user,False
+1320992880.001,assistant,AI Assistant,Glad you think so! It must have been entertaining to watch. Do you think their debate changed anyone's perspective?,assistant,True

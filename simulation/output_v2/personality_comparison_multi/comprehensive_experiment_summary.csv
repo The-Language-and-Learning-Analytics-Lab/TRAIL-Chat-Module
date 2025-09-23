@@ -1,0 +1,112 @@
+summary_type,metric_name,metric_value,description
+overall_experiment,total_conversations,20,Number of conversations tested
+overall_experiment,total_personalities,5,Number of personality types tested per conversation
+overall_experiment,total_experiments,100,Total number of personality-conversation combinations
+overall_experiment,total_ai_responses,8109,Total AI responses across all experiments
+overall_experiment,total_messages,22764,Total messages across all conversations
+overall_experiment,overall_avg_response_rate,0.5532385646956078,Average response rate across all experiments
+overall_experiment,overall_avg_response_length,0.0,Average response length across all experiments
+personality_summary,high_conscientiousness_total_responses,1526,Total AI responses for high_conscientiousness
+personality_summary,high_conscientiousness_avg_response_rate,0.5197995852033228,Average response rate for high_conscientiousness
+personality_summary,high_conscientiousness_avg_response_length,0.0,Average response length for high_conscientiousness
+personality_summary,high_conscientiousness_conversations_tested,20,Number of conversations tested for high_conscientiousness
+personality_summary,high_agreeableness_total_responses,1635,Total AI responses for high_agreeableness
+personality_summary,high_agreeableness_avg_response_rate,0.5570326985915377,Average response rate for high_agreeableness
+personality_summary,high_agreeableness_avg_response_length,0.0,Average response length for high_agreeableness
+personality_summary,high_agreeableness_conversations_tested,20,Number of conversations tested for high_agreeableness
+personality_summary,high_extraversion_total_responses,2004,Total AI responses for high_extraversion
+personality_summary,high_extraversion_avg_response_rate,0.6848192612260529,Average response rate for high_extraversion
+personality_summary,high_extraversion_avg_response_length,0.0,Average response length for high_extraversion
+personality_summary,high_extraversion_conversations_tested,20,Number of conversations tested for high_extraversion
+personality_summary,high_neuroticism_total_responses,1352,Total AI responses for high_neuroticism
+personality_summary,high_neuroticism_avg_response_rate,0.46079045806509245,Average response rate for high_neuroticism
+personality_summary,high_neuroticism_avg_response_length,0.0,Average response length for high_neuroticism
+personality_summary,high_neuroticism_conversations_tested,20,Number of conversations tested for high_neuroticism
+personality_summary,high_openness_total_responses,1592,Total AI responses for high_openness
+personality_summary,high_openness_avg_response_rate,0.5437508203920343,Average response rate for high_openness
+personality_summary,high_openness_avg_response_length,0.0,Average response length for high_openness
+personality_summary,high_openness_conversations_tested,20,Number of conversations tested for high_openness
+conversation_summary,room_1084_total_responses,673,Total AI responses in room 1084
+conversation_summary,room_1084_total_messages,344,Total messages in room 1084
+conversation_summary,room_1084_avg_response_rate,0.6174311926605504,Average response rate in room 1084
+conversation_summary,room_1084_personalities_tested,5,Number of personalities tested in room 1084
+conversation_summary,room_1114_total_responses,466,Total AI responses in room 1114
+conversation_summary,room_1114_total_messages,256,Total messages in room 1114
+conversation_summary,room_1114_avg_response_rate,0.538728323699422,Average response rate in room 1114
+conversation_summary,room_1114_personalities_tested,5,Number of personalities tested in room 1114
+conversation_summary,room_1072_total_responses,328,Total AI responses in room 1072
+conversation_summary,room_1072_total_messages,234,Total messages in room 1072
+conversation_summary,room_1072_avg_response_rate,0.41,Average response rate in room 1072
+conversation_summary,room_1072_personalities_tested,5,Number of personalities tested in room 1072
+conversation_summary,room_1111_total_responses,354,Total AI responses in room 1111
+conversation_summary,room_1111_total_messages,230,Total messages in room 1111
+conversation_summary,room_1111_avg_response_rate,0.45677419354838716,Average response rate in room 1111
+conversation_summary,room_1111_personalities_tested,5,Number of personalities tested in room 1111
+conversation_summary,room_1129_total_responses,441,Total AI responses in room 1129
+conversation_summary,room_1129_total_messages,243,Total messages in room 1129
+conversation_summary,room_1129_avg_response_rate,0.5764705882352942,Average response rate in room 1129
+conversation_summary,room_1129_personalities_tested,5,Number of personalities tested in room 1129
+conversation_summary,room_1010_total_responses,435,Total AI responses in room 1010
+conversation_summary,room_1010_total_messages,242,Total messages in room 1010
+conversation_summary,room_1010_avg_response_rate,0.5761589403973509,Average response rate in room 1010
+conversation_summary,room_1010_personalities_tested,5,Number of personalities tested in room 1010
+conversation_summary,room_1021_total_responses,405,Total AI responses in room 1021
+conversation_summary,room_1021_total_messages,215,Total messages in room 1021
+conversation_summary,room_1021_avg_response_rate,0.5547945205479452,Average response rate in room 1021
+conversation_summary,room_1021_personalities_tested,5,Number of personalities tested in room 1021
+conversation_summary,room_958_total_responses,445,Total AI responses in room 958
+conversation_summary,room_958_total_messages,228,Total messages in room 958
+conversation_summary,room_958_avg_response_rate,0.6267605633802817,Average response rate in room 958
+conversation_summary,room_958_personalities_tested,5,Number of personalities tested in room 958
+conversation_summary,room_999_total_responses,337,Total AI responses in room 999
+conversation_summary,room_999_total_messages,200,Total messages in room 999
+conversation_summary,room_999_avg_response_rate,0.4746478873239437,Average response rate in room 999
+conversation_summary,room_999_personalities_tested,5,Number of personalities tested in room 999
+conversation_summary,room_1017_total_responses,308,Total AI responses in room 1017
+conversation_summary,room_1017_total_messages,200,Total messages in room 1017
+conversation_summary,room_1017_avg_response_rate,0.44316546762589926,Average response rate in room 1017
+conversation_summary,room_1017_personalities_tested,5,Number of personalities tested in room 1017
+conversation_summary,room_978_total_responses,435,Total AI responses in room 978
+conversation_summary,room_978_total_messages,216,Total messages in room 978
+conversation_summary,room_978_avg_response_rate,0.6304347826086956,Average response rate in room 978
+conversation_summary,room_978_personalities_tested,5,Number of personalities tested in room 978
+conversation_summary,room_1020_total_responses,447,Total AI responses in room 1020
+conversation_summary,room_1020_total_messages,224,Total messages in room 1020
+conversation_summary,room_1020_avg_response_rate,0.6478260869565218,Average response rate in room 1020
+conversation_summary,room_1020_personalities_tested,5,Number of personalities tested in room 1020
+conversation_summary,room_1069_total_responses,430,Total AI responses in room 1069
+conversation_summary,room_1069_total_messages,219,Total messages in room 1069
+conversation_summary,room_1069_avg_response_rate,0.6231884057971014,Average response rate in room 1069
+conversation_summary,room_1069_personalities_tested,5,Number of personalities tested in room 1069
+conversation_summary,room_963_total_responses,406,Total AI responses in room 963
+conversation_summary,room_963_total_messages,222,Total messages in room 963
+conversation_summary,room_963_avg_response_rate,0.5927007299270073,Average response rate in room 963
+conversation_summary,room_963_personalities_tested,5,Number of personalities tested in room 963
+conversation_summary,room_965_total_responses,426,Total AI responses in room 965
+conversation_summary,room_965_total_messages,225,Total messages in room 965
+conversation_summary,room_965_avg_response_rate,0.621897810218978,Average response rate in room 965
+conversation_summary,room_965_personalities_tested,5,Number of personalities tested in room 965
+conversation_summary,room_1098_total_responses,319,Total AI responses in room 1098
+conversation_summary,room_1098_total_messages,203,Total messages in room 1098
+conversation_summary,room_1098_avg_response_rate,0.46569343065693436,Average response rate in room 1098
+conversation_summary,room_1098_personalities_tested,5,Number of personalities tested in room 1098
+conversation_summary,room_1127_total_responses,393,Total AI responses in room 1127
+conversation_summary,room_1127_total_messages,219,Total messages in room 1127
+conversation_summary,room_1127_avg_response_rate,0.5822222222222222,Average response rate in room 1127
+conversation_summary,room_1127_personalities_tested,5,Number of personalities tested in room 1127
+conversation_summary,room_1037_total_responses,340,Total AI responses in room 1037
+conversation_summary,room_1037_total_messages,198,Total messages in room 1037
+conversation_summary,room_1037_avg_response_rate,0.5074626865671642,Average response rate in room 1037
+conversation_summary,room_1037_personalities_tested,5,Number of personalities tested in room 1037
+conversation_summary,room_993_total_responses,339,Total AI responses in room 993
+conversation_summary,room_993_total_messages,199,Total messages in room 993
+conversation_summary,room_993_avg_response_rate,0.5215384615384615,Average response rate in room 993
+conversation_summary,room_993_personalities_tested,5,Number of personalities tested in room 993
+conversation_summary,room_1070_total_responses,382,Total AI responses in room 1070
+conversation_summary,room_1070_total_messages,199,Total messages in room 1070
+conversation_summary,room_1070_avg_response_rate,0.596875,Average response rate in room 1070
+conversation_summary,room_1070_personalities_tested,5,Number of personalities tested in room 1070
+comparative_analysis,most_active_personality,high_extraversion,Personality with most responses (2004 total)
+comparative_analysis,least_active_personality,high_neuroticism,Personality with least responses (1352 total)
+comparative_analysis,highest_response_rate_personality,high_extraversion,Personality with highest response rate (68.48%)
+comparative_analysis,lowest_response_rate_personality,high_neuroticism,Personality with lowest response rate (46.08%)

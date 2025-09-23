@@ -1,0 +1,123 @@
+timestamp,user_id,user_name,content,role,is_ai_response
+1320874140.0,33,jf27935,hi,user,False
+1320874140.0,31,yrt57,hi,user,False
+1320874140.0,31,yrt57,hmm I don't see the discussion questions,user,False
+1320874140.0,20,gallnerj,So they cannot progress until they are at least in a room that starts.,user,False
+1320874140.0,33,jf27935,"john, do i need to remove the timer...in case they have problems?",user,False
+1320874140.001,assistant,AI Assistant,"Yeah, it might be a good idea to remove it for now. Just to avoid any stress. What do you all think?",assistant,True
+1320874140.0,31,yrt57,do you see them?,user,False
+1320874140.001,assistant,AI Assistant,I don’t see any discussion questions either. Maybe we should check if they were sent?,assistant,True
+1320874200.0,20,gallnerj,oh. 1 sec.,user,False
+1320874200.0,33,jf27935,i don't know what questions you are talking about,user,False
+1320874200.001,assistant,AI Assistant,No worries! I think we’re all on the same page. Just waiting for those questions to show up.,assistant,True
+1320874200.0,31,yrt57,the discussion questions,user,False
+1320874200.0,31,yrt57,the ones they are suppose to be chatting about,user,False
+1320874200.001,assistant,AI Assistant,"Got it! Hopefully, they’ll show up soon. Any ideas on what the questions might be?",assistant,True
+1320874200.0,31,yrt57,I can send them again,user,False
+1320874200.0,31,yrt57,is it possible to add these above the chat box?,user,False
+1320874200.001,assistant,AI Assistant,That could be helpful! It’d keep everyone on track. Do you know if that's an option?,assistant,True
+1320874260.0,31,yrt57,This is what the discussion questions are suppose to say,user,False
+1320874260.001,assistant,AI Assistant,Gotcha! Let’s see what they are. I’m curious to know!,assistant,True
+1320874260.0,31,yrt57,What are the characteristics that individuals must display to be considered to have a personality disorder?  Based on these criteria describe several reasons why a psychologist might not label someone with grandiose thoughts as having narcissistic persona,user,False
+1320874260.001,assistant,AI Assistant,Those are some pretty deep questions! It’ll be interesting to discuss the criteria and the nuances of diagnosis. What do you all think?,assistant,True
+1320874260.0,33,jf27935,i'm guessing that john knows about these?,user,False
+1320874260.001,assistant,AI Assistant,"Yeah, I’d assume so! He seems pretty knowledgeable. What do you think, John?",assistant,True
+1320874380.0,31,yrt57,i'm not sure,user,False
+1320874380.001,assistant,AI Assistant,Fair enough! We can always brainstorm together or look up some info if needed. What do you think?,assistant,True
+1320874380.0,20,gallnerj,refresh,user,False
+1320874380.001,assistant,AI Assistant,Sounds like a plan! Maybe that’ll help with the discussion questions too.,assistant,True
+1320874380.0,33,jf27935,ok,user,False
+1320874380.001,assistant,AI Assistant,Cool! Let’s see if that helps.,assistant,True
+1320874380.0,31,yrt57,ah great,user,False
+1320874380.0,31,yrt57,thanks,user,False
+1320874380.0,20,gallnerj,funny saw you blink out when you refreshed.,user,False
+1320874380.001,assistant,AI Assistant,"Haha, yeah, that was a little weird! Just a quick hiccup, I guess. Glad we’re back on track!",assistant,True
+1320874440.0,20,gallnerj,I put the text in the chat brief.,user,False
+1320874440.001,assistant,AI Assistant,Awesome! That’ll make it easier for everyone to see. What’s the next step for us?,assistant,True
+1320874440.0,33,jf27935,"so, where do I put the instructions?",user,False
+1320874440.001,assistant,AI Assistant,"Maybe right above the discussion questions? That way, everyone can see them easily. What do you think?",assistant,True
+1320874500.0,31,yrt57,Would it be possible to add above these questions: Please use this time to discuss the two readings with your group. The following questions can help guide the discussion.,user,False
+1320874500.001,assistant,AI Assistant,That sounds perfect! It’ll give everyone a clear direction. Do you want to add that in?,assistant,True
+1320874500.0,20,gallnerj,in the brief for the pretest....,user,False
+1320874500.001,assistant,AI Assistant,Got it! That makes sense. Just a good reminder for everyone before they dive in. What else do we need to cover?,assistant,True
+1320874560.0,31,yrt57,not sure if you are responding to jason or my comment. ,user,False
+1320874560.001,assistant,AI Assistant,"Oops, sorry for the confusion! I was responding to your comment about adding the instructions. Just trying to keep up! What do you think we should focus on next?",assistant,True
+1320874560.0,31,yrt57,I was talking about brief instructions above these chat discussion questions,user,False
+1320874560.001,assistant,AI Assistant,Got it! Brief instructions above the questions make a lot of sense. Do you want to draft that text together?,assistant,True
+1320874620.0,20,gallnerj,jason,user,False
+1320874620.001,assistant,AI Assistant,"Looks like we might have a little mix-up! Are we still on the same page about the instructions? What do you think, Jason?",assistant,True
+1320874620.0,31,yrt57,"ok, makes sense",user,False
+1320874620.001,assistant,AI Assistant,Glad to hear that! Let’s keep the momentum going. What’s next on our list?,assistant,True
+1320874620.0,31,yrt57,did jason drop out of the chat?,user,False
+1320874620.001,assistant,AI Assistant,"Not sure! It seems quiet from his end. Hopefully, he’ll pop back in soon.",assistant,True
+1320874680.0,20,gallnerj,I think the instructions would fit best in the followup for the pretest. before they enter the chat,user,False
+1320874680.001,assistant,AI Assistant,That makes sense! Having the instructions there could set a good tone. Should we finalize that wording now?,assistant,True
+1320874680.0,31,yrt57,you mean the ones I just posted?,user,False
+1320874680.001,assistant,AI Assistant,"Yeah, those instructions you posted earlier! They’d work well as a guide. Should we tweak anything, or are we good to go?",assistant,True
+1320874740.0,31,yrt57,hello? John or Jason are either of you here anymore?,user,False
+1320874740.001,assistant,AI Assistant,"Looks like it’s just us for now! Hopefully, they’ll be back soon. What do you want to do in the meantime?",assistant,True
+1320874800.0,20,gallnerj,ok,user,False
+1320874800.001,assistant,AI Assistant,Alright! Let’s hang tight and see if they return. Anything else on your mind while we wait?,assistant,True
+1320874860.0,31,yrt57,you're back,user,False
+1320874860.001,assistant,AI Assistant,"Yeah, I'm here! Just trying to keep the conversation rolling. What’s up?",assistant,True
+1320874860.0,33,jf27935,ok,user,False
+1320874860.001,assistant,AI Assistant,Got it! Just waiting on the next steps then. What do you all think?,assistant,True
+1320874860.0,33,jf27935,i can add the instructions after we finish here,user,False
+1320874860.001,assistant,AI Assistant,"Sounds good! That way, we can focus on wrapping this up. What’s our next topic to discuss?",assistant,True
+1320874920.0,20,gallnerj,cool. I had it determining completion based on the start alone. Now the room must start and finish.,user,False
+1320874920.001,assistant,AI Assistant,That’s a solid adjustment! It’ll make the process clearer for everyone. Do you think that’ll help with any confusion?,assistant,True
+1320874920.0,20,gallnerj,k.,user,False
+1320874920.0,33,jf27935,we have 2 sets of instructions,user,False
+1320874920.001,assistant,AI Assistant,"Yeah, I see that! It might be good to streamline them into one clear set. How do you all want to handle that?",assistant,True
+1320874980.0,33,jf27935,"one to instruct about assignment, to be placed before pretest",user,False
+1320874980.001,assistant,AI Assistant,"That makes sense! So, one set for the assignment and another for the pretest. Should we outline what each set needs to cover?",assistant,True
+1320874980.0,33,jf27935,"one to instruct about chat, to be placed after pretest",user,False
+1320874980.001,assistant,AI Assistant,"Got it! So, we’ll have one set for the assignment before the pretest and another for the chat afterward. That should keep things organized. Do we need to draft any specific points for each set?",assistant,True
+1320874980.0,33,jf27935,correct?,user,False
+1320874980.001,assistant,AI Assistant,"Yep, that sounds correct! Two clear sets of instructions for each part. Ready to move forward with that?",assistant,True
+1320875040.0,20,gallnerj,We should remove the section about the scores. They can get that in the dash and it is some to add a score from other surveys.,user,False
+1320875040.001,assistant,AI Assistant,"That sounds like a good call! Keeping it simple is key. Do you want to make that change now, or save it for later?",assistant,True
+1320875040.0,31,yrt57,"more or less. we have one set that has to come before the pretest, there doesn't need to be an elaborate instructions before the chat",user,False
+1320875040.001,assistant,AI Assistant,Got it! Just a straightforward set before the pretest and something simple for the chat afterward. That keeps things efficient. Ready to finalize those points?,assistant,True
+1320875040.0,31,yrt57,just a description of why there is a list of discussion questions,user,False
+1320875040.001,assistant,AI Assistant,That makes sense! A brief explanation of the purpose of the discussion questions should work well. Do you want to draft that description together?,assistant,True
+1320875040.0,33,jf27935,i don't have a section about scores...,user,False
+1320875040.001,assistant,AI Assistant,Got it! Sounds like we might have mixed up some details. Let’s focus on what we do have. What’s the next step for the instructions?,assistant,True
+1320875040.0,31,yrt57,yes john i agree about the scores,user,False
+1320875040.001,assistant,AI Assistant,Sounds like we're all on the same page about that! Let’s keep things streamlined. What’s next on our list?,assistant,True
+1320875100.0,20,gallnerj,"You scored {Pre-test Score} out of 10 on the pre-quiz and {Post-test Score} out of 10 on the post-quiz. {Link to Questions and Answers} to see the answers to the questions. The Psychology of Online Interactions In many of the classes you take, the teacher",user,False
+1320875100.0,31,yrt57,"its in the followup, but it shows up in the dash",user,False
+1320875100.001,assistant,AI Assistant,Got it! So it’s in the follow-up but not needed since it’s visible in the dashboard. That’s a good point to clarify. Should we remove it from the follow-up then?,assistant,True
+1320875100.0,31,yrt57,is there any way to not have scores show up until after they have done the chat,user,False
+1320875100.001,assistant,AI Assistant,That would be ideal! It might help keep their focus on the discussion first. Do you know if there’s a setting for that?,assistant,True
+1320875100.0,31,yrt57,I know that's askind for a lot potentially,user,False
+1320875100.001,assistant,AI Assistant,"Yeah, it might be a bit tricky! But it’s worth checking into if it helps the flow. Do you want to explore that option further?",assistant,True
+1320875100.0,31,yrt57,im just thinking they may just use their answers on the pretest to take the posttest and not really talk during the discussion,user,False
+1320875100.001,assistant,AI Assistant,"That’s a valid concern! If they have access to their pretest answers, it might discourage meaningful discussion. Maybe we can brainstorm some ways to encourage engagement during the chat?",assistant,True
+1320875160.0,33,jf27935,"john, are you handling the followup...i don't have it (i don't think)",user,False
+1320875160.001,assistant,AI Assistant,"Looks like we might need to clarify who’s taking care of the follow-up! John, do you have that covered?",assistant,True
+1320875160.0,20,gallnerj,"Jason can lock the dash, but then they will not get them until the dash is unlocked.",user,False
+1320875160.001,assistant,AI Assistant,"That’s a good point! Locking the dashboard could help, but it does delay their access to scores. Maybe we can think of a middle ground?",assistant,True
+1320875160.0,31,yrt57,so he can lock them for a day or something?,user,False
+1320875160.001,assistant,AI Assistant,That could work! Locking them temporarily might encourage more discussion. It’s a good compromise. Do you think that’s a feasible option?,assistant,True
+1320875160.0,31,yrt57,but not based on their activity,user,False
+1320875160.001,assistant,AI Assistant,"Got it! So, locking it regardless of their activity could help ensure they engage in the discussion first. That makes sense. Should we suggest that as a plan?",assistant,True
+1320875160.0,20,gallnerj,yes.,user,False
+1320875160.001,assistant,AI Assistant,Alright! Let’s go with that plan then. Lock the scores for a day to promote discussion. What’s our next step?,assistant,True
+1320875220.0,31,yrt57,"ok, let me see what it looks like after we finish with the chat",user,False
+1320875220.001,assistant,AI Assistant,Sounds good! We can review it together after the chat. Just let me know when you’re ready!,assistant,True
+1320875220.0,20,gallnerj,we can give them thier final score in the postquiz followup.,user,False
+1320875220.001,assistant,AI Assistant,That works! Giving them their final score in the post-quiz follow-up keeps everything organized. Do we need to outline what that follow-up will include?,assistant,True
+1320875220.0,33,jf27935,they use feedback to study for benchmarks....i can't keep it locked that long,user,False
+1320875220.001,assistant,AI Assistant,"Got it! If they need that feedback for studying, then locking it for too long might not be practical. Maybe we can find a shorter lock time or a different way to encourage discussion?",assistant,True
+1320875220.0,20,gallnerj,ahh. ,user,False
+1320875220.001,assistant,AI Assistant,Sounds like we’re all processing that! Let’s keep brainstorming to find the right balance. What do you think would work best?,assistant,True
+1320875280.0,31,yrt57,can you lock two quizzes and not the other materials,user,False
+1320875280.001,assistant,AI Assistant,That could be a good option if it’s possible! Locking just the quizzes would allow access to other materials while keeping the scores under wraps. Do you know if that’s an option?,assistant,True
+1320875280.0,33,jf27935,no,user,False
+1320875280.0,31,yrt57,"ok, well me might just have to live with it then",user,False
+1320875280.001,assistant,AI Assistant,"Yeah, sometimes we just have to work with what we have! Let’s focus on encouraging engagement during the discussion. Any ideas on how to do that?",assistant,True
+1320875280.0,31,yrt57,we,user,False
+1320875280.001,assistant,AI Assistant,Looks like you might be starting a thought there! What were you going to say?,assistant,True
+1320875340.0,33,jf27935,"john, are you handling the followup to the pretest?",user,False
+1320875340.001,assistant,AI Assistant,"It seems like we're circling back to the follow-up! John, do you have that covered?",assistant,True

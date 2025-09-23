@@ -1,0 +1,16 @@
+conversation_id,personality,extraversion,agreeableness,conscientiousness,neuroticism,openness,ai_responses,total_messages,ai_response_rate,avg_response_length,personality_description,output_directory,simulation_id
+1072,high_agreeableness,medium,high,medium,medium,medium,13,160,0.08125,58,AI with high agreeableness trait,output_v2/personality_comparison_multi/room_1072/high_agreeableness,sim_1072_high_agreeableness
+1072,high_conscientiousness,medium,medium,high,medium,medium,9,160,0.05625,84,AI with high conscientiousness trait,output_v2/personality_comparison_multi/room_1072/high_conscientiousness,sim_1072_high_conscientiousness
+1072,high_extraversion,high,medium,medium,medium,medium,9,160,0.05625,64,AI with high extraversion trait,output_v2/personality_comparison_multi/room_1072/high_extraversion,sim_1072_high_extraversion
+1072,high_neuroticism,medium,medium,medium,high,medium,5,160,0.03125,130,AI with high neuroticism trait,output_v2/personality_comparison_multi/room_1072/high_neuroticism,sim_1072_high_neuroticism
+1072,high_openness,medium,medium,medium,medium,high,7,160,0.04375,72,AI with high openness trait,output_v2/personality_comparison_multi/room_1072/high_openness,sim_1072_high_openness
+1084,high_agreeableness,medium,high,medium,medium,medium,5,218,0.022935779816513763,100,AI with high agreeableness trait,output_v2/personality_comparison_multi/room_1084/high_agreeableness,sim_1084_high_agreeableness
+1084,high_conscientiousness,medium,medium,high,medium,medium,8,218,0.03669724770642202,63,AI with high conscientiousness trait,output_v2/personality_comparison_multi/room_1084/high_conscientiousness,sim_1084_high_conscientiousness
+1084,high_extraversion,high,medium,medium,medium,medium,13,218,0.05963302752293578,78,AI with high extraversion trait,output_v2/personality_comparison_multi/room_1084/high_extraversion,sim_1084_high_extraversion
+1084,high_neuroticism,medium,medium,medium,high,medium,12,218,0.05504587155963303,77,AI with high neuroticism trait,output_v2/personality_comparison_multi/room_1084/high_neuroticism,sim_1084_high_neuroticism
+1084,high_openness,medium,medium,medium,medium,high,7,218,0.03211009174311927,52,AI with high openness trait,output_v2/personality_comparison_multi/room_1084/high_openness,sim_1084_high_openness
+1114,high_agreeableness,medium,high,medium,medium,medium,11,173,0.06358381502890173,76,AI with high agreeableness trait,output_v2/personality_comparison_multi/room_1114/high_agreeableness,sim_1114_high_agreeableness
+1114,high_conscientiousness,medium,medium,high,medium,medium,12,173,0.06936416184971098,97,AI with high conscientiousness trait,output_v2/personality_comparison_multi/room_1114/high_conscientiousness,sim_1114_high_conscientiousness
+1114,high_extraversion,high,medium,medium,medium,medium,14,173,0.08092485549132948,79,AI with high extraversion trait,output_v2/personality_comparison_multi/room_1114/high_extraversion,sim_1114_high_extraversion
+1114,high_neuroticism,medium,medium,medium,high,medium,7,173,0.04046242774566474,142,AI with high neuroticism trait,output_v2/personality_comparison_multi/room_1114/high_neuroticism,sim_1114_high_neuroticism
+1114,high_openness,medium,medium,medium,medium,high,9,173,0.05202312138728324,134,AI with high openness trait,output_v2/personality_comparison_multi/room_1114/high_openness,sim_1114_high_openness

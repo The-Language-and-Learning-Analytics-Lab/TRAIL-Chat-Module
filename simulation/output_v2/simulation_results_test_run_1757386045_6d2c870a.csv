@@ -1,0 +1,11 @@
+timestamp,user_id,user_name,content,role,is_ai_response
+1704067200.0,user1,Alice,Hi team! I wanted to discuss our project timeline for the new feature launch.,user,False
+1704067260.0,user2,Bob,Great idea! I think we need to adjust the deadline. The current timeline seems too aggressive.,user,False
+1704067320.0,user1,Alice,What specific challenges are you seeing with the current timeline?,user,False
+1704067380.0,user3,Charlie,I agree with Bob. The testing phase needs more time. We're rushing through quality assurance.,user,False
+1704067440.0,user2,Bob,Exactly! We should probably add at least a week for testing. What do you think about the backend integration?,user,False
+1704067500.0,user1,Alice,The backend integration is actually ahead of schedule. It's the frontend that's taking longer than expected.,user,False
+1704067560.0,user3,Charlie,That's interesting. Maybe we can reallocate some resources from backend to frontend?,user,False
+1704067620.0,user2,Bob,Good point. We could have the backend team help with some of the frontend API integration work.,user,False
+1704067680.0,user1,Alice,I like that idea. Let me check with the backend team about their availability.,user,False
+1704067740.0,user3,Charlie,"While you do that, I can work on creating a more detailed testing plan for the extended timeline.",user,False

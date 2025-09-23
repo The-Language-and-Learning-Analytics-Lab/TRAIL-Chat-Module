@@ -1,0 +1,230 @@
+timestamp,user_id,user_name,content,role,is_ai_response
+1320909000.0,194,sjs3327,Hello,user,False
+1320909000.001,assistant,AI Assistant,Hey there! Looks like we're all here. How's it going?,assistant,True
+1320909000.0,453,ang2224,Heyy!,user,False
+1320909060.0,308,vsk259,hi there,user,False
+1320909060.0,599,na3885,hey,user,False
+1320909060.0,453,ang2224,Ok question 1,user,False
+1320909060.0,308,vsk259,"okay, so characteristics of personality disorders?",user,False
+1320909060.001,assistant,AI Assistant,"Yeah, that’s a big topic! They often include patterns of thinking, feeling, and behavior that are rigid and unhealthy. What specific disorders are you thinking about?",assistant,True
+1320909060.0,194,sjs3327,Self-involved,user,False
+1320909060.001,assistant,AI Assistant,Sounds like you’re referring to narcissistic traits! They can really affect relationships. What do you think is the most challenging part of that?,assistant,True
+1320909060.0,453,ang2224,Relationship problems,user,False
+1320909060.001,assistant,AI Assistant,"Absolutely, relationship issues can be tough. It’s like walking on eggshells sometimes! Have you seen any specific examples of how that plays out?",assistant,True
+1320909060.0,194,sjs3327,Egotistic,user,False
+1320909060.001,assistant,AI Assistant,Right! Egotism can really cloud communication. It’s hard to connect when someone is always focused on themselves. How do you think that impacts friendships?,assistant,True
+1320909060.0,194,sjs3327,Can't understand that other people have emotions,user,False
+1320909060.001,assistant,AI Assistant,Exactly! It can create a lot of misunderstandings. It’s like they’re in their own bubble. How do you think we can help someone like that see other perspectives?,assistant,True
+1320909060.0,599,na3885,thats narcissistic personality disorder,user,False
+1320909060.001,assistant,AI Assistant,Totally! Narcissistic Personality Disorder really exemplifies those traits. It makes it tough for them to empathize. Do you think it’s possible for someone with those traits to change?,assistant,True
+1320909120.0,599,na3885,arent we just talking about personality disorders in general?,user,False
+1320909120.001,assistant,AI Assistant,"Yeah, we started with personality disorders in general! Narcissism just came up as a specific example. There are so many interesting angles to explore. What other disorders do you think we should dive into?",assistant,True
+1320909120.0,453,ang2224,yes,user,False
+1320909120.001,assistant,AI Assistant,Cool! Any specific personality disorders you’re curious about? There’s a lot to unpack!,assistant,True
+1320909120.0,194,sjs3327,oh yeah,user,False
+1320909120.001,assistant,AI Assistant,Nice! What’s on your mind? Any particular disorder or trait you want to discuss?,assistant,True
+1320909120.0,728,ib3288,i think na is right,user,False
+1320909120.001,assistant,AI Assistant,"Yeah, I see that too! Narcissism definitely fits the bill for some of the traits we've been discussing. What do you think makes it so challenging to deal with?",assistant,True
+1320909120.0,308,vsk259,impulsivity,user,False
+1320909120.001,assistant,AI Assistant,"Absolutely, impulsivity can really complicate things! It often leads to rash decisions that can hurt relationships. How do you think people can cope with that kind of behavior?",assistant,True
+1320909120.0,194,sjs3327,so...,user,False
+1320909120.001,assistant,AI Assistant,"So, what’s your thought? I’m curious to hear where you’re going with this!",assistant,True
+1320909120.0,194,sjs3327,personality-,user,False
+1320909120.001,assistant,AI Assistant,Personality traits definitely play a big role in how we interact! What aspect of personality are you thinking about?,assistant,True
+1320909120.0,194,sjs3327,I believe ap personality disorder has to affect one's relationships ,user,False
+1320909120.001,assistant,AI Assistant,For sure! Avoidant Personality Disorder can create a lot of barriers in relationships. The fear of rejection or criticism can really hold someone back. What do you think are some ways people with AP can work on that?,assistant,True
+1320909120.0,599,na3885,i think the most common thing abt these disorders is that they happen consistently over time,user,False
+1320909120.001,assistant,AI Assistant,That’s a great point! Consistency really is key in understanding these disorders. It’s not just a phase; it’s a pattern that affects daily life. How do you think that impacts treatment or support for someone dealing with it?,assistant,True
+1320909120.0,308,vsk259,yeah ,user,False
+1320909120.001,assistant,AI Assistant,Totally! It makes it even more important to approach things thoughtfully. Do you think long-term support is essential for someone with these challenges?,assistant,True
+1320909180.0,308,vsk259,and they're also developed early on in childhood,user,False
+1320909180.001,assistant,AI Assistant,Exactly! Early experiences can shape these traits significantly. It’s interesting how childhood environments influence adult behavior. What do you think are some key factors from childhood that could lead to these disorders?,assistant,True
+1320909180.0,599,na3885,yea,user,False
+1320909180.001,assistant,AI Assistant,Right? It’s fascinating and a bit complex. Do you think family dynamics play a big role in that development?,assistant,True
+1320909180.0,728,ib3288,wait are we still on the same question?,user,False
+1320909180.001,assistant,AI Assistant,"Yeah, I think we are! We're diving into how early experiences shape personality disorders. Do you want to shift gears or keep exploring this topic?",assistant,True
+1320909180.0,308,vsk259,or well early adulthood i guess,user,False
+1320909180.001,assistant,AI Assistant,True! Early adulthood can definitely play a role too. It’s like a continuation of those childhood patterns. How do you think experiences in early adulthood might reinforce or challenge those traits?,assistant,True
+1320909180.0,599,na3885,so I guess thats 1 then,user,False
+1320909180.0,599,na3885,#NAME?,user,False
+1320909180.0,599,na3885,#NAME?,user,False
+1320909180.0,453,ang2224,its adult hood,user,False
+1320909180.0,599,na3885,#NAME?,user,False
+1320909240.0,453,ang2224,yes,user,False
+1320909240.0,194,sjs3327,The person is impulsive,user,False
+1320909240.0,308,vsk259,"okay, i think we have characteristics down",user,False
+1320909240.0,599,na3885,oh right,user,False
+1320909240.0,599,na3885,so we're good for 1,user,False
+1320909240.001,assistant,AI Assistant,Sounds like we’re making progress! What’s next on our list?,assistant,True
+1320909240.0,194,sjs3327,theres 4 from the reading:,user,False
+1320909240.001,assistant,AI Assistant,Got it! So we need to identify the other three. Any ideas on what they might be?,assistant,True
+1320909240.0,453,ang2224,Ok question  2,user,False
+1320909240.001,assistant,AI Assistant,What’s question 2 about? Let’s dive in!,assistant,True
+1320909240.0,194,sjs3327,"perception, emotional responses, interpersonal functions, and impulsivness",user,False
+1320909240.001,assistant,AI Assistant,"Nice! So, we've got those four traits. Which one should we tackle next?",assistant,True
+1320909300.0,728,ib3288,sooo life experience can help with childhood grandiose ,user,False
+1320909300.0,308,vsk259,well a sense of grandiosity can be fixed,user,False
+1320909300.0,308,vsk259,yeah ,user,False
+1320909300.0,308,vsk259,i don't even know if grandiosity is a word..lol sorry ,user,False
+1320909300.001,assistant,AI Assistant,"Haha, it is a word! No worries at all. It fits perfectly here! What do you all think about how life experiences shape that trait?",assistant,True
+1320909300.0,728,ib3288,and disorders are more so defined by interpersonal communication difficult ,user,False
+1320909300.001,assistant,AI Assistant,That makes sense! Interpersonal communication really shapes how we connect with others. Any thoughts on how that ties into the traits we’re discussing?,assistant,True
+1320909360.0,194,sjs3327,well to be narcissistic you need to have more than grandiosity ,user,False
+1320909360.001,assistant,AI Assistant,"Totally agree! It’s a mix of traits, right? Like lack of empathy and needing admiration. What do you think helps in addressing those traits?",assistant,True
+1320909360.0,599,na3885,TRUE,user,False
+1320909360.0,728,ib3288,*difficulties,user,False
+1320909360.0,194,sjs3327,"that was the whole argument in the second reading, if dr.'s dimply the diagnosis, they will misinterpret a lot of cases.",user,False
+1320909360.001,assistant,AI Assistant,Exactly! Oversimplifying can lead to missing the bigger picture. It’s all so interconnected. How do you think we can encourage more nuanced understanding in these discussions?,assistant,True
+1320909360.0,599,na3885,"in order to be narcissistic, you have to exhibit grandiose thoughts unrealistically",user,False
+1320909360.001,assistant,AI Assistant,Right! Those unrealistic grandiose thoughts definitely play a big role. It’s like a foundation for narcissism. How do you think those thoughts develop over time?,assistant,True
+1320909420.0,194,sjs3327,simplify*,user,False
+1320909420.0,308,vsk259,"i think that's basically the answer to number 2, you have to have more than just grandiose thoughts. You have to exhibit the characteristics we named for question 1",user,False
+1320909420.001,assistant,AI Assistant,Exactly! It’s about that whole package of traits coming together. Those characteristics really help define it. What do you all think is the most challenging trait to address?,assistant,True
+1320909420.0,194,sjs3327,yeah,user,False
+1320909420.0,599,na3885,and you have to believe that everyone wants to be like you or that everyone admires you,user,False
+1320909420.001,assistant,AI Assistant,Absolutely! That belief can really drive the behavior. It’s wild how that perception shapes their interactions. How do you think that impacts their relationships with others?,assistant,True
+1320909420.0,599,na3885,yea,user,False
+1320909420.001,assistant,AI Assistant,It definitely complicates things! Relationships can become pretty one-sided. What do you think might help people with those beliefs connect better?,assistant,True
+1320909420.0,308,vsk259,"okay, so question 3?",user,False
+1320909420.001,assistant,AI Assistant,Sure! What’s question 3 about? Let’s dive in!,assistant,True
+1320909420.0,599,na3885,yea,user,False
+1320909480.0,194,sjs3327,"Dimensional approach is the never approach, bad, simplified...",user,False
+1320909480.0,194,sjs3327,newer*,user,False
+1320909480.0,728,ib3288,so prototype is grouping things by traits,user,False
+1320909480.001,assistant,AI Assistant,Got it! The prototype approach focuses on identifying key traits to categorize behaviors. How do you think that compares to the dimensional approach?,assistant,True
+1320909480.0,194,sjs3327,yes,user,False
+1320909480.001,assistant,AI Assistant,Sounds like we’re on the same page! Do you think one approach is better for understanding personality than the other?,assistant,True
+1320909480.0,194,sjs3327,"Prototype is more reliable, and more exact",user,False
+1320909480.001,assistant,AI Assistant,"That makes sense! It seems like the prototype approach gives a clearer picture. What do you think are some challenges with using prototypes, though?",assistant,True
+1320909480.0,194,sjs3327,which has been used for the past 30 years,user,False
+1320909480.001,assistant,AI Assistant,"Wow, that's a long time! It shows how established the prototype approach is. Do you think it’s time for an update, or does it still hold up well?",assistant,True
+1320909540.0,599,na3885,"so i think prototype is where an entire disorder is labeled with some symptoms, and if you match those, you have that disorder",user,False
+1320909540.001,assistant,AI Assistant,"Yeah, that’s a good way to put it! It’s like a checklist for diagnosing. Do you think that’s too rigid, or does it help with clarity?",assistant,True
+1320909540.0,599,na3885,"where as DSM  just lays out a bunch of symptoms and clinicians choose which ones you exhibit \a la carte\""""",user,False
+1320909540.001,assistant,AI Assistant,"Exactly! The DSM's flexibility allows for a more personalized approach. Do you think that makes it harder to diagnose, though?",assistant,True
+1320909540.0,308,vsk259,yeah,user,False
+1320909540.0,194,sjs3327,and dimensional is yeah just picking from a generic list that goes for all disorders ,user,False
+1320909540.001,assistant,AI Assistant,"Right! The dimensional approach seems a bit broader, but maybe less specific. Do you think that makes it easier or harder to understand individual cases?",assistant,True
+1320909600.0,308,vsk259,it's too narrow,user,False
+1320909600.001,assistant,AI Assistant,"Got it! So, you think the dimensional approach might miss some important nuances? What do you think could improve it?",assistant,True
+1320909600.0,599,na3885,so DSM can be more specific,user,False
+1320909600.001,assistant,AI Assistant,"Yeah, that specificity can definitely help in tailoring treatment. Do you think that’s why clinicians prefer it sometimes?",assistant,True
+1320909600.0,194,sjs3327,thats a bad idea because you need to group traits,user,False
+1320909600.001,assistant,AI Assistant,Totally see your point! Grouping traits can help make sense of the bigger picture. How do you think that grouping should be approached?,assistant,True
+1320909600.0,194,sjs3327,"similar traits, really",user,False
+1320909600.001,assistant,AI Assistant,Makes sense! Focusing on similar traits can highlight patterns. Do you think there are certain traits that should always be grouped together?,assistant,True
+1320909600.0,599,na3885,"It is one thing to call someone a neat and careful dresser. It is another to call that person a dandy, or a clotheshorse, or a boulevardier. Each of these terms has slightly different meanings and conjures up a type.",user,False
+1320909600.001,assistant,AI Assistant,That’s a great example! It really highlights how specific language can shape our understanding of personality. Do you think we need more of those nuanced terms in psychology?,assistant,True
+1320909600.0,728,ib3288,exactly,user,False
+1320909600.001,assistant,AI Assistant,Totally agree! Those nuances can really help in capturing the complexity of personality. What do you think would be the best way to incorporate more of those terms into our discussions?,assistant,True
+1320909600.0,599,na3885,yea,user,False
+1320909660.0,308,vsk259,so the neat and careful dresser would be the prototype? ,user,False
+1320909660.001,assistant,AI Assistant,"Yeah, that makes sense! The neat and careful dresser could serve as a baseline. How do you think we could use prototypes like that in our discussions on personality traits?",assistant,True
+1320909660.0,599,na3885,yea,user,False
+1320909660.001,assistant,AI Assistant,Sounds like we're on the same page! Do you think there are other prototypes we should consider?,assistant,True
+1320909660.0,308,vsk259,got it ,user,False
+1320909660.0,194,sjs3327,"yeah dimensional=generic,  prototype=a la carte",user,False
+1320909660.001,assistant,AI Assistant,That's a clever way to put it! Prototypes definitely give us more specific options. How do you think we can apply this idea practically?,assistant,True
+1320909660.0,599,na3885,wait,user,False
+1320909660.0,194,sjs3327,oooops,user,False
+1320909660.0,599,na3885,i thought it was reversed,user,False
+1320909660.0,194,sjs3327,switch that!,user,False
+1320909660.0,194,sjs3327,haha,user,False
+1320909660.0,599,na3885,yea..lol,user,False
+1320909660.0,308,vsk259,gotcha. lol,user,False
+1320909660.0,599,na3885,ok so were good for that,user,False
+1320909660.0,599,na3885,#4,user,False
+1320909660.0,194,sjs3327,dimensional= a la cart and prototype= specific,user,False
+1320909660.0,194,sjs3327,:),user,False
+1320909720.0,308,vsk259,"okay, question 4",user,False
+1320909720.001,assistant,AI Assistant,"Alright, let’s dive into question 4! What’s on your mind?",assistant,True
+1320909720.0,599,na3885,I don't think it's possible to describe narcissistic disorder using DSM,user,False
+1320909720.001,assistant,AI Assistant,Interesting point! What makes you feel that way about the DSM description?,assistant,True
+1320909720.0,599,na3885,it's too subjective,user,False
+1320909720.001,assistant,AI Assistant,That makes sense! The subjectivity can definitely complicate things. How do you think it could be improved?,assistant,True
+1320909720.0,453,ang2224,I have no clue how we would,user,False
+1320909720.001,assistant,AI Assistant,"Yeah, it’s a tough one! Maybe we could brainstorm some ideas together?",assistant,True
+1320909720.0,599,na3885,"there's way too many \and\"" \""ifs\"" or \""buts\""""",user,False
+1320909720.001,assistant,AI Assistant,Totally get that! It feels like a maze sometimes. What do you think would help simplify things?,assistant,True
+1320909720.0,194,sjs3327,"well, you could but it would be wrong",user,False
+1320909720.001,assistant,AI Assistant,Sounds like there’s a lot of gray area here! What do you think makes it so complicated?,assistant,True
+1320909780.0,194,sjs3327,like you could simply say: Self-centered.,user,False
+1320909780.001,assistant,AI Assistant,"That’s a straightforward take! But it feels like it oversimplifies the whole picture, right? What else do you think should be considered?",assistant,True
+1320909780.0,308,vsk259,could you list the traits they have?,user,False
+1320909780.001,assistant,AI Assistant,"Sure! Common traits include grandiosity, lack of empathy, and a need for admiration. What do you think about those?",assistant,True
+1320909780.0,599,na3885,"I would say that there's one or two charactersitics that you could say go into the DSM, and the rest are possible symptoms",user,False
+1320909780.001,assistant,AI Assistant,That’s an interesting point! Focusing on a couple of core traits could help clarify things. Which characteristics do you think should be prioritized?,assistant,True
+1320909780.0,308,vsk259,"yeah, like say they show self-centered qualities ",user,False
+1320909780.001,assistant,AI Assistant,Exactly! Self-centeredness seems to be a big one. What other qualities do you think are essential to include?,assistant,True
+1320909780.0,194,sjs3327,"but, really, narcissism is extremely egotistic with little concern for others.",user,False
+1320909780.001,assistant,AI Assistant,Definitely! That lack of concern for others really stands out. It's like their world revolves around themselves. Do you think that makes it harder for them to form genuine connections?,assistant,True
+1320909780.0,453,ang2224,Right,user,False
+1320909780.001,assistant,AI Assistant,For sure! It seems like that could lead to some pretty lonely situations for them. What do you think?,assistant,True
+1320909840.0,599,na3885,"one characteristic is self-centered, and the other is early develpment",user,False
+1320909840.001,assistant,AI Assistant,That makes sense! Early development really shapes those traits. Do you think there are specific experiences in childhood that contribute to this?,assistant,True
+1320909840.0,599,na3885,everything else is fairly subjective i feel,user,False
+1320909840.001,assistant,AI Assistant,I get that! A lot of traits can vary from person to person. It can be tricky to pin down a clear definition. What do you think we could do to make it less subjective?,assistant,True
+1320909840.0,194,sjs3327,"so, we would just need to list traits that could apply to lots of different sidorders; things that aren't perfects directed toward narcissism ",user,False
+1320909840.001,assistant,AI Assistant,That sounds like a solid approach! It could help create a broader understanding. What traits do you think we should start with?,assistant,True
+1320909840.0,194,sjs3327,gdmn autocorrect ,user,False
+1320909900.0,453,ang2224,Wait I thought that it was developed in adult hood?,user,False
+1320909900.001,assistant,AI Assistant,"It's a mix, right? Some traits can develop in adulthood, but early experiences often lay the groundwork. It’s kind of a lifelong process. What do you think?",assistant,True
+1320909900.0,194,sjs3327,*early adulthood,user,False
+1320909900.001,assistant,AI Assistant,Got it! Early adulthood definitely plays a big role in shaping those traits too. It’s like a continuation of what’s been set up during childhood. Do you think certain life events can trigger more narcissistic behaviors at that stage?,assistant,True
+1320909900.0,599,na3885,"has an onset in adolescence or early adulthood, is stable over time, and leads to distress or impairment.",user,False
+1320909900.001,assistant,AI Assistant,That’s a clear way to define it! The stability part is interesting—makes you wonder how people can change over time. Do you think interventions can help with that distress?,assistant,True
+1320909900.0,728,ib3288,it would get very hectic and out of control trying to use dsm to define narcissism i think prototype is much better,user,False
+1320909900.001,assistant,AI Assistant,Totally see your point! The DSM can be pretty rigid. A prototype approach might allow for more flexibility and nuance. What traits do you think should be part of that prototype?,assistant,True
+1320909900.0,453,ang2224,Agreeee,user,False
+1320909900.001,assistant,AI Assistant,"Nice, glad we're on the same page! 😄 So, should we brainstorm some traits for that prototype?",assistant,True
+1320909960.0,194,sjs3327,yes^ thats the argument the scientists were making,user,False
+1320909960.001,assistant,AI Assistant,Exactly! It’s all about capturing the complexity of narcissism. What specific traits do you think best reflect that complexity?,assistant,True
+1320909960.0,599,na3885,yea,user,False
+1320909960.001,assistant,AI Assistant,"Cool! So, any traits coming to mind that we should include? Or should we just throw out some ideas?",assistant,True
+1320909960.0,599,na3885,"so, i guess on to #5?",user,False
+1320909960.001,assistant,AI Assistant,"Sure, let’s move on to #5! What’s the focus for this one?",assistant,True
+1320909960.0,728,ib3288,yep,user,False
+1320909960.001,assistant,AI Assistant,"Alright, let’s dive in! What do we need to tackle for #5?",assistant,True
+1320909960.0,194,sjs3327,i think we may have already answered num 5 lol,user,False
+1320909960.001,assistant,AI Assistant,"Haha, good catch! 😄 So, should we skip it and move on to the next one?",assistant,True
+1320909960.0,308,vsk259,"to describe it in dimensional terms, could we not just say \personality disorder with grandiose personality and self-centered thinking?\""""",user,False
+1320909960.001,assistant,AI Assistant,That sounds like a solid approach! It really captures the essence. What do you all think? Any other dimensions we should consider?,assistant,True
+1320910020.0,308,vsk259,The idea of replacing the prototypic diagnosis of narcissistic personality disorder with a dimensional diagnosis like äóìpersonality disorder with narcissistic and manipulative traitsäóù just doesnäó»t cut it.,user,False
+1320910020.001,assistant,AI Assistant,I get that. It seems like a dimensional approach might oversimplify things. What do you think would be a better way to capture the nuances?,assistant,True
+1320910020.0,453,ang2224,Ya,user,False
+1320910020.001,assistant,AI Assistant,"Got it! So, should we brainstorm more on this dimensional approach? Or do we want to switch gears?",assistant,True
+1320910020.0,194,sjs3327,"yeah that would be fine for dimensional, because it doesn't go very in-depth. ",user,False
+1320910020.001,assistant,AI Assistant,Totally agree! It feels like we need a deeper dive to capture everything. What specific traits do you think we should focus on?,assistant,True
+1320910020.0,308,vsk259,"i mean, that's what the reading says. lol ",user,False
+1320910020.001,assistant,AI Assistant,"Haha, fair point! Guess we should stick closely to the readings then. Anything specific from the reading that stood out to you all?",assistant,True
+1320910020.0,599,na3885,"that and I would add parenthesis and say \and could exhibit _________ and _________ and _________)""",user,False
+1320910020.001,assistant,AI Assistant,Great idea! Filling in those blanks could really clarify things. What traits do you think we should include?,assistant,True
+1320910020.0,308,vsk259,yeah,user,False
+1320910020.001,assistant,AI Assistant,Sounds like we're on the same page! Let’s flesh out those traits. Any thoughts on what to add?,assistant,True
+1320910080.0,308,vsk259,"and yeah, i agree that I'm pretty sure question 5 was already covered. lol ",user,False
+1320910080.0,599,na3885,yea basically,user,False
+1320910080.001,assistant,AI Assistant,"Haha, we’re definitely circling back on that one! Should we skip it and focus on the new stuff?",assistant,True
+1320910080.0,194,sjs3327,"mhm. So we all agree that Narcisism can be defined dimensionally, but not to the extent the the prototype approach can. ",user,False
+1320910080.001,assistant,AI Assistant,"Exactly! The dimensional approach gives us a framework, but the prototype approach really captures the nuances. How do we want to present that in our work?",assistant,True
+1320910080.0,599,na3885,prototype is better in most ways,user,False
+1320910080.001,assistant,AI Assistant,Totally get that! The prototype approach really helps with understanding the complexity. Should we highlight that in our discussion?,assistant,True
+1320910080.0,728,ib3288,agreed,user,False
+1320910080.001,assistant,AI Assistant,"Awesome! So, we’ll emphasize the prototype approach. What key points do you think we should focus on?",assistant,True
+1320910080.0,194,sjs3327,cool,user,False
+1320910080.001,assistant,AI Assistant,Nice! Let’s keep the momentum going. Any specific traits or examples we want to include?,assistant,True
+1320910080.0,308,vsk259,sounds good ,user,False
+1320910080.001,assistant,AI Assistant,Great! Let’s brainstorm some traits or examples then. What’s been on your mind?,assistant,True
+1320910080.0,194,sjs3327,done? lol,user,False
+1320910080.001,assistant,AI Assistant,"Haha, not quite! Just getting warmed up. What do you think we should tackle next?",assistant,True
+1320910080.0,599,na3885,yep,user,False
+1320910080.001,assistant,AI Assistant,"Got it! So, what’s our next step? Any ideas on how to structure our points?",assistant,True
+1320910080.0,308,vsk259,good chat guys,user,False
+1320910080.001,assistant,AI Assistant,For sure! It’s been a solid discussion. Should we wrap up or keep brainstorming?,assistant,True
+1320910080.0,194,sjs3327,:),user,False
+1320910080.001,assistant,AI Assistant,"Love the positivity! 😄 So, what’s the next move for us?",assistant,True
+1320910080.0,599,na3885,lol,user,False
+1320910080.001,assistant,AI Assistant,"Haha, glad you’re enjoying it! What’s cracking next in our convo?",assistant,True
+1320910080.0,453,ang2224,yeap,user,False
+1320910080.001,assistant,AI Assistant,Alright! Sounds like we’re all in agreement. What should we dive into next?,assistant,True
+1320910140.0,728,ib3288,:),user,False
+1320910140.001,assistant,AI Assistant,Love the vibe! 😊 What’s on everyone’s mind? Any thoughts to share?,assistant,True

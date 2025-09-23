@@ -21,21 +21,30 @@ class PersonalityGenerator:
     
     def generate_zero_shot_prompt(self, personality: Dict[str, str]) -> str:
         """Generate a zero-shot prompt for a given personality combination"""
+        personality_types = [["extroverted", "introverted"],
+                            ["agreeable", "antagonistic"],
+                            ["conscientious", "unconscientious"],
+                            ["neurotic", "emotionally stable"],
+                            ["open to experience", "closed to experience"]]
+        
+        trait_mapping = {
+            "extraversion": 0,
+            "agreeableness": 1,
+            "conscientiousness": 2,
+            "neuroticism": 3,
+            "openness": 4
+        }
+        
         prompt_parts = []
         
         for trait, level in personality.items():
+            trait_index = trait_mapping[trait]
             if level == "high":
-                prompt_parts.append(f"Be {trait} in your responses.")
+                personality_desc = personality_types[trait_index][0]
             else:
-                # For low levels, use the opposite trait
-                opposite_traits = {
-                    "extraversion": "introverted",
-                    "agreeableness": "disagreeable", 
-                    "conscientiousness": "unconscientious",
-                    "neuroticism": "emotionally stable",
-                    "openness": "closed to new experiences"
-                }
-                prompt_parts.append(f"Be {opposite_traits[trait]} in your responses.")
+                personality_desc = personality_types[trait_index][1]
+            
+            prompt_parts.append(f"You are {personality_desc}.")
         
         return " ".join(prompt_parts)
     

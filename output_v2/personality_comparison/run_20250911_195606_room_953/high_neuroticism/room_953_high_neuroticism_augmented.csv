@@ -1,0 +1,19 @@
+timestamp,user_id,user_name,content,role,is_ai_response
+1320874140.0,33,jf27935,hi,user,False
+1320874140.0,31,yrt57,hi,user,False
+1320874140.0,31,yrt57,hmm I don't see the discussion questions,user,False
+1320874140.001,assistant,AI Assistant,"Yeah, I don't see them either. Did they get sent out?",assistant,True
+1320874140.0,20,gallnerj,So they cannot progress until they are at least in a room that starts.,user,False
+1320874140.001,assistant,AI Assistant,Sounds like we might need to clarify that. What do you think?,assistant,True
+1320874140.0,33,jf27935,"john, do i need to remove the timer...in case they have problems?",user,False
+1320874140.001,assistant,AI Assistant,Maybe? It could help if they're struggling. What do you think?,assistant,True
+1320874140.0,31,yrt57,do you see them?,user,False
+1320874140.001,assistant,AI Assistant,"Nope, still not seeing any discussion questions. It's a bit weird, right?",assistant,True
+1320874200.0,20,gallnerj,oh. 1 sec.,user,False
+1320874200.001,assistant,AI Assistant,"Alright, take your time!",assistant,True
+1320874200.0,33,jf27935,i don't know what questions you are talking about,user,False
+1320874200.001,assistant,AI Assistant,It seems like we're all a bit lost on that. Maybe we should wait for clarification?,assistant,True
+1320874200.0,31,yrt57,the discussion questions,user,False
+1320874200.001,assistant,AI Assistant,"Got it! So, we’re waiting on those discussion questions. Hopefully, they come through soon.",assistant,True
+1320874200.0,31,yrt57,the ones they are suppose to be chatting about,user,False
+1320874200.001,assistant,AI Assistant,"Yeah, those! It’s kind of important for the discussion, right? Hopefully, they'll show up soon.",assistant,True

@@ -1,0 +1,75 @@
+---
+description: Automatically activate virtual environment before running Python code
+globs: ["**/*.py", "**/requirements.txt", "**/pyproject.toml", "**/setup.py"]
+alwaysApply: true
+---
+
+# Python Virtual Environment Activation
+
+When running Python code or commands in this project, always activate the virtual environment first.
+
+## Virtual Environment Locations
+This project may have virtual environments in the following locations:
+- `./venv/` (project root)
+- `./infrastructure/venv/` (infrastructure subdirectory)
+- `./.venv/` (hidden directory)
+
+## Activation Commands
+Before running any Python code, scripts, or commands, use the appropriate activation command:
+
+### For bash/zsh (macOS/Linux):
+```bash
+# Check if virtual environment exists and activate
+if [ -d "./venv" ]; then
+    source ./venv/bin/activate
+elif [ -d "./infrastructure/venv" ]; then
+    source ./infrastructure/venv/bin/activate
+elif [ -d "./.venv" ]; then
+    source ./.venv/bin/activate
+else
+    echo "No virtual environment found. Please create one first."
+fi
+```
+
+### For Windows (if applicable):
+```cmd
+# Check if virtual environment exists and activate
+if exist "venv\Scripts\activate.bat" (
+    venv\Scripts\activate.bat
+) else if exist "infrastructure\venv\Scripts\activate.bat" (
+    infrastructure\venv\Scripts\activate.bat
+) else if exist ".venv\Scripts\activate.bat" (
+    .venv\Scripts\activate.bat
+) else (
+    echo No virtual environment found. Please create one first.
+)
+```
+
+## Best Practices
+1. **Always activate the virtual environment** before running Python scripts, tests, or installing packages
+2. **Check for existing virtual environment** before creating a new one
+3. **Use the project's requirements.txt** for dependency management
+4. **Verify activation** by checking that the prompt shows the virtual environment name
+
+## Example Usage
+```bash
+# Activate virtual environment
+source ./venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Run Python scripts
+python app/web_app.py
+
+# Run tests
+python -m pytest tests/
+
+# Deactivate when done
+deactivate
+```
+
+## Notes
+- The virtual environment should contain all project dependencies listed in requirements.txt
+- Always verify the virtual environment is active before running Python code
+- If no virtual environment exists, create one using `python -m venv venv` before proceeding

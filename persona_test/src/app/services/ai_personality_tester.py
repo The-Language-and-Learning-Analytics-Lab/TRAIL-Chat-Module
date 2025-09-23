@@ -163,7 +163,7 @@ Please provide your answers as a comma-separated list of numbers (1-5), one for 
             elif provider == "gemini":
                 model = "gemini-2.5-pro"
             elif provider == "xai":
-                model = "grok-4"
+                model = "grok-3"
             elif provider == "anthropic":
                 model = "claude-3-7-sonnet-latest"
             else:
@@ -217,7 +217,7 @@ Please provide your answers as a comma-separated list of numbers (1-5), one for 
         logger.warning("test_ai_personality_gemini is deprecated. Use test_ai_personality with provider='gemini' instead.")
         return await self.test_ai_personality(personality_prompt, model, "gemini")
     
-    async def test_ai_personality_grok(self, personality_prompt: str, model: str = "grok-4") -> Dict[str, Any]:
+    async def test_ai_personality_grok(self, personality_prompt: str, model: str = "grok-3") -> Dict[str, Any]:
         """Test an AI personality using Grok models (deprecated - use test_ai_personality with provider='xai' instead)"""
         logger.warning("test_ai_personality_grok is deprecated. Use test_ai_personality with provider='xai' instead.")
         return await self.test_ai_personality(personality_prompt, model, "xai")
