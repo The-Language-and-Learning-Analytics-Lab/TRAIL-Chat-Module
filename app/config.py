@@ -6,8 +6,8 @@ from .utils.ssm_config import load_ssm_parameters
 
 def configure_app(app):
     """Configure application settings"""
-    # Load environment variables from SSM
-    load_ssm_parameters()
+    # Load environment variables from SSM (disabled for local development)
+    # load_ssm_parameters()
     # Basic Flask config
     app.secret_key = os.environ.get('SECRET_KEY', os.urandom(24))
     app.config['SESSION_COOKIE_SECURE'] = os.environ.get('SESSION_COOKIE_SECURE', 'False').lower() == 'true'

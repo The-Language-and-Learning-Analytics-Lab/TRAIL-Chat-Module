@@ -16,16 +16,15 @@ main_bp = Blueprint('main', __name__)
 @main_bp.route('/')
 def index():
     """
-    Render the main landing page
+    Render the main dashboard page
     ---
     tags:
       - pages
     responses:
       200:
-        description: The main landing page
+        description: The main dashboard page
     """
-    # Redirect to join page
-    return redirect(url_for('experiment.login'))
+    return render_template('dashboard.html')
 
 @main_bp.route('/create_room', methods=['POST'])
 def create_room():

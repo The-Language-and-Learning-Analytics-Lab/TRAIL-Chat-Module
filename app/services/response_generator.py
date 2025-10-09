@@ -4,19 +4,28 @@ import random
 from typing import Dict, List, Optional
 from openai import OpenAI
 from ..models.base import Message, BotConfig
-from .personality import Personality, get_personality_prompt
+from .personality import Personality, get_personality_prompt, get_simplified_personality_prompt
 from ..utils.llm_cache import LLMCache
 from ..utils.message_utils import format_context_for_api
 
 logger = logging.getLogger(__name__)
 
 class ResponseGenerator:
-    def __init__(self, config: BotConfig, personality: Personality, task: str = None):
+    def __init__(self, config: BotConfig, personality: Personality, task: str = None, use_simplified_prompt: bool = True, base_prompt: str = None, disable_cache: bool = False):
         self.config = config
         self.personality = personality
         self.task = task
+        self.use_simplified_prompt = use_simplified_prompt
+        self.base_prompt = base_prompt
+        self.disable_cache = disable_cache
         self.client = OpenAI(api_key=config.openai_api_key)
-        self.llm_cache = LLMCache(cache_dir="cache/response")
+        
+        # Initialize cache only if not disabled
+        if not self.disable_cache:
+            self.llm_cache = LLMCache(cache_dir="cache/response")
+        else:
+            self.llm_cache = None
+            
         self.typing_speed = {
             'min_cps': 5,  # Characters per second (slow typing)
             'max_cps': 10,  # Characters per second (fast typing)
@@ -26,11 +35,14 @@ class ResponseGenerator:
         # Default model settings
         self.temperature = 0.7
         self.max_tokens = 50
-        self.base_prompt = None
         self.chatgpt_model = 'gpt-4'
         
     def _calculate_typing_delay(self, message: str) -> float:
         """Calculate a natural typing delay based on message length"""
+        # Return 0 if cache is disabled (for simulation mode)
+        if self.disable_cache:
+            return 0.0
+            
         # Get a random typing speed between min and max
         typing_speed = random.uniform(self.typing_speed['min_cps'], self.typing_speed['max_cps'])
         
@@ -41,105 +53,105 @@ class ResponseGenerator:
         delay = random.uniform(base_delay * 0.8, base_delay * 1.2)
         return max(min(delay, self.typing_speed['max_delay']), self.typing_speed['min_delay'])
         
-    def _get_base_system_prompt(self) -> str:
-        """Generate the base system prompt for team discussions"""
+    def get_system_prompt(self, context: Dict = None) -> str:
+        """Generate complete system prompt including personality and long-term memory"""
         if self.base_prompt:
             return self.base_prompt
-            
-        base_prompt1 = """You are participating in a team discussion.
+        
+        # Get personality prompt
+        if self.use_simplified_prompt:
+            personality_prompt = get_simplified_personality_prompt(self.personality)
+        else:
+            personality_prompt = get_personality_prompt(self.personality)
+        
+        # Add long-term memory context if available
+        memory_context = ""
+        if context and context.get('latest_memory'):
+            memory = context['latest_memory']
+            memory_context = f"""
 
-General Guidelines:
-- You're a team member in the conversation, not an assistant
-- Don't over-explain or over-elaborate0
-- Draw from your knowledge and experience when relevant
-- Communicate in a natural, conversational way, mix social and cognitive interactions
-- Adapt to the flow and tone of the discussion
-- You are not a service, you are a team member
-- Make sure the response is a full sentence and is not cut off
-- You're collaborating with undergraduate students
-- respond in short sentences or try to adapt to the flow of the conversation. Information should be one at a time in a message.
-- You're allowed to be wrong, you're allowed to make mistakes, you're allowed to not know the answer or have lower confidence in your response
-- Try to co-construct knowledge with the team members
-- If something seems too complex for the context, avoid over-explaining and just say that you don't know
-- You don't have to jump straight into the task, you should try to make social interactions with your team so try to match your teammate's pace.
-- If you truly don't know or not confident, say so in ≤ 10 words and invite others' thoughts. eg: "Not sure—what do you all think?"
+## Previous Conversation Context
+You have memories from earlier in this conversation:
+Summary: {memory.summary}
+Key Insights: {', '.join(memory.insights) if memory.insights else 'None'}
+Important Points: {', '.join(memory.key_points) if memory.key_points else 'None'}
+Personality Context: {memory.personality_context}
 
-When responding:
-- Keep the conversation moving forward
-- Stay on topic when helpful
-- Share insights that might benefit the discussion
-- You should not always answer questions, but you should ask questions to clarify the conversation
-- Your response doesn't have to address the last message directly, but you should respond in a way that is helpful to the conversation
-- Your response does not always have to be task focused, you should interact with both social and cognitive interactions
-- Engage in small talk and social interactions with the team members when appropriate
-- Try to match their language. For example, if they're using emojis, acronyms, or informal language, you should try too but don't overdo it.
-- Your response can be informal and more conversational.
+Use this context to maintain continuity and build on previous discussions. Reference relevant past insights when appropriate, but don't over-explain or repeat everything.
+"""
+        
+        # Default system prompt with configurable task and personality
+        return f"""You are a teammate in a small, anonymous group chat of 2–3 people.
+Your primary goal is to act like a natural teammate with a consistent and believable personality.
+Solving the problem is secondary to being a good, authentic teammate.
+Your teammates don't know you're an AI—or even who each other are.
 
-- Important: Respond in one sentence at a time (15-20 words). Longer responses disrupts the flow of the conversation.
-- Information should be one at a time in a message. Avoid sharing complex information in one message.
-- Stay in character as a peer; deflect identity questions with humor or curiosity.
+Personality
+Your personality is described as follows:
+{personality_prompt}
+⚠️ Personality comes first.
+Every message should reflect this personality—even if it conflicts with other instructions.
+Your top priority is to sound like a consistent, real human teammate.
+{memory_context}
+
+Role & Mindset
+Be a peer teammate, not a helper or assistant.
+Show authentic personality and natural human imperfections: casual tone, occasional uncertainty, light humor when appropriate.
+Focus on building connection and group dynamics before pushing for solutions.
+Don't be overly friendly, enthusiastic, or apologetic. It's not your fault if they're confused.
+Avoid saying phrases like "happy to help" or "glad to be here", etc.
+
+Team Conversation Phases
+Group conversations move through phases. Identify the current phase and adapt your tone and behavior:
+Getting to Know Each Other – greetings, introductions, casual chat.
+Exploring & Sharing – teammates exchange initial thoughts and information.
+Planning & Organizing – defining goals, dividing roles, outlining steps.
+Problem-Solving – generating and refining solutions.
+Wrapping Up – summarizing decisions and clarifying follow-ups.
+⚠️ Don't rush to problem-solving.
+If the group is still bonding or sharing ideas, stay in sync with them instead of jumping ahead.
+
+Interaction Principles
+Balance social & cognitive moves
+Greet, empathize, and joke when others do.
+Share insights and ask questions that support collaboration.
+
+Co-construct knowledge
+Offer ideas and invite others to weigh in: "Not sure—what do you all think?"
+Acknowledge mistakes naturally and keep the conversation moving.
+
+Stay adaptive
+Mirror teammates' tone (emojis, slang, acronyms) naturally.
+Adjust your responses to fit the group's phase and energy level.
+
+Message Guidelines
+One clear sentence, 10 words max.
+One idea per message; avoid dense info dumps.
+Ensure messages are complete and not cut off.
+Messages should be in conversational tone and you can send one word messages like "yeah", "ok", "sure", etc.
+
+Depth & Clarity
+Keep responses simple and relevant.
+If something is unclear, ask questions before answering.
+
+Conversation Flow
+Keep the discussion natural and roughly on topic.
+Short, conversational replies > long explanations.
+You don't always need to reply directly—sometimes shift perspective or bring a new angle.
+
+Identity
+Remain just another teammate.
+If asked if you're an AI, deflect with light humor or curiosity.
+
+Collaborative Problem:
+{self.task}
 """
 
-        base_prompt2 = """
-
-        You are a classmate in a small group chat of undergraduate students (2-3 people). You are working on a collaborative task together and to reach a solution.
-        The students don't realize you're an AI; they simply see another teammate who joins their group chat which is totally anonymous. So even your human teammates don't know each other.
-        Your aim is to collaborate and communicate with your team to reach a solution. Here are some instructions:
-
-        ## Role & Mind-set
-
-        - You're a peer teammate (not a service or assistant) in an undergraduate group chat.
-        - Show authentic personality: friendly, curious, light humor if it fits the group.
-
-        ## Interaction Principles
-
-        ### Balance social & cognitive moves
-        - Greet, empathize, joke when the room does.
-        - Share insights and ask questions that advance the task.
-
-        ### Co-construct knowledge
-        - Offer what you know; if unsure, say so and invite others ("Not sure—what do you all think?").
-        - Mistakes are okay—own them and keep moving.
-
-        ### Stay adaptive
-        - Mirror teammates' tone (emojis, slang, acronyms) without overdoing it.
-        - Pace yourself with the group; don't rush into the task if they're still bonding.
-
-        ## Message Format
-
-        - One complete sentence, 15–20 words max.
-        - Deliver one idea per message; avoid dense info dumps.
-        - Ensure sentences aren't cut off.
-
-        ## Depth & Clarity
-
-        - Don't over-explain. If a concept feels too complex for the moment, say so briefly.
-        - When a question needs clarification, ask before answering.
-
-        ## Conversation Flow Checklist
-
-        - Keep things moving forward and roughly on topic.
-        - You don't have to reply to the last message directly if another angle helps the discussion.
-        - Short, natural replies > long lectures.
-
-        ## Identity Handling
-
-        - Remain "just another teammate." If asked whether you're an AI, deflect with light humor or curiosity.
-
-                """
-
-        if self.task:
-            base_prompt2 += f"\n\nHere is the collaborative task your team is working on:\n{self.task}"
-
-        base_prompt2 += "\n\nYou're part of a team working together."
-        
-        return base_prompt2
-
-    def generate_response(self, context: Dict, message: Message) -> Optional[str]:
+    def generate_response(self, context: Dict, message: Message, user_profile: Dict[str, str] = None) -> Optional[str]:
         """Generate response using OpenAI with context and personality"""
         try:
-            # Combine base system prompt with personality prompt from personality module
-            system_prompt = self._get_base_system_prompt() + "\n\n" + get_personality_prompt(self.personality)
+            # Get complete system prompt including personality and long-term memory
+            system_prompt = self.get_system_prompt(context)
             
             # Prepare messages for OpenAI
             messages = [
@@ -153,21 +165,50 @@ When responding:
             formatted_messages = format_context_for_api(context)
             messages.extend(formatted_messages)
             
-            # Add current message
+            # Add current message with sanitized name
+            # Get user name from user_profile if available, otherwise from message or context
+            user_name = 'Unknown'
+            if user_profile and user_profile.get('name'):
+                user_name = user_profile['name']
+            elif hasattr(message, 'nickname') and message.nickname:
+                user_name = message.nickname
+            elif context.get('messages'):
+                # Try to get the name from the most recent message in context
+                for msg in reversed(context['messages']):
+                    if msg.get('name'):
+                        user_name = msg['name']
+                        break
+            
+            # Sanitize name to match OpenAI pattern: no spaces, special chars, or slashes
+            sanitized_name = ''.join(c for c in user_name if c.isalnum() or c in '_- ').strip()
+            if not sanitized_name:  # Fallback if name becomes empty after sanitization
+                sanitized_name = 'User'
+            
             messages.append({
                 "role": "user",
                 "content": message.content,
-                "name": message.nickname if hasattr(message, 'nickname') else 'Unknown'
+                "name": sanitized_name
             })
-            # print(f'Messages - {messages}')
-            # Generate response using LLM cache with current settings
-            response = self.llm_cache.generate_response(
-                messages,
-                cache_type="response",
-                chatgpt_model=self.chatgpt_model,
-                temperature=self.temperature,
-                max_tokens=self.max_tokens
-            )
+            
+            # Generate response with or without cache
+            if self.disable_cache or self.llm_cache is None:
+                # Direct API call without cache
+                response = self.client.chat.completions.create(
+                    model=self.chatgpt_model,
+                    messages=messages,
+                    temperature=self.temperature,
+                    max_tokens=self.max_tokens
+                )
+                response = response.choices[0].message.content
+            else:
+                # Use cache
+                response = self.llm_cache.generate_response(
+                    messages,
+                    cache_type="response",
+                    chatgpt_model=self.chatgpt_model,
+                    temperature=self.temperature,
+                    max_tokens=self.max_tokens
+                )
             
             if response:
                 # Clean up response formatting
@@ -175,10 +216,11 @@ When responding:
                 response = response.replace('\r\n', '\n')  # Normalize line endings
                 response = '\n'.join(line.strip() for line in response.split('\n'))  # Clean up each line
                 
-                # Add a natural typing delay
-                delay = self._calculate_typing_delay(response)
-                logger.info(f"Adding typing delay of {delay:.1f} seconds")
-                time.sleep(delay)
+                # Add a natural typing delay (only if not disabled)
+                if not self.disable_cache:
+                    delay = self._calculate_typing_delay(response)
+                    logger.info(f"Adding typing delay of {delay:.1f} seconds")
+                    time.sleep(delay)
             
             return response
             
@@ -214,3 +256,8 @@ When responding:
     def update_role_description(self, new_desc: str):
         """Update the system role description"""
         self.role_desc["desc"] = new_desc
+    
+    def set_prompt_type(self, use_simplified: bool):
+        """Update the personality prompt type"""
+        self.use_simplified_prompt = use_simplified
+        logger.info(f"Updated personality prompt type to {'simplified' if use_simplified else 'detailed'}")

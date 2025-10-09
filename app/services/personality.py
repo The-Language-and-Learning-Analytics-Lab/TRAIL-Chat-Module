@@ -236,6 +236,30 @@ These behavioral traits define your personality. Embody these traits in your res
         
     return prompt
 
+def get_simplified_personality_prompt(personality) -> str:
+    """Generate a simplified personality prompt showing just traits with their values"""
+    # Format traits for display
+    trait_lines = []
+    for category, traits in personality.traits.items():
+        category_name = category.replace('_', ' ').title()
+        trait_lines.append(f"{category_name}:")
+        for trait, value in traits.items():
+            trait_name = trait.replace('_', ' ').title()
+            trait_lines.append(f"  - {trait_name}: {value}")
+        trait_lines.append("")  # Add spacing between categories
+    
+    traits_text = "\n".join(trait_lines)
+    
+    # Build the simplified prompt
+    prompt = f"""You are {personality.name}. {personality.description}
+
+Your personality traits:
+{traits_text}
+
+Embody these traits in your responses and interactions."""
+        
+    return prompt
+
 def personality_to_dict(personality: Personality) -> Dict:
     """Convert a Personality object to a dictionary suitable for UI and database storage"""
     return {

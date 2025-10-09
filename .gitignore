@@ -180,3 +180,6 @@ cdk.json
 
 *.pickle
 *.json
+
+# Environment backup files
+.env.backup

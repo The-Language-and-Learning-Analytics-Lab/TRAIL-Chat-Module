@@ -2,6 +2,7 @@ boto3==1.38.19
 flasgger==0.9.7.1
 Flask==3.1.1
 Flask_SocketIO==5.5.1
+flask-cors==6.0.1
 google_api_python_client==2.169.0
 google_auth_oauthlib==1.2.2
 langchain==0.3.25
@@ -9,7 +10,7 @@ langchain_chroma==0.2.4
 langchain_community==0.3.24
 langchain_openai==0.3.17
 names_generator==0.2.0
-numpy==2.2.6
+numpy<2
 openai==1.81.0
 pandas>=2.0.0
 protobuf==6.31.0

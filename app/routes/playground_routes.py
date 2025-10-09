@@ -9,15 +9,23 @@ import logging
 playground_bp = Blueprint('playground', __name__)
 
 
-# Initialize config and pipeline for playground
-config = WebBotConfig(
-    openai_api_key=os.getenv('OPENAI_API_KEY'),
-    chatgpt_model=os.getenv('OPEN_AI_MODEL', 'gpt-4'),
-    sqlite_db_name='playground.db'
-)
+# Initialize config and pipeline for playground (lazy loading)
+config = None
+pipeline = None
+playground_service = None
 
-pipeline = WebPipeline(config, room_name='playground')
-playground_service = PlaygroundService(pipeline)
+def get_playground_service():
+    """Get or create the playground service instance"""
+    global config, pipeline, playground_service
+    if playground_service is None:
+        config = WebBotConfig(
+            openai_api_key=os.getenv('OPENAI_API_KEY'),
+            chatgpt_model=os.getenv('OPEN_AI_MODEL', 'gpt-4'),
+            sqlite_db_name='playground.db'
+        )
+        pipeline = WebPipeline(config, room_name='playground')
+        playground_service = PlaygroundService(pipeline)
+    return playground_service
 
 # Configure logging
 logger = logging.getLogger("playground")
@@ -26,12 +34,13 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(message)s",
 )
 
+# ANSI colors for logging
+CYAN = "\033[96m"
+GREEN = "\033[92m"
+YELLOW = "\033[93m"
+RESET = "\033[0m"
+
 def log_config_request(data):
-    # ANSI colors
-    CYAN = "\033[96m"
-    GREEN = "\033[92m"
-    YELLOW = "\033[93m"
-    RESET = "\033[0m"
     logger.info(f"{CYAN}--- PATCH /api/playground/config ---{RESET}")
     logger.info(f"{YELLOW}Received config data:{RESET}\n{GREEN}{data}{RESET}")
 
@@ -44,7 +53,8 @@ def update_personality():
         if not preset:
             return jsonify({"status": "error", "message": "No preset provided"}), 400
             
-        result = playground_service.update_personality(preset)
+        service = get_playground_service()
+        result = service.update_personality(preset)
         return jsonify(result)
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
@@ -58,7 +68,8 @@ def update_settings():
         response_length = int(data.get('response_length', 256))
         base_prompt = data.get('base_prompt', '')
         
-        result = playground_service.update_model_settings(
+        service = get_playground_service()
+        result = service.update_model_settings(
             temperature=temperature,
             response_length=response_length,
             base_prompt=base_prompt
@@ -74,7 +85,8 @@ def update_task():
         data = request.get_json()
         task_objective = data.get('task_objective')
         if task_objective:
-            result = playground_service.update_task_settings(task_objective)
+            service = get_playground_service()
+            result = service.update_task_settings(task_objective)
         else:
             result = {"status": "success", "message": "No task objective provided"}
         return jsonify(result)
@@ -88,13 +100,21 @@ def patch_config():
     try:
         data = request.get_json()
         log_config_request(data)
+        
+        logger.info(f"{CYAN}Processing configuration update...{RESET}")
 
         model_config = data.get('modelConfig', {})
         personality_config = data.get('personalityConfig', {})
         task_config = data.get('taskConfig', {})
+        
+        logger.info(f"{YELLOW}Model Config:{RESET} {model_config}")
+        logger.info(f"{YELLOW}Personality Config:{RESET} {personality_config}")
+        logger.info(f"{YELLOW}Task Config:{RESET} {task_config}")
 
+        service = get_playground_service()
+        
         # Update model settings
-        playground_service.update_model_settings(
+        service.update_model_settings(
             chatgpt_model=model_config.get('chatgptModel', 'gpt-4'),
             temperature=model_config.get('temperature', 0.7),
             response_length=model_config.get('maxTokens', 256),
@@ -108,16 +128,18 @@ def patch_config():
             traits = personality_config.get('individual_traits', {})
             tone = personality_config.get('tone', 'Neutral')
             verbosity = personality_config.get('verbosity', 'Brief')
-            playground_service.update_personality(traits, tone, verbosity)
+            service.update_personality(traits, tone, verbosity)
         else:
-            preset_traits = playground_service.PRESET_TO_TRAITS.get(preset, 'inclusive')
-            playground_service.update_personality(preset_traits)
+            preset_traits = service.PRESET_TO_TRAITS.get(preset, 'inclusive')
+            service.update_personality(preset_traits)
 
         # Update task
         task_objective = task_config.get('description')
         if task_objective:
-            playground_service.update_task_settings(task_objective)
+            logger.info(f"{CYAN}Updating task objective: {task_objective}{RESET}")
+            service.update_task_settings(task_objective)
 
+        logger.info(f"{GREEN}Configuration update completed successfully!{RESET}")
         return jsonify({"status": "success", "message": "Configuration updated"})
     except Exception as e:
         logger.error(f"\033[91mError in /api/playground/config: {e}\033[0m")
@@ -133,7 +155,8 @@ def chat():
             return jsonify({"status": "error", "message": "No message provided"}), 400
             
         # Process message through pipeline
-        response = pipeline.process_message(
+        service = get_playground_service()
+        response = service.pipeline.process_message(
             message_data={
                 'text': message,
                 'room_id': 'playground'

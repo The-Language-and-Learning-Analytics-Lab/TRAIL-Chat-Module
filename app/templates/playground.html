@@ -297,10 +297,109 @@ document.getElementById('reset-preset').addEventListener('click', e => {
   // TODO: Reset all sliders to preset values
 });
 
-// Save/Apply button (stub, implement logic as needed)
-document.getElementById('save-settings').addEventListener('click', e => {
+// Save/Apply button implementation
+document.getElementById('save-settings').addEventListener('click', async (e) => {
   e.preventDefault();
-  // TODO: Gather all settings and send to backend
+  
+  console.log('Save/Apply button clicked - gathering configuration data...');
+  
+  // Gather all settings from the form
+  const modelConfig = {
+    chatgptModel: document.getElementById('gpt-model').value,
+    temperature: parseFloat(document.getElementById('temperature').value),
+    maxTokens: parseInt(document.getElementById('max-tokens').value),
+    basePrompt: document.getElementById('base-prompt').value
+  };
+  
+  const personalityConfig = {
+    preset: document.getElementById('personality-preset').value,
+    individual_traits: {
+      emotional_stability: {
+        adjustment: document.getElementById('adjustment').value,
+        self_esteem: document.getElementById('self-esteem').value
+      },
+      extraversion: {
+        dominance: document.getElementById('dominance').value,
+        affiliation: document.getElementById('affiliation').value,
+        social_perceptiveness: document.getElementById('social-perceptiveness').value,
+        expressivity: document.getElementById('expressivity').value
+      },
+      openness: {
+        flexibility: document.getElementById('flexibility').value
+      },
+      agreeableness: {
+        trust: document.getElementById('trust').value,
+        cooperation: document.getElementById('cooperation').value
+      },
+      conscientiousness: {
+        dependability: document.getElementById('dependability').value,
+        achievement: document.getElementById('achievement').value
+      }
+    },
+    tone: document.getElementById('tone').value,
+    verbosity: document.getElementById('verbosity').value
+  };
+  
+  const taskConfig = {
+    description: document.getElementById('task-objective').value
+  };
+  
+  console.log('Configuration data gathered:', {
+    modelConfig,
+    personalityConfig,
+    taskConfig
+  });
+  
+  try {
+    console.log('Sending configuration to backend...');
+    const response = await fetch('/api/playground/config', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        modelConfig,
+        personalityConfig,
+        taskConfig
+      })
+    });
+    
+    console.log('Response received from backend:', response.status, response.statusText);
+    const result = await response.json();
+    console.log('Backend response data:', result);
+    
+    if (result.status === 'success') {
+      console.log('Configuration saved successfully!');
+      // Show success message
+      const button = document.getElementById('save-settings');
+      const originalText = button.textContent;
+      button.textContent = 'Saved!';
+      button.classList.add('bg-green-600', 'hover:bg-green-700');
+      button.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+      
+      setTimeout(() => {
+        button.textContent = originalText;
+        button.classList.remove('bg-green-600', 'hover:bg-green-700');
+        button.classList.add('bg-blue-600', 'hover:bg-blue-700');
+      }, 2000);
+    } else {
+      console.error('Backend returned error:', result.message);
+      throw new Error(result.message || 'Failed to save configuration');
+    }
+  } catch (error) {
+    console.error('Error saving configuration:', error);
+    
+    // Show error message
+    const button = document.getElementById('save-settings');
+    const originalText = button.textContent;
+    button.textContent = 'Error!';
+    button.classList.add('bg-red-600', 'hover:bg-red-700');
+    button.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+    
+    setTimeout(() => {
+      button.textContent = originalText;
+      button.classList.remove('bg-red-600', 'hover:bg-red-700');
+      button.classList.add('bg-blue-600', 'hover:bg-blue-700');
+    }, 3000);
+  }
 });
 
 // Chat logic (same as before, but with Tailwind styling)
