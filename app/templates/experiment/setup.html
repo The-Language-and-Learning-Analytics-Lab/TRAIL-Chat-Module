@@ -68,6 +68,22 @@
             </div>
         </div>
     </div>
+    
+    <div class="card mt-4">
+        <div class="card-body">
+            <h2 class="mb-4">Broadcast Message</h2>
+            <p class="text-muted">Send a message to all active chatrooms in the current experiment.</p>
+            <form id="broadcastForm">
+                <div class="mb-3">
+                    <label for="broadcast_message" class="form-label">Message</label>
+                    <textarea class="form-control" id="broadcast_message" name="broadcast_message" rows="4" required></textarea>
+                    <div class="form-text">This message will be sent to all chatrooms as a system message.</div>
+                </div>
+                <button type="submit" class="btn btn-primary">Send Broadcast</button>
+            </form>
+            <div id="broadcastResult" class="mt-3" style="display: none;"></div>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -127,6 +143,42 @@ document.getElementById('setupForm').addEventListener('submit', async (e) => {
         }
     } catch (error) {
         alert('Error setting up experiment: ' + error);
+    }
+});
+
+// Handle broadcast form submission
+document.getElementById('broadcastForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const message = document.getElementById('broadcast_message').value.trim();
+    if (!message) {
+        alert('Please enter a message to broadcast');
+        return;
+    }
+    
+    const broadcastResult = document.getElementById('broadcastResult');
+    broadcastResult.style.display = 'block';
+    broadcastResult.innerHTML = '<div class="alert alert-info">Sending broadcast...</div>';
+    
+    try {
+        const response = await fetch('/experiment/broadcast', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ message: message })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            broadcastResult.innerHTML = `<div class="alert alert-success">Broadcast sent successfully to ${data.rooms_sent} chatroom(s)!</div>`;
+            document.getElementById('broadcast_message').value = '';
+        } else {
+            broadcastResult.innerHTML = `<div class="alert alert-danger">Error: ${data.error}</div>`;
+        }
+    } catch (error) {
+        broadcastResult.innerHTML = `<div class="alert alert-danger">Error sending broadcast: ${error}</div>`;
     }
 });
 </script>

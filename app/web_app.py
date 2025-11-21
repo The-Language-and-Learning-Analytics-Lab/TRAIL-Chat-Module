@@ -48,6 +48,9 @@ def create_app():
     # Register socket handlers
     register_socket_handlers(socketio)
     
+    # Store socketio instance in app config for route access
+    app.config['socketio'] = socketio
+    
     @app.route('/')
     def index():
         """Render the main page"""

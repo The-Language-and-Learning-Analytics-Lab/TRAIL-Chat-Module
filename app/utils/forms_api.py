@@ -35,13 +35,43 @@ class GoogleFormsAPI:
     
     def _get_forms_service(self):
         """Get or refresh the Google Forms service."""
-        # Get credentials from environment variable
-        credentials_json = os.getenv('CREDENTIALS')
-        if not credentials_json:
-            raise ValueError("CREDENTIALS environment variable not set")
+        credentials_info = None
         
-        # Parse the credentials JSON
-        credentials_info = json.loads(credentials_json)
+        # First, try to get credentials from environment variable
+        credentials_json = os.getenv('CREDENTIALS')
+        if credentials_json:
+            # Parse the credentials JSON from environment variable
+            credentials_info = json.loads(credentials_json)
+        else:
+            # If not in environment variable, try to read from file
+            credentials_file = os.getenv('CREDENTIALS_FILE', 'human-ai-teaming-457102-5fd81483dd4c.json')
+            
+            # Determine the actual file path
+            if os.path.isabs(credentials_file):
+                # Absolute path provided
+                file_path = credentials_file
+            else:
+                # Relative path - try project root first, then current directory
+                project_root = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+                file_path = os.path.join(project_root, credentials_file)
+                
+                # If not found in project root, try current working directory
+                if not os.path.exists(file_path):
+                    file_path = credentials_file
+            
+            # Check if file exists
+            if not os.path.exists(file_path):
+                raise ValueError(
+                    "CREDENTIALS environment variable not set and credentials file not found. "
+                    f"Please set CREDENTIALS environment variable or place credentials file at: {file_path}"
+                )
+            
+            # Read credentials from file
+            try:
+                with open(file_path, 'r') as f:
+                    credentials_info = json.load(f)
+            except Exception as e:
+                raise ValueError(f"Error reading credentials file {file_path}: {str(e)}")
         
         # Check if it's a service account
         if self._is_service_account(credentials_info):

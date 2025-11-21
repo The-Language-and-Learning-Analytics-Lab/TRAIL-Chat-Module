@@ -1,9 +1,13 @@
 from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for, current_app
 from ..services.experiment_manager import ExperimentManager
 from ..models.web_config import WebBotConfig
+from ..models.models import Message
 import time
 import os
 from functools import wraps
+import logging
+
+logger = logging.getLogger(__name__)
 
 experiment_bp = Blueprint('experiment', __name__)
 
@@ -182,4 +186,89 @@ def team_info(team_id):
     return jsonify({
         'team_id': team_id,
         'members': members
-    }) 
+    })
+
+@experiment_bp.route('/broadcast', methods=['POST'])
+@setup_auth_required
+def broadcast_message():
+    """Broadcast a message to all active chatrooms"""
+    try:
+        data = request.get_json()
+        message = data.get('message', '').strip()
+        
+        if not message:
+            return jsonify({
+                'success': False,
+                'error': 'Message cannot be empty'
+            }), 400
+        
+        # Get socketio instance from app config
+        socketio = current_app.config.get('socketio')
+        if not socketio:
+            return jsonify({
+                'success': False,
+                'error': 'SocketIO not initialized'
+            }), 500
+        
+        # Get experiment manager and all rooms
+        experiment_manager = get_experiment_manager()
+        rooms = experiment_manager.experiment_data.get('rooms', {})
+        
+        if not rooms:
+            return jsonify({
+                'success': False,
+                'error': 'No active rooms found'
+            }), 404
+        
+        # Create broadcast message data
+        timestamp = time.time()
+        message_data = {
+            'user': 'System',
+            'user_id': 'system',
+            'text': message,
+            'timestamp': timestamp,
+            'message_id': f"system:broadcast:{timestamp}"
+        }
+        
+        # Broadcast to all rooms
+        rooms_sent = 0
+        db_manager = experiment_manager.config.db_manager
+        
+        for room_name in rooms.keys():
+            try:
+                # Emit message via SocketIO
+                socketio.emit('message', message_data, room=room_name)
+                
+                # Save message to database for persistence
+                try:
+                    broadcast_msg = Message(
+                        user_id='system',
+                        channel_name=room_name,
+                        content=message,
+                        ts=timestamp,
+                        role='system',
+                        type='chat'
+                    )
+                    db_manager.save_message(broadcast_msg)
+                    logger.info(f"Saved broadcast message to database for room {room_name}")
+                except Exception as db_error:
+                    logger.error(f"Error saving broadcast message to database for room {room_name}: {str(db_error)}")
+                    # Continue even if database save fails
+                
+                rooms_sent += 1
+                logger.info(f"Broadcast message sent to room {room_name}")
+            except Exception as e:
+                logger.error(f"Error sending broadcast to room {room_name}: {str(e)}")
+        
+        return jsonify({
+            'success': True,
+            'rooms_sent': rooms_sent,
+            'total_rooms': len(rooms)
+        })
+        
+    except Exception as e:
+        current_app.logger.error(f"Error broadcasting message: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500 
