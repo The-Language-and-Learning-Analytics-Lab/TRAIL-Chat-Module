@@ -60,6 +60,9 @@ class TrailChatAppStack(Stack):
 
         # Attach the managed policy for read-only access to ECR (if only pulling images)
         role.add_managed_policy(iam.ManagedPolicy.from_aws_managed_policy_name("AmazonEC2ContainerRegistryReadOnly"))
+        
+        # Add S3 access for data backups
+        role.add_managed_policy(iam.ManagedPolicy.from_aws_managed_policy_name("AmazonS3FullAccess"))
 
         # Reference existing ECR repository
         repository = ecr.Repository.from_repository_attributes(self, "ExistingTrailChatAppRepository",
@@ -92,7 +95,7 @@ class TrailChatAppStack(Stack):
             "sleep 10",
             f"aws ecr get-login-password --region {region} | docker login --username AWS --password-stdin {ecr_domain} || exit 1",
             f"docker pull {repository.repository_uri}:latest || exit 1",
-            f'docker run -d --name trail-chat --restart unless-stopped -p 3000:3000 {repository.repository_uri}:latest'
+            f'docker run -d --name trail-chat --restart unless-stopped -p 3000:3000 -e AWS_REGION={region} {repository.repository_uri}:latest'
         )
 
 

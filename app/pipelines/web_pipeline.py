@@ -254,11 +254,33 @@ class WebPipeline(BasePipeline):
             else:
                 self.personality = default_personality
         
-        # Initialize action manager with personality
-        self.action_manager = ActionManager(config, self.personality)
+        # Get AI nickname if available
+        ai_nickname = None
+        if room_name:
+            # Try to get from database first
+            try:
+                ai_nickname = self.db_manager.get_user_nickname('assistant')
+            except Exception as e:
+                logger.debug(f"Could not get AI nickname from database: {str(e)}")
+            
+            # If not in database, try to get from active_rooms
+            if not ai_nickname:
+                try:
+                    from ..state import active_rooms
+                    from ..utils.user_cache import get_ai_nickname
+                    if room_name in active_rooms:
+                        ai_nickname = get_ai_nickname(active_rooms[room_name])
+                except Exception as e:
+                    logger.debug(f"Could not get AI nickname from active_rooms: {str(e)}")
+            
+            if ai_nickname:
+                logger.info(f"Using AI nickname: {ai_nickname} for room {room_name}")
         
-        # Initialize response generator with personality and task
-        self.response_generator = ResponseGenerator(config, self.personality, self.task)
+        # Initialize action manager with personality and AI nickname
+        self.action_manager = ActionManager(config, self.personality, ai_nickname=ai_nickname)
+        
+        # Initialize response generator with personality, task, and AI nickname
+        self.response_generator = ResponseGenerator(config, self.personality, self.task, ai_nickname=ai_nickname)
         
         # Load experiment end time if available
         if room_name:
@@ -512,6 +534,37 @@ class WebPipeline(BasePipeline):
             # Step 3: Decide whether to respond
             logger.info("Step 3: Deciding whether to respond")
             should_respond = self.action_manager.should_respond(context)
+            
+            # Step 3.5: Update AI nickname if available (in case it was set after initialization)
+            if self.room_name:
+                ai_nickname = None
+                # Try to get from database first
+                try:
+                    ai_nickname = self.db_manager.get_user_nickname('assistant')
+                except Exception as e:
+                    logger.debug(f"Could not get AI nickname from database: {str(e)}")
+                
+                # If not in database, try to get from active_rooms
+                if not ai_nickname:
+                    try:
+                        from ..state import active_rooms
+                        from ..utils.user_cache import get_ai_nickname
+                        if self.room_name in active_rooms:
+                            ai_nickname = get_ai_nickname(active_rooms[self.room_name])
+                    except Exception as e:
+                        logger.debug(f"Could not get AI nickname from active_rooms: {str(e)}")
+                
+                # Update if we found a nickname and it's different
+                if ai_nickname:
+                    # Update response generator if nickname changed
+                    if ai_nickname != self.response_generator.ai_nickname:
+                        logger.info(f"Updating AI nickname in ResponseGenerator to: {ai_nickname}")
+                        self.response_generator.update_ai_nickname(ai_nickname)
+                    
+                    # Update action manager if nickname changed
+                    if ai_nickname != self.action_manager.ai_nickname:
+                        logger.info(f"Updating AI nickname in ActionManager to: {ai_nickname}")
+                        self.action_manager.update_ai_nickname(ai_nickname)
             
             # Step 4: Generate response if needed
             response = None

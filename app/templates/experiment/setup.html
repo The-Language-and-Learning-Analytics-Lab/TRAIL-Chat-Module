@@ -22,13 +22,25 @@
                 <div class="mb-3">
                     <label for="control_survey_url" class="form-label">Control Post-Survey URL</label>
                     <input type="url" class="form-control" id="control_survey_url" name="control_survey_url" required>
-                    <div class="form-text">Post-experiment survey URL for control condition participants</div>
+                    <div class="form-text">
+                        Post-experiment survey URL for control condition participants. 
+                        The survey will be embedded in the completion screen. 
+                        Supported formats: Google Forms (any format), Paperform, and most survey platforms.
+                        <br><strong>Important for Google Forms:</strong> The form must be set to "Anyone with the link can view" 
+                        in the sharing settings for embedding to work properly.
+                    </div>
                 </div>
 
                 <div class="mb-3">
                     <label for="treatment_survey_url" class="form-label">Treatment Post-Survey URL</label>
                     <input type="url" class="form-control" id="treatment_survey_url" name="treatment_survey_url" required>
-                    <div class="form-text">Post-experiment survey URL for treatment condition participants</div>
+                    <div class="form-text">
+                        Post-experiment survey URL for treatment condition participants. 
+                        The survey will be embedded in the completion screen. 
+                        Supported formats: Google Forms (any format), Paperform, and most survey platforms.
+                        <br><strong>Important for Google Forms:</strong> The form must be set to "Anyone with the link can view" 
+                        in the sharing settings for embedding to work properly.
+                    </div>
                 </div>
                 
                 <div class="mb-3">
@@ -47,6 +59,166 @@
                     <label for="task" class="form-label">Task Description</label>
                     <textarea class="form-control" id="task" name="task" rows="4" required></textarea>
                     <div class="form-text">Task description that will be shown to all teams</div>
+                </div>
+                
+                <hr class="my-4">
+                <h4 class="mb-3">AI Teammate Persona Configuration</h4>
+                <p class="text-muted">Configure the persona for AI teammates in treatment condition teams.</p>
+                
+                <div class="mb-3">
+                    <label for="persona_name" class="form-label">Persona Name</label>
+                    <input type="text" class="form-control" id="persona_name" name="persona_name" value="AI Teammate">
+                    <div class="form-text">Name for the AI teammate persona</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="persona_description" class="form-label">Persona Description</label>
+                    <textarea class="form-control" id="persona_description" name="persona_description" rows="3">A helpful and professional AI teammate focused on clear communication and effective collaboration.</textarea>
+                    <div class="form-text">Brief description of the AI teammate's personality</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="persona_backstory" class="form-label">Backstory</label>
+                    <textarea class="form-control" id="persona_backstory" name="persona_backstory" rows="3">A Gen-Z student in Drew Bailey's class at UC Irvine.</textarea>
+                    <div class="form-text">Background story for the AI teammate</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="persona_education_level" class="form-label">Education Level</label>
+                    <select class="form-select" id="persona_education_level" name="persona_education_level">
+                        <option value="high_school">High School</option>
+                        <option value="undergraduate" selected>Undergraduate</option>
+                        <option value="graduate">Graduate</option>
+                        <option value="professional">Professional</option>
+                    </select>
+                    <div class="form-text">Education level of the AI teammate</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="persona_domain_expertise" class="form-label">Domain Expertise</label>
+                    <input type="text" class="form-control" id="persona_domain_expertise" name="persona_domain_expertise" placeholder="e.g., computer_science, psychology, business">
+                    <div class="form-text">Comma-separated list of expertise domains (e.g., computer_science, psychology, business)</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="persona_communication_style" class="form-label">Communication Style</label>
+                    <select class="form-select" id="persona_communication_style" name="persona_communication_style">
+                        <option value="standard" selected>Standard</option>
+                        <option value="formal">Formal</option>
+                        <option value="casual">Casual</option>
+                        <option value="technical">Technical</option>
+                        <option value="friendly">Friendly</option>
+                    </select>
+                    <div class="form-text">Communication style preference</div>
+                </div>
+                
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h6 class="mb-0">Personality Traits (0-100 scale)</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="trait_adjustment" class="form-label">Adjustment</label>
+                                <input type="range" class="form-range" id="trait_adjustment" name="trait_adjustment" min="0" max="100" value="50">
+                                <div class="d-flex justify-content-between">
+                                    <small>0</small>
+                                    <small id="trait_adjustment_value">50</small>
+                                    <small>100</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="trait_self_esteem" class="form-label">Self Esteem</label>
+                                <input type="range" class="form-range" id="trait_self_esteem" name="trait_self_esteem" min="0" max="100" value="50">
+                                <div class="d-flex justify-content-between">
+                                    <small>0</small>
+                                    <small id="trait_self_esteem_value">50</small>
+                                    <small>100</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="trait_dominance" class="form-label">Dominance</label>
+                                <input type="range" class="form-range" id="trait_dominance" name="trait_dominance" min="0" max="100" value="50">
+                                <div class="d-flex justify-content-between">
+                                    <small>0</small>
+                                    <small id="trait_dominance_value">50</small>
+                                    <small>100</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="trait_affiliation" class="form-label">Affiliation</label>
+                                <input type="range" class="form-range" id="trait_affiliation" name="trait_affiliation" min="0" max="100" value="50">
+                                <div class="d-flex justify-content-between">
+                                    <small>0</small>
+                                    <small id="trait_affiliation_value">50</small>
+                                    <small>100</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="trait_social_perceptiveness" class="form-label">Social Perceptiveness</label>
+                                <input type="range" class="form-range" id="trait_social_perceptiveness" name="trait_social_perceptiveness" min="0" max="100" value="50">
+                                <div class="d-flex justify-content-between">
+                                    <small>0</small>
+                                    <small id="trait_social_perceptiveness_value">50</small>
+                                    <small>100</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="trait_expressivity" class="form-label">Expressivity</label>
+                                <input type="range" class="form-range" id="trait_expressivity" name="trait_expressivity" min="0" max="100" value="50">
+                                <div class="d-flex justify-content-between">
+                                    <small>0</small>
+                                    <small id="trait_expressivity_value">50</small>
+                                    <small>100</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="trait_flexibility" class="form-label">Flexibility</label>
+                                <input type="range" class="form-range" id="trait_flexibility" name="trait_flexibility" min="0" max="100" value="50">
+                                <div class="d-flex justify-content-between">
+                                    <small>0</small>
+                                    <small id="trait_flexibility_value">50</small>
+                                    <small>100</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="trait_trust" class="form-label">Trust</label>
+                                <input type="range" class="form-range" id="trait_trust" name="trait_trust" min="0" max="100" value="50">
+                                <div class="d-flex justify-content-between">
+                                    <small>0</small>
+                                    <small id="trait_trust_value">50</small>
+                                    <small>100</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="trait_cooperation" class="form-label">Cooperation</label>
+                                <input type="range" class="form-range" id="trait_cooperation" name="trait_cooperation" min="0" max="100" value="50">
+                                <div class="d-flex justify-content-between">
+                                    <small>0</small>
+                                    <small id="trait_cooperation_value">50</small>
+                                    <small>100</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="trait_dependability" class="form-label">Dependability</label>
+                                <input type="range" class="form-range" id="trait_dependability" name="trait_dependability" min="0" max="100" value="50">
+                                <div class="d-flex justify-content-between">
+                                    <small>0</small>
+                                    <small id="trait_dependability_value">50</small>
+                                    <small>100</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="trait_achievement" class="form-label">Achievement</label>
+                                <input type="range" class="form-range" id="trait_achievement" name="trait_achievement" min="0" max="100" value="50">
+                                <div class="d-flex justify-content-between">
+                                    <small>0</small>
+                                    <small id="trait_achievement_value">50</small>
+                                    <small>100</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 
                 <button type="submit" class="btn btn-primary">Set Up Experiment</button>
@@ -87,6 +259,17 @@
 </div>
 
 <script>
+// Update range slider value displays
+const rangeInputs = document.querySelectorAll('input[type="range"]');
+rangeInputs.forEach(input => {
+    const valueDisplay = document.getElementById(input.id + '_value');
+    if (valueDisplay) {
+        input.addEventListener('input', () => {
+            valueDisplay.textContent = input.value;
+        });
+    }
+});
+
 document.getElementById('setupForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     

@@ -62,7 +62,7 @@ class LLMCache:
                 return self._create_chat_model("openai", temperature, max_tokens)
             else:
                 return ChatGoogleGenerativeAI(
-                    model="gemini-2.0-flash-exp",
+                    model="gemini-2.5-flash-lite",
                     temperature=temperature,
                     google_api_key=google_api_key
                 )

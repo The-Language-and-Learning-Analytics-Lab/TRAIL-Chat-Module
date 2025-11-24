@@ -8,6 +8,7 @@ from ..models.web_config import WebBotConfig
 from ..pipelines.web_pipeline import WebPipeline
 from ..pipelines.control_pipeline import ControlPipeline
 from ..services.personality import default_personality
+from ..models.personality_models import Persona, PersonalityTraits
 from names_generator import generate_name
 from ..state import active_rooms
 from ..utils.utils import create_room_dict
@@ -193,7 +194,7 @@ class ExperimentManager:
             json.dump(self.experiment_data, f, indent=2)
         logger.info(f"Saved experiment data to {data_file}")
     
-    def setup_experiment(self, form_url, team_size, task, timer, answer_sheet_url=None, control_survey_url=None, treatment_survey_url=None):
+    def setup_experiment(self, form_url, team_size, task, timer, answer_sheet_url=None, control_survey_url=None, treatment_survey_url=None, persona_config=None):
         """Set up a new experiment with teams and room assignments
         
         Args:
@@ -204,6 +205,7 @@ class ExperimentManager:
             answer_sheet_url (str, optional): URL for submitting answers
             control_survey_url (str, optional): Post-survey URL for control condition
             treatment_survey_url (str, optional): Post-survey URL for treatment condition
+            persona_config (dict, optional): Configuration for AI teammate persona
             
         Returns:
             Dict: Experiment information including team assignments and room details
@@ -211,10 +213,34 @@ class ExperimentManager:
         try:
             logger.info("Starting experiment setup")
             
+            # Stop and clear all existing pipelines first
+            logger.info("Stopping existing pipelines before setting up new experiment")
+            for room_name, pipeline in list(self.active_pipelines.items()):
+                try:
+                    if pipeline:
+                        logger.info(f"Stopping pipeline for room {room_name}")
+                        pipeline.stop()
+                except Exception as e:
+                    logger.error(f"Error stopping pipeline for room {room_name}: {str(e)}")
+            
             # Clear all previous experiment data
             self.experiment_data = {}
             self.active_pipelines.clear()
             active_rooms.clear()
+            
+            # Reset consent processor state (clear used nicknames)
+            if hasattr(self.consent_processor, '_used_nicknames'):
+                self.consent_processor._used_nicknames.clear()
+                logger.info("Cleared consent processor used nicknames")
+            
+            # Delete the experiment data JSON file to prevent stale data
+            data_file = os.path.join(self.experiment_data_dir, 'experiment_data.json')
+            try:
+                if os.path.exists(data_file):
+                    os.remove(data_file)
+                    logger.info(f"Deleted existing experiment data file: {data_file}")
+            except Exception as e:
+                logger.warning(f"Could not delete experiment data file: {str(e)}")
             
             # Clear database tables
             try:
@@ -227,6 +253,36 @@ class ExperimentManager:
             
             # Process consent form and create team assignments
             assignments_df = self.consent_processor.process_consent_form(form_url, team_size)
+            
+            # Create persona from config if provided, otherwise use default
+            if persona_config:
+                traits = PersonalityTraits(
+                    adjustment=persona_config.get('personality_traits', {}).get('adjustment', 50),
+                    self_esteem=persona_config.get('personality_traits', {}).get('self_esteem', 50),
+                    dominance=persona_config.get('personality_traits', {}).get('dominance', 50),
+                    affiliation=persona_config.get('personality_traits', {}).get('affiliation', 50),
+                    social_perceptiveness=persona_config.get('personality_traits', {}).get('social_perceptiveness', 50),
+                    expressivity=persona_config.get('personality_traits', {}).get('expressivity', 50),
+                    flexibility=persona_config.get('personality_traits', {}).get('flexibility', 50),
+                    trust=persona_config.get('personality_traits', {}).get('trust', 50),
+                    cooperation=persona_config.get('personality_traits', {}).get('cooperation', 50),
+                    dependability=persona_config.get('personality_traits', {}).get('dependability', 50),
+                    achievement=persona_config.get('personality_traits', {}).get('achievement', 50)
+                )
+                experiment_persona = Persona(
+                    name=persona_config.get('name', 'AI Teammate'),
+                    description=persona_config.get('description', 'A helpful and professional AI teammate.'),
+                    backstory=persona_config.get('backstory', ''),
+                    personality_traits=traits,
+                    education_level=persona_config.get('education_level', 'undergraduate'),
+                    domain_expertise=persona_config.get('domain_expertise', []),
+                    communication_style=persona_config.get('communication_style', 'standard'),
+                    response_characteristics={'response_length': 'medium'}
+                )
+                logger.info(f"Created custom persona: {experiment_persona.name}")
+            else:
+                experiment_persona = default_personality
+                logger.info("Using default persona")
             
             # Generate experiment ID
             experiment_id = f"exp_{int(time.time())}"
@@ -274,6 +330,9 @@ class ExperimentManager:
                 'user_assignments': {}
             }
             
+            # Get current time for user timestamps
+            current_time = time.time()
+            
             # Process each team
             for team_id in assignments_df['team_id'].unique():
                 team_data = assignments_df[assignments_df['team_id'] == team_id]
@@ -303,21 +362,6 @@ class ExperimentManager:
                             'nickname': ai_nickname,
                             'role': 'ai'
                         })
-                        
-                        # Save AI user to database
-                        try:
-                            pipeline.db_manager.save_user({
-                                'user_id': 'assistant',
-                                'email': 'assistant',
-                                'nickname': ai_nickname,
-                                'room_id': room_name,
-                                'team_id': team_id,
-                                'condition': condition,
-                                'timestamp': current_time
-                            })
-                            logger.info(f"Added AI user {ai_nickname} to users table for room {room_name}")
-                        except Exception as e:
-                            logger.error(f"Error adding AI user to database: {str(e)}")
                 
                 # Save team to database
                 team_db_data = {
@@ -332,9 +376,28 @@ class ExperimentManager:
                 
                 # Create appropriate pipeline based on condition
                 if condition == 'treatment':
-                    pipeline = WebPipeline(self.config, room_name, task, personality=default_personality)
+                    pipeline = WebPipeline(self.config, room_name, task, personality=experiment_persona)
                 else:  # control
                     pipeline = ControlPipeline(self.config, room_name, task)
+                
+                # Save AI user to database after pipeline is created (for treatment teams)
+                if condition == 'treatment':
+                    ai_row = team_data[team_data['respondent_email'] == 'assistant']
+                    if not ai_row.empty:
+                        ai_nickname = ai_row['nickname'].iloc[0]
+                        try:
+                            self.config.db_manager.save_user({
+                                'user_id': 'assistant',
+                                'email': 'assistant',
+                                'nickname': ai_nickname,
+                                'room_id': room_name,
+                                'team_id': team_id,
+                                'condition': condition,
+                                'timestamp': current_time
+                            })
+                            logger.info(f"Added AI user {ai_nickname} to users table for room {room_name}")
+                        except Exception as e:
+                            logger.error(f"Error adding AI user to database: {str(e)}")
                 
                 # Store pipeline in both dictionaries
                 self.active_pipelines[room_name] = pipeline
@@ -369,7 +432,6 @@ class ExperimentManager:
                 }
                 
                 # Initialize all users in the database
-                current_time = time.time()
                 for email, nickname in zip(team_data['respondent_email'], team_data['nickname']):
                     try:
                         pipeline.db_manager.save_user({
@@ -431,16 +493,28 @@ class ExperimentManager:
         Returns:
             Optional[Dict]: Room information if found, None otherwise
         """
+        # Check if experiment_data has the required structure
+        if not self.experiment_data or 'user_assignments' not in self.experiment_data:
+            logger.warning("Experiment data not properly initialized - no user_assignments found")
+            return None
+        
         if email in self.experiment_data['user_assignments']:
             assignment = self.experiment_data['user_assignments'][email]
-            room_info = self.experiment_data['rooms'][assignment['room_name']]
+            room_name = assignment['room_name']
+            
+            # Check if room exists in rooms dict
+            if 'rooms' not in self.experiment_data or room_name not in self.experiment_data['rooms']:
+                logger.warning(f"Room {room_name} not found in experiment data for user {email}")
+                return None
+            
+            room_info = self.experiment_data['rooms'][room_name]
             return {
-                'room_name': assignment['room_name'],
+                'room_name': room_name,
                 'nickname': assignment['nickname'],
                 'team_id': assignment['team_id'],
                 'condition': assignment['condition'],
-                'task': room_info['task'],
-                'duration_minutes': room_info['duration_minutes']
+                'task': room_info.get('task'),
+                'duration_minutes': room_info.get('duration_minutes')
             }
         return None
     

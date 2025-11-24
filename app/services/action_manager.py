@@ -1,17 +1,19 @@
 from typing import Dict, List, Optional
 import logging
 from ..models.models import Message, BotConfig
-from ..models.personality_models import Personality
+from ..models.personality_models import Persona
+from ..services.personality import Personality  # Backward compatibility alias
 from ..utils.llm_cache import LLMCache
 from ..utils.message_utils import format_context_for_api
 
 logger = logging.getLogger(__name__)
 
 class ActionManager:
-    def __init__(self, config: BotConfig, personality: Optional[Personality] = None):
+    def __init__(self, config: BotConfig, personality: Optional[Personality] = None, ai_nickname: Optional[str] = None):
         self.config = config
         self.llm_cache = LLMCache(cache_dir="cache/decisions")
         self.personality = personality  # Keep personality but don't use in prompt
+        self.ai_nickname = ai_nickname
         
     def should_respond(self, context: Dict) -> bool:
         """Decide whether to respond based on conversation context
@@ -26,8 +28,11 @@ class ActionManager:
             # Format all context messages using utility function
             formatted_messages = format_context_for_api(context)
             
+            # Get the action prompt with nickname if available
+            action_prompt = self._get_action_prompt()
+            
             # Start with system message
-            messages = [{"role": "system", "content": self.ACTION_PROMPT}]
+            messages = [{"role": "system", "content": action_prompt}]
             
             # Add each conversation message separately
             for msg in formatted_messages:
@@ -51,6 +56,21 @@ class ActionManager:
         except Exception as e:
             logger.error(f"Error in should_respond: {str(e)}", exc_info=True)
             return False  # Default to not responding if there's an error
+    
+    def _get_action_prompt(self) -> str:
+        """Get the action prompt with nickname information if available"""
+        prompt = self.ACTION_PROMPT
+        
+        # Add nickname information if available
+        if self.ai_nickname:
+            nickname_section = f"\n\nYour Nickname:\nYour teammates know you as \"{self.ai_nickname}\". When deciding whether to respond, consider that this is how you're identified in the conversation. If someone addresses you by this name or mentions it, that's a strong signal that you should respond."
+            prompt = prompt + nickname_section
+        
+        return prompt
+    
+    def update_ai_nickname(self, ai_nickname: Optional[str]):
+        """Update the AI nickname"""
+        self.ai_nickname = ai_nickname
 
     ACTION_PROMPT = """You are the decision-making system for an AI teammate participating in a team conversation. Your role is to help the AI participate naturally in discussions while maintaining a good balance of engagement.
 

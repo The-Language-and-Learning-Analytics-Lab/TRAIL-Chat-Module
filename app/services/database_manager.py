@@ -5,7 +5,8 @@ from typing import Dict, Optional, List
 from datetime import datetime
 from ..models.models import Message, BotConfig
 from ..models.memory_models import LongTermMemory
-from ..services.personality import Personality
+from ..models.personality_models import Persona
+from ..services.personality import Personality  # Backward compatibility
 from gevent.lock import BoundedSemaphore
 import json
 from pathlib import Path
@@ -620,7 +621,7 @@ class DatabaseManager:
             logger.error(f"Error retrieving message history: {str(e)}")
             return []
 
-    def save_persona(self, channel_name: str, personality: Personality) -> bool:
+    def save_persona(self, channel_name: str, persona: Persona) -> bool:
         """Save or update a persona for a channel"""
         with self.lock:
             db_path = self._get_db_path()
@@ -630,28 +631,52 @@ class DatabaseManager:
             try:
                 current_time = time.time()
                 
-                # Convert personality to dictionary format and then to JSON
-                personality_dict = personality.to_dict()
-                traits = json.dumps(personality_dict["traits"])
-                response_characteristics = json.dumps(personality_dict["response_characteristics"])
-                communication_style = personality_dict.get("communication_style", "standard") 
+                # Convert persona to dictionary format and then to JSON
+                persona_dict = persona.to_dict()
+                personality_traits = json.dumps(persona_dict["personality_traits"])
+                response_characteristics = json.dumps(persona_dict["response_characteristics"])
+                domain_expertise = json.dumps(persona_dict["domain_expertise"])
+                communication_style = persona_dict.get("communication_style", "standard")
+                backstory = persona_dict.get("backstory", "")
+                education_level = persona_dict.get("education_level", "undergraduate")
                 
-                # Try to update existing persona
-                cursor.execute("""
-                    INSERT OR REPLACE INTO personas (
-                        channel_name, name, description, traits, 
-                        response_characteristics, communication_style,
-                        created_at, updated_at
-                    ) VALUES (
-                        ?, ?, ?, ?, ?, ?, 
-                        COALESCE((SELECT created_at FROM personas WHERE channel_name = ?), ?),
-                        ?
-                    )
-                """, (
-                    channel_name, personality.name, personality.description,
-                    traits, response_characteristics, communication_style,
-                    channel_name, current_time, current_time
-                ))
+                # Check if personas table has new columns, if not we'll need to handle migration
+                # For now, we'll try to insert with all fields
+                try:
+                    cursor.execute("""
+                        INSERT OR REPLACE INTO personas (
+                            channel_name, name, description, traits, 
+                            response_characteristics, communication_style,
+                            backstory, education_level, domain_expertise,
+                            created_at, updated_at
+                        ) VALUES (
+                            ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                            COALESCE((SELECT created_at FROM personas WHERE channel_name = ?), ?),
+                            ?
+                        )
+                    """, (
+                        channel_name, persona.name, persona.description,
+                        personality_traits, response_characteristics, communication_style,
+                        backstory, education_level, domain_expertise,
+                        channel_name, current_time, current_time
+                    ))
+                except sqlite3.OperationalError:
+                    # Fallback to old schema if new columns don't exist
+                    cursor.execute("""
+                        INSERT OR REPLACE INTO personas (
+                            channel_name, name, description, traits, 
+                            response_characteristics, communication_style,
+                            created_at, updated_at
+                        ) VALUES (
+                            ?, ?, ?, ?, ?, ?, 
+                            COALESCE((SELECT created_at FROM personas WHERE channel_name = ?), ?),
+                            ?
+                        )
+                    """, (
+                        channel_name, persona.name, persona.description,
+                        personality_traits, response_characteristics, communication_style,
+                        channel_name, current_time, current_time
+                    ))
                 
                 conn.commit()
                 logger.info(f"Saved persona for channel {channel_name}")
@@ -664,39 +689,95 @@ class DatabaseManager:
                 cursor.close()
                 conn.close()
 
-    def load_persona(self, channel_name: str) -> Optional[Personality]:
+    def load_persona(self, channel_name: str) -> Optional[Persona]:
         """Load a persona for a channel"""
         db_path = self._get_db_path()
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
         
         try:
-            cursor.execute("""
-                SELECT name, description, traits, response_characteristics, communication_style
-                FROM personas
-                WHERE channel_name = ?
-            """, (channel_name,))
+            # Try to select with new columns first
+            try:
+                cursor.execute("""
+                    SELECT name, description, traits, response_characteristics, 
+                           communication_style, backstory, education_level, domain_expertise
+                    FROM personas
+                    WHERE channel_name = ?
+                """, (channel_name,))
+                row = cursor.fetchone()
+                
+                if row:
+                    name, description, traits_json, resp_char_json, communication_style, \
+                    backstory, education_level, domain_expertise_json = row
+                    
+                    # Parse JSON strings back to dictionaries
+                    personality_traits = json.loads(traits_json)
+                    response_characteristics = json.loads(resp_char_json)
+                    domain_expertise = json.loads(domain_expertise_json) if domain_expertise_json else []
+                    
+                    # Create persona dictionary and convert to Persona object
+                    persona_dict = {
+                        "name": name,
+                        "description": description,
+                        "backstory": backstory or "",
+                        "personality_traits": personality_traits,
+                        "education_level": education_level or "undergraduate",
+                        "domain_expertise": domain_expertise,
+                        "response_characteristics": response_characteristics,
+                        "communication_style": communication_style or "standard"
+                    }
+                    
+                    return Persona.from_dict(persona_dict)
+            except sqlite3.OperationalError:
+                # Fallback to old schema
+                cursor.execute("""
+                    SELECT name, description, traits, response_characteristics, communication_style
+                    FROM personas
+                    WHERE channel_name = ?
+                """, (channel_name,))
+                row = cursor.fetchone()
+                
+                if row:
+                    name, description, traits_json, resp_char_json, communication_style = row
+                    
+                    # Parse JSON strings back to dictionaries
+                    traits = json.loads(traits_json)
+                    response_characteristics = json.loads(resp_char_json)
+                    
+                    # Handle migration from old format (categorical traits) to new format (numeric traits)
+                    # If traits are in old format (nested dicts with "low"/"medium"/"high"), convert them
+                    if isinstance(traits, dict) and any(isinstance(v, dict) for v in traits.values()):
+                        # Old format - convert to numeric
+                        personality_traits = {}
+                        for category, subcomponents in traits.items():
+                            for subcomponent, level in subcomponents.items():
+                                if level == "low":
+                                    personality_traits[subcomponent] = 25
+                                elif level == "medium":
+                                    personality_traits[subcomponent] = 50
+                                elif level == "high":
+                                    personality_traits[subcomponent] = 75
+                                else:
+                                    personality_traits[subcomponent] = 50
+                    else:
+                        # Already in new format or empty
+                        personality_traits = traits if isinstance(traits, dict) and all(isinstance(v, (int, float)) for v in traits.values()) else {}
+                    
+                    # Create persona dictionary and convert to Persona object
+                    persona_dict = {
+                        "name": name,
+                        "description": description,
+                        "backstory": "",
+                        "personality_traits": personality_traits,
+                        "education_level": "undergraduate",
+                        "domain_expertise": [],
+                        "response_characteristics": response_characteristics,
+                        "communication_style": communication_style or "standard"
+                    }
+                    
+                    return Persona.from_dict(persona_dict)
             
-            row = cursor.fetchone()
-            if not row:
-                return None
-            
-            name, description, traits_json, resp_char_json, communication_style = row
-            
-            # Parse JSON strings back to dictionaries
-            traits = json.loads(traits_json)
-            response_characteristics = json.loads(resp_char_json)
-            
-            # Create personality dictionary and convert to Personality object
-            personality_dict = {
-                "name": name,
-                "description": description,
-                "traits": traits,
-                "response_characteristics": response_characteristics,
-                "communication_style": communication_style or "standard"
-            }
-            
-            return Personality.from_dict(personality_dict)
+            return None
             
         except Exception as e:
             logger.error(f"Error loading persona: {str(e)}")
@@ -1073,10 +1154,29 @@ class DatabaseManager:
                 traits TEXT,
                 response_characteristics TEXT,
                 communication_style TEXT,
+                backstory TEXT,
+                education_level TEXT,
+                domain_expertise TEXT,
                 created_at REAL NOT NULL,
                 updated_at REAL NOT NULL
             )
             ''')
+            
+            # Migrate existing personas table to add new columns if they don't exist
+            try:
+                cursor.execute("ALTER TABLE personas ADD COLUMN backstory TEXT")
+            except sqlite3.OperationalError:
+                pass  # Column already exists
+            
+            try:
+                cursor.execute("ALTER TABLE personas ADD COLUMN education_level TEXT")
+            except sqlite3.OperationalError:
+                pass  # Column already exists
+            
+            try:
+                cursor.execute("ALTER TABLE personas ADD COLUMN domain_expertise TEXT")
+            except sqlite3.OperationalError:
+                pass  # Column already exists
             
             # Create message queue table if it doesn't exist
             cursor.execute('''

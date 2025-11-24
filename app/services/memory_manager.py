@@ -389,11 +389,36 @@ Using this previous context, {system_prompt}"""
                 return None
             
             try:
+                # Try to extract JSON from response (may be wrapped in markdown code blocks)
+                json_text = response.strip()
+                
+                # Remove markdown code blocks if present
+                if json_text.startswith("```"):
+                    # Find the first newline after ```
+                    first_newline = json_text.find("\n")
+                    if first_newline != -1:
+                        # Check if it's a json code block
+                        if "json" in json_text[:first_newline].lower():
+                            json_text = json_text[first_newline+1:]
+                        else:
+                            json_text = json_text[first_newline+1:]
+                    
+                    # Remove closing ```
+                    if json_text.endswith("```"):
+                        json_text = json_text[:-3]
+                    elif "```" in json_text:
+                        # Find last occurrence of ```
+                        last_block = json_text.rfind("```")
+                        json_text = json_text[:last_block]
+                
+                json_text = json_text.strip()
+                
                 # Parse JSON response
-                memory_dict = json.loads(response)
+                memory_dict = json.loads(json_text)
                 return memory_dict
-            except json.JSONDecodeError:
-                logger.error("Failed to parse memory response as JSON")
+            except json.JSONDecodeError as e:
+                logger.error(f"Failed to parse memory response as JSON: {str(e)}")
+                logger.debug(f"Response that failed to parse: {response[:500]}")  # Log first 500 chars for debugging
                 return None
             
         except Exception as e:

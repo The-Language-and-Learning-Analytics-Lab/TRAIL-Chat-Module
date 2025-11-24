@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, jsonify, session, redirec
 from ..services.experiment_manager import ExperimentManager
 from ..models.web_config import WebBotConfig
 from ..models.models import Message
+from ..state import active_rooms
 import time
 import os
 from functools import wraps
@@ -69,6 +70,29 @@ def setup_experiment():
         control_survey_url = request.form.get('control_survey_url')
         treatment_survey_url = request.form.get('treatment_survey_url')
         
+        # Extract persona configuration
+        persona_config = {
+            'name': request.form.get('persona_name', 'AI Teammate'),
+            'description': request.form.get('persona_description', 'A helpful and professional AI teammate focused on clear communication and effective collaboration.'),
+            'backstory': request.form.get('persona_backstory', 'A Gen-Z student in Drew Bailey\'s class at UC Irvine.'),
+            'education_level': request.form.get('persona_education_level', 'undergraduate'),
+            'domain_expertise': [d.strip() for d in request.form.get('persona_domain_expertise', '').split(',') if d.strip()],
+            'communication_style': request.form.get('persona_communication_style', 'standard'),
+            'personality_traits': {
+                'adjustment': int(request.form.get('trait_adjustment', 50)),
+                'self_esteem': int(request.form.get('trait_self_esteem', 50)),
+                'dominance': int(request.form.get('trait_dominance', 50)),
+                'affiliation': int(request.form.get('trait_affiliation', 50)),
+                'social_perceptiveness': int(request.form.get('trait_social_perceptiveness', 50)),
+                'expressivity': int(request.form.get('trait_expressivity', 50)),
+                'flexibility': int(request.form.get('trait_flexibility', 50)),
+                'trust': int(request.form.get('trait_trust', 50)),
+                'cooperation': int(request.form.get('trait_cooperation', 50)),
+                'dependability': int(request.form.get('trait_dependability', 50)),
+                'achievement': int(request.form.get('trait_achievement', 50))
+            }
+        }
+        
         try:
             experiment_manager = get_experiment_manager()
             experiment_info = experiment_manager.setup_experiment(
@@ -78,7 +102,8 @@ def setup_experiment():
                 timer=timer,
                 answer_sheet_url=answer_sheet_url,
                 control_survey_url=control_survey_url,
-                treatment_survey_url=treatment_survey_url
+                treatment_survey_url=treatment_survey_url,
+                persona_config=persona_config
             )
             
             # Format team information for display
@@ -202,22 +227,31 @@ def broadcast_message():
                 'error': 'Message cannot be empty'
             }), 400
         
-        # Get socketio instance from app config
+        # Get socketio instance from app config (with fallback to direct import)
         socketio = current_app.config.get('socketio')
         if not socketio:
-            return jsonify({
-                'success': False,
-                'error': 'SocketIO not initialized'
-            }), 500
+            # Fallback: try to import socketio directly from app module
+            try:
+                from app import socketio as app_socketio
+                socketio = app_socketio
+                # Store it in config for future use
+                current_app.config['socketio'] = socketio
+            except (ImportError, AttributeError):
+                logger.error("SocketIO instance not found in app config and could not be imported from app module")
+                return jsonify({
+                    'success': False,
+                    'error': 'SocketIO not initialized. Please ensure the app was started correctly.'
+                }), 500
         
         # Get experiment manager and all rooms
         experiment_manager = get_experiment_manager()
         rooms = experiment_manager.experiment_data.get('rooms', {})
         
         if not rooms:
+            logger.warning("Broadcast attempted but no rooms found in experiment data. Make sure the experiment has been set up and rooms have been created.")
             return jsonify({
                 'success': False,
-                'error': 'No active rooms found'
+                'error': 'No rooms found in experiment. Please ensure the experiment has been set up and rooms have been initialized.'
             }), 404
         
         # Create broadcast message data
@@ -251,6 +285,23 @@ def broadcast_message():
                     )
                     db_manager.save_message(broadcast_msg)
                     logger.info(f"Saved broadcast message to database for room {room_name}")
+                    
+                    # Also add to memory manager so AI can see it
+                    try:
+                        room = active_rooms.get(room_name)
+                        if room and room.get('pipeline') and hasattr(room['pipeline'], 'memory_manager'):
+                            # Add broadcast message to memory manager for AI context
+                            user_profile_dict = {
+                                'user_id': 'system',
+                                'name': 'System',
+                                'room_id': room_name
+                            }
+                            room['pipeline'].memory_manager.add_message(broadcast_msg, user_profile_dict)
+                            logger.info(f"Added broadcast message to memory manager for room {room_name}")
+                    except Exception as mem_error:
+                        logger.warning(f"Could not add broadcast message to memory manager for room {room_name}: {str(mem_error)}")
+                        # Continue even if memory manager add fails
+                        
                 except Exception as db_error:
                     logger.error(f"Error saving broadcast message to database for room {room_name}: {str(db_error)}")
                     # Continue even if database save fails

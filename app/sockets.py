@@ -2,7 +2,8 @@ from flask_socketio import join_room, leave_room, emit, disconnect
 from flask import session, request
 from .state import active_rooms, active_users
 from .models.models import Message
-from .services.personality import personality_to_behavior, generate_name_and_summary, default_personality
+from .services.personality import personality_to_behavior, traits_to_behavior_map, generate_name_and_summary, default_personality
+from .models.personality_models import Persona, PersonalityTraits
 from .routes.experiment import get_experiment_manager
 from .pipelines.web_pipeline import WebPipeline
 from .pipelines.control_pipeline import ControlPipeline
@@ -465,85 +466,140 @@ def register_socket_handlers(socketio):
             return
         
         try:
-            # Update personality traits
-            personality = room['pipeline'].personality
+            # Get persona (personality is alias for Persona)
+            persona = room['pipeline'].personality
             traits_updated = False
             
             # Check if traits were provided and update them
+            # Handle both old format (nested dicts) and new format (numeric values)
             if 'traits' in data:
-                # Update traits with subcomponents
-                for trait, subcomponents in data['traits'].items():
-                    if trait in personality.traits:
-                        # For each subcomponent of the trait
+                traits_data = data['traits']
+                
+                # Check if it's old format (nested dicts with categorical levels)
+                if isinstance(traits_data, dict) and any(isinstance(v, dict) for v in traits_data.values()):
+                    # Old format - convert categorical levels to numeric values
+                    for trait_category, subcomponents in traits_data.items():
                         for subcomponent, level in subcomponents.items():
-                            # Update the level for this subcomponent
-                            if personality.traits[trait].get(subcomponent) != level:
+                            # Convert level to numeric value
+                            if level == "low":
+                                numeric_value = 25
+                            elif level == "medium":
+                                numeric_value = 50
+                            elif level == "high":
+                                numeric_value = 75
+                            else:
+                                numeric_value = 50
+                            
+                            # Update the trait value
+                            if hasattr(persona.personality_traits, subcomponent):
+                                old_value = getattr(persona.personality_traits, subcomponent)
+                                if old_value != numeric_value:
+                                    traits_updated = True
+                                setattr(persona.personality_traits, subcomponent, numeric_value)
+                else:
+                    # New format - direct numeric values
+                    for trait_name, value in traits_data.items():
+                        if hasattr(persona.personality_traits, trait_name):
+                            old_value = getattr(persona.personality_traits, trait_name)
+                            if old_value != value:
                                 traits_updated = True
-                            personality.traits[trait][subcomponent] = level
+                            setattr(persona.personality_traits, trait_name, value)
+            
+            # Update other persona attributes
+            if 'name' in data:
+                persona.name = data['name']
+            if 'description' in data:
+                persona.description = data['description']
+            if 'backstory' in data:
+                persona.backstory = data['backstory']
+            if 'education_level' in data:
+                persona.education_level = data['education_level']
+            if 'domain_expertise' in data:
+                persona.domain_expertise = data['domain_expertise']
             
             # If traits were updated, regenerate name and description
             if traits_updated:
-                # Get behavior map
-                behavior_map = personality_to_behavior(personality.traits)
-                
                 try:
                     # Generate new name and description based on the traits
-                    name_desc = generate_name_and_summary(personality.traits, behavior_map)
-                    personality.name = name_desc.get("name", personality.name)
-                    personality.description = name_desc.get("summary", personality.description)
-                    logger.info(f"Generated new name: {personality.name} and description for personality")
+                    name_desc = generate_name_and_summary(persona)
+                    persona.name = name_desc.get("name", persona.name)
+                    persona.description = name_desc.get("summary", persona.description)
+                    logger.info(f"Generated new name: {persona.name} and description for persona")
                 except Exception as e:
                     # If generation fails, keep existing name and description
                     logger.error(f"Error generating name and description: {str(e)}")
-                    # Use manually provided name and description as fallback
-                    if 'name' in data:
-                        personality.name = data['name']
-                    if 'description' in data:
-                        personality.description = data['description']
-            else:
-                # If traits weren't updated, use the provided name and description
-                if 'name' in data:
-                    personality.name = data['name']
-                if 'description' in data:
-                    personality.description = data['description']
             
             # Update response characteristics
             if 'response_characteristics' in data:
                 # Update response characteristics dictionary
                 for characteristic, value in data['response_characteristics'].items():
-                    personality.response_characteristics[characteristic] = value
+                    persona.response_characteristics[characteristic] = value
             
             # Update communication style if provided
             if 'communication_style' in data:
-                personality.communication_style = data['communication_style']
+                persona.communication_style = data['communication_style']
             
-            # Save updated personality to database
+            # Save updated persona to database
             if room['pipeline'].db_manager:
-                room['pipeline'].db_manager.save_persona(room_name, personality)
+                room['pipeline'].db_manager.save_persona(room_name, persona)
             
-            # Get updated behavior map for response
-            behavior_map = personality_to_behavior(personality.traits)
+            # Get updated behavior map for response (for UI compatibility)
+            behavior_map = traits_to_behavior_map(persona.personality_traits)
             
-            # Notify all users in the room about the personality update
+            # Convert persona to dict for response (maintain backward compatibility with old format)
+            persona_dict = persona.to_dict()
+            
+            # Convert personality_traits to old format for UI compatibility
+            old_format_traits = {}
+            traits = persona.personality_traits
+            # Group traits by category for old format
+            old_format_traits["emotional_stability"] = {
+                "adjustment": "low" if traits.adjustment < 33 else ("high" if traits.adjustment >= 67 else "medium"),
+                "self_esteem": "low" if traits.self_esteem < 33 else ("high" if traits.self_esteem >= 67 else "medium")
+            }
+            old_format_traits["extraversion"] = {
+                "dominance": "low" if traits.dominance < 33 else ("high" if traits.dominance >= 67 else "medium"),
+                "affiliation": "low" if traits.affiliation < 33 else ("high" if traits.affiliation >= 67 else "medium"),
+                "social_perceptiveness": "low" if traits.social_perceptiveness < 33 else ("high" if traits.social_perceptiveness >= 67 else "medium"),
+                "expressivity": "low" if traits.expressivity < 33 else ("high" if traits.expressivity >= 67 else "medium")
+            }
+            old_format_traits["openness"] = {
+                "flexibility": "low" if traits.flexibility < 33 else ("high" if traits.flexibility >= 67 else "medium")
+            }
+            old_format_traits["agreeableness"] = {
+                "trust": "low" if traits.trust < 33 else ("high" if traits.trust >= 67 else "medium"),
+                "cooperation": "low" if traits.cooperation < 33 else ("high" if traits.cooperation >= 67 else "medium")
+            }
+            old_format_traits["conscientiousness"] = {
+                "dependability": "low" if traits.dependability < 33 else ("high" if traits.dependability >= 67 else "medium"),
+                "achievement": "low" if traits.achievement < 33 else ("high" if traits.achievement >= 67 else "medium")
+            }
+            
+            # Notify all users in the room about the persona update
             response_data = {
-                'name': personality.name,
-                'description': personality.description,
-                'traits': personality.traits,
-                'response_characteristics': personality.response_characteristics,
+                'name': persona.name,
+                'description': persona.description,
+                'backstory': persona.backstory,
+                'traits': old_format_traits,  # Send in old format for UI compatibility
+                'personality_traits': persona_dict['personality_traits'],  # Also send new format
+                'education_level': persona.education_level,
+                'domain_expertise': persona.domain_expertise,
+                'response_characteristics': persona.response_characteristics,
+                'communication_style': persona.communication_style,
                 'behavior_map': behavior_map
             }
             
-            logger.info(f"Emitting personality_updated event with name: {personality.name}, description: {personality.description}")
+            logger.info(f"Emitting personality_updated event with name: {persona.name}, description: {persona.description}")
             emit('personality_updated', response_data, room=room_name)
             
             # Add system message about the update
             update_message = {
                 'user': 'System',
-                'text': f"{session['name']} has updated the team interaction settings."
+                'text': f"{session.get('name', 'Someone')} has updated the team interaction settings."
             }
             emit('message', update_message, room=room_name)
         except Exception as e:
-            logger.error(f"Error updating personality: {str(e)}")
+            logger.error(f"Error updating personality: {str(e)}", exc_info=True)
             emit('message', {
                 'user': 'System',
                 'text': 'Failed to update team interaction settings.'
@@ -594,8 +650,7 @@ def register_socket_handlers(socketio):
             # Add system message about experiment completion with links
             message_text = (
                 'The experiment time has ended. Thank you for your participation!\n\n'
-                f'Please submit your answers here: {answer_sheet_url}\n'
-                f'After submitting your answers, please complete this short survey: {survey_url}'
+                f'Please complete this short survey: {survey_url}'
             )
             
             emit('message', {

@@ -29,4 +29,7 @@ def create_app():
     socketio.init_app(app, cors_allowed_origins="*", async_mode='gevent')
     register_socket_handlers(socketio)
     
+    # Store socketio instance in app config for route access
+    app.config['socketio'] = socketio
+    
     return app

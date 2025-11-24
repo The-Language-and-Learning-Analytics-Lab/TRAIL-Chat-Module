@@ -7,7 +7,7 @@ logger = logging.getLogger(__name__)
 
 def get_ssm_client():
     """Get SSM client with proper region"""
-    return boto3.client('ssm', region_name=os.getenv('AWS_REGION', 'us-west-2'))
+    return boto3.client('ssm', region_name=os.getenv('AWS_REGION', 'us-east-2'))
 
 def get_parameters_from_ssm(prefix: str = '/flask-app') -> Dict[str, str]:
     """Retrieve parameters from SSM Parameter Store"""

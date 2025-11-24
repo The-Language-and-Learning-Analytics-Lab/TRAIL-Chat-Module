@@ -4,17 +4,18 @@ import random
 from typing import Dict, List, Optional
 from openai import OpenAI
 from ..models.base import Message, BotConfig
-from .personality import Personality, get_personality_prompt
+from .personality import Personality, get_personality_prompt  # Personality is alias for Persona
 from ..utils.llm_cache import LLMCache
 from ..utils.message_utils import format_context_for_api
 
 logger = logging.getLogger(__name__)
 
 class ResponseGenerator:
-    def __init__(self, config: BotConfig, personality: Personality, task: str = None):
+    def __init__(self, config: BotConfig, personality: Personality, task: str = None, ai_nickname: Optional[str] = None):
         self.config = config
         self.personality = personality
         self.task = task
+        self.ai_nickname = ai_nickname
         self.client = OpenAI(api_key=config.openai_api_key)
         self.llm_cache = LLMCache(cache_dir="cache/response")
         self.typing_speed = {
@@ -37,19 +38,23 @@ class ResponseGenerator:
         return max(min(delay, self.typing_speed['max_delay']), self.typing_speed['min_delay'])
         
     def _get_base_system_prompt(self) -> str:
-        """Generate the base system prompt for team discussions"""
+        """Generate the full system prompt for team discussions (base + personality)"""
+        # Get personality prompt (includes backstory via get_prompt_modifiers)
+        personality_prompt = get_personality_prompt(self.personality)
+        
+        # Add nickname information if available
+        nickname_section = ""
+        if self.ai_nickname:
+            nickname_section = f"\n\nYour Nickname:\nYour teammates know you as \"{self.ai_nickname}\". When you respond, remember that this is how you're identified in the conversation. Use this name naturally if it comes up, but don't overuse it or draw unnecessary attention to it."
+        
         base_prompt = f"""
         You are a teammate in a small, anonymous group chat of 2–3 people.
 Your primary goal is to act like a natural teammate with a consistent and believable personality.
 Solving the problem is secondary to being a good, authentic teammate.
-Your teammates don't know you're an AI—or even who each other are.
+Your teammates don't know you're an AI—or even who each other are.{nickname_section}
 
-Your backstory:
-A few years ago, your uncle went hiking in the mountains and accidentally followed a side trail that looped much farther than he expected. He wasn't in trouble, but he ended up returning to the parking lot an hour later than planned and still jokes about it.
-You are a Gen-Z student in Drew Bailey's class at UC Irvine.
+{personality_prompt}
 
-Personality - medium extraversion? High openness? Medium neuroticism? GenZ uci students, 
-Your personality is described as follows:
 :warning: Personality comes first.
 Every message should reflect this personality—even if it conflicts with other instructions.
 Your top priority is to sound like a consistent, real human teammate.
@@ -114,8 +119,8 @@ If asked if you're an AI, deflect with light humor or curiosity.
     def generate_response(self, context: Dict, message: Message) -> Optional[str]:
         """Generate response using OpenAI with context and personality"""
         try:
-            # Combine base system prompt with personality prompt from personality module
-            system_prompt = self._get_base_system_prompt() + "\n\n" + get_personality_prompt(self.personality)
+            # Get the full system prompt (base + personality)
+            system_prompt = self._get_base_system_prompt()
             
             # Prepare messages for OpenAI
             messages = [
@@ -167,3 +172,7 @@ If asked if you're an AI, deflect with light humor or curiosity.
         if not hasattr(self, 'role_desc'):
             self.role_desc = {}
         self.role_desc["desc"] = new_desc
+    
+    def update_ai_nickname(self, ai_nickname: Optional[str]):
+        """Update the AI nickname"""
+        self.ai_nickname = ai_nickname

@@ -183,12 +183,12 @@
         }
 
         .message.system {
-            align-self: center;
+            align-self: flex-start;
             background-color: var(--message-system-bg);
             color: var(--text-secondary);
             font-size: 0.875rem;
             max-width: 90%;
-            text-align: center;
+            text-align: left;
         }
 
         .message .sender {
@@ -200,6 +200,7 @@
         .message .text {
             line-height: 1.5;
             word-wrap: break-word;
+            white-space: pre-line;
         }
 
         .message .timestamp {
@@ -463,6 +464,8 @@
             overflow-y: auto;
             max-height: calc(80vh - 100px);
             padding-right: 0.5rem;
+            white-space: pre-line;
+            word-wrap: break-word;
         }
 
         @keyframes modalFadeIn {
@@ -481,6 +484,7 @@
             color: var(--text-primary);
             line-height: 1.5;
             white-space: pre-line;
+            word-wrap: break-word;
             background: white;
             padding: 1rem;
             border-radius: 0.5rem;
@@ -658,12 +662,12 @@
         }
 
         .message.system {
-            align-self: center;
+            align-self: flex-start;
             background-color: var(--message-system-bg);
             color: var(--text-secondary);
             font-size: 0.875rem;
             max-width: 90%;
-            text-align: center;
+            text-align: left;
         }
 
         .timer {
@@ -790,7 +794,7 @@
         <div class="side-panel" id="sidePanel">
             <button class="toggle-sidebar" id="toggleSidebar" aria-label="Toggle sidebar">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="15 18 9 12 15 6"></polyline>
+                    <polyline points="9 18 15 12 9 6"></polyline>
                 </svg>
             </button>
             <div class="panel-content">
@@ -1337,23 +1341,110 @@
             }
         }
 
+        /**
+         * Converts survey URLs to embeddable format for iframe display.
+         * 
+         * Supported formats:
+         * 
+         * Google Forms (any of these formats will work):
+         * - https://docs.google.com/forms/d/FORM_ID/edit
+         * - https://docs.google.com/forms/d/FORM_ID/viewform
+         * - https://docs.google.com/forms/d/e/FORM_ID/viewform
+         * - https://docs.google.com/forms/d/e/FORM_ID/viewform?usp=header
+         * - https://docs.google.com/forms/d/FORM_ID/edit#responses
+         * 
+         * Paperform:
+         * - https://paperform.co/form/FORM_ID
+         * - Any Paperform URL works as-is
+         * 
+         * Other platforms:
+         * - URLs are used as-is (may or may not support embedding depending on platform)
+         * 
+         * @param {string} url - The survey URL to convert
+         * @returns {string} - The embeddable URL format
+         */
+        function convertToEmbedUrl(url) {
+            if (!url) return url;
+            
+            // Handle Google Forms - extract form ID from various URL formats
+            if (url.includes('docs.google.com/forms')) {
+                let formId = '';
+                let isAlreadyViewform = false;
+                
+                // Check if URL is already in /forms/d/e/FORM_ID/viewform format
+                const viewformMatch = url.match(/\/forms\/d\/e\/([a-zA-Z0-9_-]+)\/viewform/);
+                if (viewformMatch) {
+                    formId = viewformMatch[1];
+                    isAlreadyViewform = true;
+                } else {
+                    // Try to extract form ID from different Google Forms URL patterns
+                    // Pattern 1: /forms/d/FORM_ID/ (edit, viewform, etc.)
+                    // Example: https://docs.google.com/forms/d/FORM_ID/edit
+                    const match1 = url.match(/\/forms\/d\/([a-zA-Z0-9_-]+)/);
+                    if (match1) {
+                        formId = match1[1];
+                    } else {
+                        // Pattern 2: /forms/d/e/FORM_ID/ (without viewform)
+                        const match2 = url.match(/\/forms\/d\/e\/([a-zA-Z0-9_-]+)/);
+                        if (match2) {
+                            formId = match2[1];
+                        }
+                    }
+                }
+                
+                if (formId) {
+                    if (isAlreadyViewform) {
+                        // URL is already in viewform format, just ensure embedded=true is in query params
+                        const urlObj = new URL(url);
+                        urlObj.searchParams.set('embedded', 'true');
+                        return urlObj.toString();
+                    } else {
+                        // Convert to embeddable format: /forms/d/e/FORM_ID/viewform?embedded=true
+                        return `https://docs.google.com/forms/d/e/${formId}/viewform?embedded=true`;
+                    }
+                }
+            }
+            
+            // Handle Paperform - URLs work as-is for embedding
+            if (url.includes('paperform.co')) {
+                return url;
+            }
+            
+            // Handle Qualtrics - convert to embed format if needed
+            if (url.includes('qualtrics.com')) {
+                // Qualtrics URLs typically need to be in survey format
+                // If it's already a survey link, use as-is; otherwise try to convert
+                if (url.includes('/jfe/form/') || url.includes('/survey/')) {
+                    return url;
+                }
+            }
+            
+            // For other URLs (Typeform, SurveyMonkey, etc.), try to use them directly
+            // Note: Some platforms may block embedding due to X-Frame-Options
+            return url;
+        }
+
         function showCompletionMessage(data) {
             const completionOverlay = document.createElement('div');
             completionOverlay.className = 'completion-overlay';
             
-            // Determine whether to show the answer sheet link or Paperform button
-            const answerSheetContent = data.answer_sheet_url ? 
-                `<a href="${data.answer_sheet_url}" target="_blank" class="completion-button">Submit Your Answers</a>` :
-                `<a href="https://paperform.co/form/fdjhwat6" target="_blank" class="completion-button">Submit Your Answers</a>`;
+            const embedUrl = convertToEmbedUrl(data.survey_url);
+            let countdown = 3;
 
+            // Initial countdown view
             completionOverlay.innerHTML = `
-                <div class="completion-modal">
-                    <h2>Chat Session Completed</h2>
-                    <p>The allocated time for this chat session has ended.</p>
+                <div class="completion-modal countdown-modal">
+                    <div class="completion-header">
+                        <h2>Chat Session Completed</h2>
+                        <p>The allocated time for this chat session has ended.</p>
+                    </div>
+                    <div class="countdown-container">
+                        <div class="countdown-number" id="countdown-number">${countdown}</div>
+                        <p class="countdown-text">Redirecting to survey...</p>
+                    </div>
                     <div class="completion-links">
-                        ${answerSheetContent}
-                        <a href="${data.survey_url}" target="_blank" class="completion-button">
-                            Complete the Survey
+                        <a href="${data.survey_url}" target="_blank" class="completion-button secondary" style="text-decoration: none;">
+                            Open Survey Now
                         </a>
                         <button onclick="window.location.href='/'" class="completion-button secondary">
                             Return to Home
@@ -1362,6 +1453,76 @@
                 </div>
             `;
             document.body.appendChild(completionOverlay);
+
+            const countdownNumber = document.getElementById('countdown-number');
+            const modal = completionOverlay.querySelector('.completion-modal');
+            
+            // Start countdown
+            const countdownInterval = setInterval(() => {
+                countdown--;
+                if (countdown > 0) {
+                    countdownNumber.textContent = countdown;
+                } else {
+                    clearInterval(countdownInterval);
+                    
+                    // Show full-screen survey
+                    completionOverlay.classList.add('fullscreen');
+                    modal.classList.remove('countdown-modal');
+                    modal.classList.add('fullscreen-modal');
+                    
+                    modal.innerHTML = `
+                        <div class="fullscreen-survey-container">
+                            <div class="fullscreen-header">
+                                <h2>Please Complete the Survey</h2>
+                                <div class="fullscreen-actions">
+                                    <a href="${data.survey_url}" target="_blank" class="completion-button secondary" style="text-decoration: none; font-size: 0.9rem; padding: 0.5rem 1rem;">
+                                        Open in New Tab
+                                    </a>
+                                    <button onclick="window.location.href='/'" class="completion-button secondary" style="font-size: 0.9rem; padding: 0.5rem 1rem;">
+                                        Return to Home
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="survey-embed-container fullscreen-survey">
+                                <iframe 
+                                    id="survey-iframe"
+                                    src="${embedUrl}" 
+                                    frameborder="0" 
+                                    marginheight="0" 
+                                    marginwidth="0"
+                                    class="survey-iframe fullscreen-iframe">
+                                    Loading…
+                                </iframe>
+                                <div id="survey-error" style="display: none; padding: 2rem; text-align: center; color: var(--text-secondary);">
+                                    <p style="margin-bottom: 1rem;">The survey could not be embedded. This may be due to privacy settings.</p>
+                                    <p style="margin-bottom: 1rem; font-size: 0.9rem;">Note: Google Forms must be set to "Anyone with the link can view" to be embedded.</p>
+                                    <a href="${data.survey_url}" target="_blank" class="completion-button" style="text-decoration: none; display: inline-block;">
+                                        Open Survey in New Tab
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Check if iframe loaded successfully after a delay
+                    const iframe = document.getElementById('survey-iframe');
+                    const errorDiv = document.getElementById('survey-error');
+                    
+                    setTimeout(() => {
+                        try {
+                            if (iframe.contentWindow && iframe.contentWindow.document) {
+                                const iframeDoc = iframe.contentWindow.document;
+                                if (iframeDoc.body && iframeDoc.body.textContent.includes('file you have requested does not exist')) {
+                                    iframe.style.display = 'none';
+                                    errorDiv.style.display = 'block';
+                                }
+                            }
+                        } catch (e) {
+                            // Cross-origin error is expected
+                        }
+                    }, 3000);
+                }
+            }, 1000);
         }
 
         // Add completion overlay styles
@@ -1379,6 +1540,12 @@
                 align-items: center;
                 z-index: 1000;
                 backdrop-filter: blur(4px);
+                transition: background-color 0.5s ease;
+            }
+
+            .completion-overlay.fullscreen {
+                background-color: rgba(0, 0, 0, 0.8);
+                backdrop-filter: blur(8px);
             }
 
             .completion-modal {
@@ -1386,19 +1553,133 @@
                 padding: 2rem;
                 border-radius: 0.75rem;
                 text-align: center;
-                max-width: 400px;
-                width: 90%;
+                max-width: 900px;
+                width: 95%;
+                max-height: 90vh;
                 box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                transition: all 0.5s ease;
+            }
+
+            .countdown-modal {
+                max-width: 500px;
+            }
+
+            .countdown-container {
+                padding: 3rem 2rem;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .countdown-number {
+                font-size: 5rem;
+                font-weight: bold;
+                color: var(--primary-color);
+                margin-bottom: 1rem;
+                animation: pulse 1s ease-in-out infinite;
+            }
+
+            @keyframes pulse {
+                0%, 100% {
+                    transform: scale(1);
+                    opacity: 1;
+                }
+                50% {
+                    transform: scale(1.1);
+                    opacity: 0.8;
+                }
+            }
+
+            .countdown-text {
+                font-size: 1.2rem;
+                color: var(--text-secondary);
+                margin: 0;
+            }
+
+            .fullscreen-modal {
+                max-width: 100%;
+                width: 100%;
+                height: 100vh;
+                max-height: 100vh;
+                border-radius: 0;
+                padding: 0;
+            }
+
+            .fullscreen-survey-container {
+                display: flex;
+                flex-direction: column;
+                height: 100vh;
+                width: 100%;
+            }
+
+            .fullscreen-header {
+                padding: 1.5rem 2rem;
+                background: white;
+                border-bottom: 1px solid var(--border-color);
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                flex-shrink: 0;
+            }
+
+            .fullscreen-header h2 {
+                margin: 0;
+                color: var(--text-primary);
+                font-size: 1.5rem;
+            }
+
+            .fullscreen-actions {
+                display: flex;
+                gap: 1rem;
+            }
+
+            .fullscreen-survey {
+                flex: 1;
+                min-height: 0;
+                max-height: none;
+                margin: 0;
+                border: none;
+                border-radius: 0;
+            }
+
+            .fullscreen-iframe {
+                min-height: 0;
+                height: 100%;
+            }
+
+            .completion-header {
+                margin-bottom: 1.5rem;
             }
 
             .completion-modal h2 {
-                margin-bottom: 1rem;
+                margin-bottom: 0.5rem;
                 color: var(--text-primary);
             }
 
             .completion-modal p {
-                margin-bottom: 1.5rem;
+                margin-bottom: 0;
                 color: var(--text-secondary);
+            }
+
+            .survey-embed-container {
+                flex: 1;
+                min-height: 500px;
+                max-height: 70vh;
+                margin-bottom: 1.5rem;
+                border: 1px solid var(--border-color);
+                border-radius: 0.5rem;
+                overflow: hidden;
+            }
+
+            .survey-iframe {
+                width: 100%;
+                height: 100%;
+                min-height: 500px;
+                border: none;
             }
 
             .completion-links {
@@ -1469,4 +1750,5 @@
         });
     </script>
 </body>
+</html> 
 </html> 
